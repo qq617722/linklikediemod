@@ -1868,6 +1868,29 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 }
 .promo-card.promo-gacha .gacha-stamina em { background: linear-gradient(90deg, #62d8c3, #55d8ec); }
 
+/* The pale interval belongs to the home wallpaper only; inner pages start their blue banner under the status bar. */
+.sysbar { box-shadow: 0 2px 8px rgba(63, 78, 106, .12); }
+.phone:not(.subpage-open) .screen::before {
+  content: "";
+  position: absolute;
+  top: 112px;
+  left: 0;
+  right: 0;
+  z-index: 19;
+  height: 8px;
+  pointer-events: none;
+  background: rgba(249, 247, 250, .94);
+}
+
+/* OC detail follows the reference: one complete screen between the persistent status and menu bars. */
+.oc-detail-view { height: 100%; min-height: 0; }
+.oc-detail-stage { min-height: 0; height: 100%; }
+.oc-action-btn { font-size: 8.2px; line-height: 1.16; }
+
+/* Optional subtle grain / dark pattern over the home wallpaper. */
+.phone::after { transition: opacity .2s ease; }
+.phone.wallpaper-grain-off::after { opacity: 0; }
+
 /* Menu opens as a complete overlay: background stays put, and the whole panel fits in one screen. */
 .subpage-menu-host { padding: 130px 0 0; justify-content: flex-start; }
 .subpage-menu-host .home-panel { overscroll-behavior: contain; }

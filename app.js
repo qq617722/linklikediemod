@@ -40,6 +40,7 @@
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {}; } catch (e) { saved = {}; }
   let settings = Object.assign({}, C.defaults || {}, saved);
+  if (typeof settings.showWallpaperGrain !== "boolean") settings.showWallpaperGrain = true;
   const wallpaperIsAllowed = (id) => C.wallpapers.some((w) => w.id === id) || id === "custom" || id === "wallpaper-engine";
   if (!wallpaperIsAllowed(settings.wallpaper)) settings.wallpaper = C.wallpapers[0].id;
 
@@ -2379,6 +2380,7 @@
     drawWallpaper(settings.wallpaper);
     $("#app").classList.toggle("clock-off", !settings.showClock);
     $("#app").classList.toggle("bio-off", !settings.showGreeting);
+    $("#app").classList.toggle("wallpaper-grain-off", settings.showWallpaperGrain === false);
     $("#siteBio").classList.toggle("is-hidden", !settings.showGreeting);
   }
 
@@ -2712,6 +2714,7 @@
     if (!$("#settingsLayer").classList.contains("hidden")) {
       settings.showClock = $("#showClockInput").checked;
       settings.showGreeting = $("#showGreetingInput").checked;
+      settings.showWallpaperGrain = $("#showWallpaperGrainInput").checked;
     }
     persistSettings();
     applySettings();
@@ -3772,6 +3775,7 @@
     syncDraftWallpaper(settings.wallpaper);
     $("#showClockInput").checked = !!settings.showClock;
     $("#showGreetingInput").checked = !!settings.showGreeting;
+    $("#showWallpaperGrainInput").checked = settings.showWallpaperGrain !== false;
     updateCommissionArtControls();
     $("#wallpaperEngineStatus").textContent = "正在检查 Wallpaper Engine…";
     if (!READ_ONLY_SHARE) refreshWallpaperEngineInfo();
@@ -4736,6 +4740,7 @@
     settings.wallpaper = candidate;
     settings.showClock = $("#showClockInput").checked;
     settings.showGreeting = $("#showGreetingInput").checked;
+    settings.showWallpaperGrain = $("#showWallpaperGrainInput").checked;
     if (!wallpaperIsAllowed(settings.wallpaper)) settings.wallpaper = C.wallpapers[0].id;
     if (cropIsAdjustable(candidate) && draftWallpaperId === candidate) {
       settings.wallpaperCrops[candidate] = { ...draftCrop };
