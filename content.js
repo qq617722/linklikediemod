@@ -63,23 +63,23 @@ window.SITE_CONTENT = {
     "primary": {
       "kicker": "ORIGINAL CHARACTERS",
       "title": "OC 展示",
-      "hint": "人物设定与多图画廊",
+      "hint": "",
       "section": "oc"
     },
     "secondary": {
       "kicker": "STORY ARCHIVE",
-      "title": "小说存档",
-      "hint": "我写的故事与章节",
+      "title": "活動記錄",
+      "hint": "",
       "section": "novels"
     }
   },
   "promos": [
     {
       "layout": "commission",
-      "eyebrow": "COMMISSIONS",
+      "eyebrow": "",
       "title": "约稿展示",
-      "text": "收到的稿件与画师信息，按自定义标签整理。",
-      "badge": "COMMISSION",
+      "text": "",
+      "badge": "",
       "theme": "sunset",
       "section": "commissions"
     },
@@ -183,9 +183,7 @@ window.SITE_CONTENT = {
       "title": "相册",
       "subtitle": "给图片、截图和想收藏的东西留一点位置。",
       "tabs": [
-        "全部",
-        "儿童画",
-        "推活"
+        "全部"
       ],
       "cards": []
     },

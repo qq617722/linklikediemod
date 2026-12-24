@@ -389,11 +389,22 @@
       let done = 0;
       for (let index = 0; index < records.length; index++) {
         const blob = records[index].value.blob;
-        response = await fetch(`/api/publish/asset?id=${encodeURIComponent(id)}&index=${index}`, {
-          method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: blob,
-        });
-        payload = await response.json().catch(() => ({}));
-        if (!response.ok || !payload.ok) throw Error(payload.error || `上传文件失败：HTTP ${response.status}`);
+        let lastUploadError = null;
+        for (let attempt = 1; attempt <= 4; attempt++) {
+          try {
+            response = await fetch(`/api/publish/asset?id=${encodeURIComponent(id)}&index=${index}`, {
+              method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: blob,
+            });
+            payload = await response.json().catch(() => ({}));
+            if (!response.ok || !payload.ok) throw Error(payload.error || `上传文件失败：HTTP ${response.status}`);
+            lastUploadError = null;
+            break;
+          } catch (error) {
+            lastUploadError = error;
+            if (attempt < 4) await new Promise((resolve) => setTimeout(resolve, attempt * 450));
+          }
+        }
+        if (lastUploadError) throw Error(`上传第 ${index + 1}/${records.length} 个文件失败（${records[index].key}）：${lastUploadError.message || lastUploadError}`);
         done += 1;
         if (records.length > 8 && (done === records.length || done % 5 === 0)) toast(`正在打包游客站 ${done}/${records.length}…`);
       }
