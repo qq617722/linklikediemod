@@ -160,7 +160,7 @@
       document.documentElement.style.removeProperty("--phone-scale");
       return;
     }
-    const scale = Math.min(1, (window.innerHeight - 36) / 920, (window.innerWidth - 36) / 440);
+    const scale = Math.min(1, (window.innerHeight - 36) / 920, (window.innerWidth - 36) / 424);
     document.documentElement.style.setProperty("--phone-scale", String(Math.max(.5, scale)));
   }
 
@@ -839,7 +839,7 @@
     const stage = $("#ocDetailStage");
     const art = $("#ocDetailArt");
     if (!stage || !art) return normalized;
-    const width = stage.clientWidth || 440;
+    const width = stage.clientWidth || 424;
     const height = stage.clientHeight || 792;
     art.style.setProperty("--oc-art-x", `${(normalized.x / 100 * width).toFixed(2)}px`);
     art.style.setProperty("--oc-art-y", `${(normalized.y / 100 * height).toFixed(2)}px`);
@@ -2613,8 +2613,8 @@
       $("#wallpaperCropFrame").setAttribute("aria-label", "约稿按钮背景图的固定比例裁剪区域");
     } else {
       $("#cropTitle").textContent = "裁剪壁纸";
-      $("#cropRatioText").textContent = "取景框与首页壁纸为同一比例（440 : 920）";
-      $("#wallpaperCropFrame").style.aspectRatio = "440 / 920";
+    $("#cropRatioText").textContent = "取景框与首页壁纸为同一比例（424 : 920）";
+    $("#wallpaperCropFrame").style.aspectRatio = "424 / 920";
       $("#wallpaperCropFrame").setAttribute("aria-label", "固定比例的壁纸裁剪区域");
     }
     draftWallpaperId = id;
@@ -3818,7 +3818,7 @@
   }
 
   function themeCropSpec(key) {
-    if (key.startsWith("theme:wallpaper:")) return { title: "裁剪预设壁纸", aspect: 440 / 920, ratioText: "取景框与首页竖屏壁纸显示比例一致 · 可拖动、缩放、旋转" };
+    if (key.startsWith("theme:wallpaper:")) return { title: "裁剪预设壁纸", aspect: 424 / 920, ratioText: "取景框与首页竖屏壁纸显示比例一致 · 可拖动、缩放、旋转" };
     const selector = key === GACHA_LEFT_THEME_KEY ? ".gacha-left" : ".gacha-art";
     const el = document.querySelector(selector);
     const measured = el && el.clientHeight ? el.clientWidth / el.clientHeight : 2;
