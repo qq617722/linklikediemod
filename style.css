@@ -1753,6 +1753,7 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
   backdrop-filter: blur(11px) saturate(.9);
 }
 #sectionView.commissions-mode .section-banner { background: linear-gradient(110deg, rgba(93, 168, 224, .93), rgba(164, 143, 229, .93)); }
+#sectionView.gallery-mode { position: relative; background: linear-gradient(180deg, rgba(255,255,255,.82) 0%, rgba(250,251,255,.88) 45%, rgba(246,249,255,.93) 100%); -webkit-backdrop-filter: blur(11px) saturate(.88); backdrop-filter: blur(11px) saturate(.88); }
 #sectionView.commissions-mode .section-tabs,
 #sectionView.commissions-mode .section-summary { background: rgba(255,255,255,.54); }
 #sectionView.commissions-mode .search-box { background: rgba(255,255,255,.84); }
