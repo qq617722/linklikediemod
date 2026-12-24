@@ -1557,3 +1557,7 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .layer.novel-studio-layer { inset: 56px 0 72px 0 !important; z-index: 17 !important; height: auto !important; padding: 0 !important; align-items: stretch !important; justify-content: center !important; background: rgba(30, 34, 64, .7) !important; }
 .layer.novel-studio-layer .editor-sheet.novel-studio-sheet { width: min(480px, 100%) !important; max-width: none !important; height: 100% !important; max-height: 100% !important; min-height: 0 !important; margin: 0 auto !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: linear-gradient(180deg, #f7faff 0%, #edf3fc 100%) !important; }
 .novel-studio-layer .novel-studio-sheet .editor-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 13px 14px calc(22px + env(safe-area-inset-bottom)); background: transparent; }
+
+/* The main menu overlays preserved detail screens (novel / commission) instead of resetting them. */
+.phone.menu-over-subpage .subpage-menu-host { z-index: 80; }
+.phone.menu-over-subpage .menu-scrim { z-index: 75; }

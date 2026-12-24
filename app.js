@@ -3385,7 +3385,8 @@
       novelStudioState.view = "editor";
       renderNovelStudio();
       const cards = $$("#novelChapterList .novel-chapter-card");
-      if (cards[focusIndex] && cards[focusIndex].scrollIntoView) cards[focusIndex].scrollIntoView({ block: "start" });
+      const editBody = $("#novelStudioBody");
+      if (cards[focusIndex] && editBody) editBody.scrollTop = Math.max(0, cards[focusIndex].offsetTop - 10);
       return;
     }
     if (novelStudioState.reading) return;
@@ -3394,7 +3395,8 @@
       draft.chapters.push({ id: newNovelId("chapter"), title: `第${ci + 1}章`, summary: "", imageName: "", sections: [{ id: newNovelId("section"), title: `${ci + 1}-1`, bodyHtml: "<p><br></p>" }] });
       renderNovelStudio();
       const cards = $$("#novelChapterList .novel-chapter-card");
-      if (cards.length && cards[cards.length - 1].scrollIntoView) cards[cards.length - 1].scrollIntoView({ block: "nearest" });
+      const editBody = $("#novelStudioBody");
+      if (cards.length && editBody) editBody.scrollTop = Math.max(0, cards[cards.length - 1].offsetTop - 10);
       return;
     }
     const remove = event.target.closest("[data-novel-chapter-remove]");
@@ -3728,6 +3730,7 @@
 
   function goBack() {
     if (ocArtPlacement) { cancelOcArtPlacement(); return; }
+    if (state.menuOpen) { setMainMenuState(false); return; }
     if (!$("#novelStudioLayer").classList.contains("hidden")) { closeNovelStudio(); return; }
     if (!$("#ocEditorLayer").classList.contains("hidden")) { requestCloseOcEditor(); return; }
     if (!$("#contentEditorLayer").classList.contains("hidden")) { requestCloseEditor(); return; }
@@ -3746,11 +3749,11 @@
   function toggleMainMenu() {
     if (ocArtPlacement) cancelOcArtPlacement();
     if (state.menuOpen) {
-      closeLayers();
       setMainMenuState(false);
       return;
     }
-    closeLayers();
+    const keepCurrentDetail = !$("#novelStudioLayer").classList.contains("hidden") || !$("#commissionDetailLayer").classList.contains("hidden");
+    if (!keepCurrentDetail) closeLayers();
     setMainMenuState(true);
     if (!state.section) $("#content").scrollTop = 0;
   }
@@ -5162,6 +5165,7 @@
       if (event.key === "Escape") {
         if (!$("#cropLayer").classList.contains("hidden")) closeCropLayer();
         else if (ocArtPlacement) cancelOcArtPlacement();
+        else if (state.menuOpen) setMainMenuState(false);
         else if (!$("#novelStudioLayer").classList.contains("hidden")) closeNovelStudio();
         else if (!$("#ocEditorLayer").classList.contains("hidden")) requestCloseOcEditor();
         else if (!$("#contentEditorLayer").classList.contains("hidden")) requestCloseEditor();
