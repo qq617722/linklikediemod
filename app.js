@@ -2951,7 +2951,8 @@
         <small>${chapters.length} 章 · ${novelWordCount(draft)} 字${draft.category ? ` · ${esc(draft.category)}` : ""}</small>
         ${READ_ONLY_SHARE ? "" : `<button type="button" id="novelEditFullBtn">编辑小说 / 章节</button>`}
       </div>
-      <div class="novel-outline-list">${chapters.map((chapter, index) => {
+      <div class="novel-chapter-hint"><span>←</span> 左右滑动选择章节 <span>→</span></div>
+      <div class="novel-outline-list novel-chapter-carousel">${chapters.map((chapter, index) => {
         const excerpt = (chapter.sections || []).map((section) => novelPlainText(section.bodyHtml).replace(/\s+/g, " ").trim()).join(" ").trim();
         const count = (chapter.sections || []).reduce((sum, section) => sum + novelPlainText(section.bodyHtml).replace(/\s+/g, "").length, 0);
         const chapterImage = novelAssetUrl(novelMediaKey("chapter", draft.id, chapter.id));
@@ -2989,6 +2990,8 @@
         const image = novelAssetUrl(novelMediaKey("section", draft.id, chapter.id, section.id));
         const count = novelPlainText(section.bodyHtml).replace(/\s+/g, "").length;
         return `<div class="novel-subsection-item">
+          <span class="novel-part-label">PART ${si + 1}</span>
+          <span class="novel-part-node" aria-hidden="true"></span>
           <button type="button" class="novel-subsection-card${image ? " has-image" : ""}" data-novel-section-open="${si}">
           ${image ? `<img src="${esc(image)}" alt="">` : ""}
           <span class="novel-subsection-code">${ci + 1}-${si + 1}</span>
