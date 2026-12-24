@@ -846,6 +846,7 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 
 /* quick panel */
 .quick-sheet { position: relative; width: min(315px, 88%); padding: 24px 19px 21px; border: 1px solid rgba(255, 255, 255, .8); border-radius: 24px; background: rgba(248, 248, 249, .76); box-shadow: 0 17px 45px rgba(41, 33, 29, .28); backdrop-filter: blur(15px) saturate(1.1); }
+#quickPanelLayer { z-index: 90; }
 .sheet-caption { position: absolute; top: 8px; left: 18px; color: rgba(86, 113, 139, .57); font: 700 7px Georgia, serif; letter-spacing: .15em; }
 .sheet-caption span { margin-left: 5px; font: 700 7px "Microsoft YaHei UI", sans-serif; letter-spacing: .04em; }
 .layer-x { position: absolute; top: 5px; right: 11px; width: 28px; height: 28px; padding: 0; border-radius: 50%; background: transparent; color: #89a0b4; font-size: 22px; line-height: 1; }

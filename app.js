@@ -4145,6 +4145,7 @@
 
   function openQuickPanel() {
     closeLayers();
+    setMainMenuState(false);
     $("#quickPanelLayer").classList.remove("hidden");
   }
 
