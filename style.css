@@ -1630,3 +1630,6 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
   .phone { border-radius: 32px 32px 0 0; }
   .phone .bottom-nav { border-radius: 26px 26px 0 0; }
 }
+
+/* Full-bleed bottom menu: fill the small corner gaps on every page. */
+.bottom-nav, .phone .bottom-nav { border-radius: 0 !important; }
