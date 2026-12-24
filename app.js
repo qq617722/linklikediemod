@@ -4131,6 +4131,7 @@
 
   function goBack() {
     if (ocArtPlacement) { cancelOcArtPlacement(); return; }
+    if (!$("#quickPanelLayer").classList.contains("hidden")) { closeLayers(); return; }
     if (state.menuOpen) { setMainMenuState(false); return; }
     if (!$("#commissionPickLayer").classList.contains("hidden")) { closeCommissionPicker(); return; }
     if (!$("#novelStudioLayer").classList.contains("hidden")) { closeNovelStudio(); return; }
@@ -4145,7 +4146,6 @@
 
   function openQuickPanel() {
     closeLayers();
-    setMainMenuState(false);
     $("#quickPanelLayer").classList.remove("hidden");
   }
 
@@ -6099,6 +6099,7 @@
       if (event.key === "Escape") {
         if (!$("#cropLayer").classList.contains("hidden")) closeCropLayer();
         else if (ocArtPlacement) cancelOcArtPlacement();
+        else if (!$("#quickPanelLayer").classList.contains("hidden")) closeLayers();
         else if (state.menuOpen) setMainMenuState(false);
         else if (!$("#commissionPickLayer").classList.contains("hidden")) closeCommissionPicker();
         else if (!$("#novelStudioLayer").classList.contains("hidden")) closeNovelStudio();
