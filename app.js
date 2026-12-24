@@ -126,6 +126,8 @@
   let musicTracks = [];
   let musicFilter = "all";
   let musicAutoplayArmed = false;
+  let musicRenameId = "";
+  let musicDeleteConfirmId = "";
   let musicState = { currentId: "", favorites: [], volume: 65, repeat: "one", repeatChosen: false, wantsPlay: false, autoSeason: true };
   try {
     const savedMusicState = JSON.parse(localStorage.getItem(MUSIC_STATE_KEY) || "{}") || {};
@@ -1756,6 +1758,16 @@
     }
     list.innerHTML = visible.map((track) => {
       const fav = musicState.favorites.includes(track.id);
+      const editable = !track.builtin && !READ_ONLY_SHARE;
+      if (editable && musicRenameId === track.id) {
+        return `<div class="music-row is-renaming${musicState.currentId === track.id ? " is-current" : ""}" data-music-row="${esc(track.id)}">
+          <form class="music-rename-form" data-music-rename-form="${esc(track.id)}">
+            <input type="text" data-music-rename-input="${esc(track.id)}" maxlength="120" value="${esc(track.title)}" placeholder="输入新的音乐名称" aria-label="重命名 ${esc(track.title)}" autocomplete="off">
+            <button type="submit">保存</button>
+            <button type="button" data-music-rename-cancel="${esc(track.id)}">取消</button>
+          </form>
+        </div>`;
+      }
       return `<div class="music-row${musicState.currentId === track.id ? " is-current" : ""}" data-music-row="${esc(track.id)}">
         <button class="music-row-main" type="button" data-music-play="${esc(track.id)}">
           <span class="music-art" style="background:${musicArtCss(track.id + track.title)}" aria-hidden="true">♪</span>
@@ -1764,6 +1776,7 @@
             <strong class="music-row-title">${esc(track.title)}</strong>
           </span>
         </button>
+        ${editable ? `<button class="music-row-tool" type="button" data-music-rename="${esc(track.id)}" title="重命名这首音乐" aria-label="重命名：${esc(track.title)}">改名</button><button class="music-row-tool music-delete-btn${musicDeleteConfirmId === track.id ? " is-confirming" : ""}" type="button" data-music-delete="${esc(track.id)}" title="删除这首自定义音乐" aria-label="删除：${esc(track.title)}">${musicDeleteConfirmId === track.id ? "确认" : "删除"}</button>` : ""}
         <button class="music-fav-btn${fav ? " is-fav" : ""}" type="button" data-music-fav="${esc(track.id)}" aria-label="${fav ? "取消收藏" : "收藏"}：${esc(track.title)}" aria-pressed="${fav}">${fav ? "★" : "☆"}</button>
       </div>`;
     }).join("");
@@ -2067,8 +2080,82 @@
     if (skipped) toast(`已忽略 ${skipped} 个不支持或超过 80MB 的文件。`);
   }
 
+  function beginMusicRename(id) {
+    const track = musicTrackById(id);
+    if (!track || track.builtin || READ_ONLY_SHARE) return;
+    musicRenameId = id;
+    musicDeleteConfirmId = "";
+    renderMusicList();
+    setTimeout(() => {
+      const input = $(`[data-music-rename-input="${CSS.escape(id)}"]`);
+      if (input) { input.focus(); input.select(); }
+    }, 30);
+  }
+
+  function cancelMusicRename() {
+    if (!musicRenameId) return;
+    musicRenameId = "";
+    renderMusicList();
+  }
+
+  function renameUploadedMusic(id, rawTitle) {
+    const track = musicTrackById(id);
+    if (!track || track.builtin || READ_ONLY_SHARE) return;
+    const title = String(rawTitle || "").trim().replace(/\s+/g, " ").slice(0, 120);
+    if (!title) { toast("音乐名称不能为空。"); return; }
+    track.title = title;
+    musicRenameId = "";
+    persistMusicMeta();
+    renderMusicList();
+    updateMusicDock();
+    toast("音乐已重命名。");
+  }
+
+  async function deleteUploadedMusic(id) {
+    if (READ_ONLY_SHARE) return;
+    const track = musicTrackById(id);
+    if (!track || track.builtin) return;
+    if (musicDeleteConfirmId !== id) {
+      musicDeleteConfirmId = id;
+      musicRenameId = "";
+      renderMusicList();
+      toast(`再点一次确认删除「${track.title}」。`);
+      return;
+    }
+    const index = musicTracks.findIndex((item) => item.id === id);
+    if (index < 0) return;
+    const wasCurrent = musicState.currentId === id;
+    try { await mediaDelete(`music:${id}`); } catch (e) {}
+    if (wasCurrent) {
+      const audio = $("#musicAudio");
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.removeAttribute("data-track-id");
+      try { audio.load(); } catch (e) {}
+      musicState.currentId = "";
+      musicState.wantsPlay = false;
+    }
+    if (track.url && track.url.startsWith("blob:")) { try { URL.revokeObjectURL(track.url); } catch (e) {} }
+    musicTracks.splice(index, 1);
+    musicState.favorites = musicState.favorites.filter((favId) => favId !== id);
+    musicRenameId = "";
+    musicDeleteConfirmId = "";
+    persistMusicMeta();
+    if (wasCurrent && musicTracks.length) {
+      selectMusicTrack(musicTracks[Math.min(index, musicTracks.length - 1)].id, false);
+    } else {
+      persistMusicState();
+      renderMusicList();
+      updateMusicDock();
+    }
+    updateMusicTabs();
+    toast("已删除自定义音乐。");
+  }
+
   function openMusicPlayer() {
     closeLayers();
+    musicRenameId = "";
+    musicDeleteConfirmId = "";
     renderMusicList();
     updateMusicTabs();
     updateMusicDock();
@@ -5177,6 +5264,11 @@
     });
     $("#musicList").addEventListener("click", (event) => {
       if (event.target.closest("[data-music-add]")) { $("#musicFilesInput").click(); return; }
+      const rename = event.target.closest("[data-music-rename]");
+      if (rename) { beginMusicRename(rename.dataset.musicRename); return; }
+      if (event.target.closest("[data-music-rename-cancel]")) { cancelMusicRename(); return; }
+      const remove = event.target.closest("[data-music-delete]");
+      if (remove) { deleteUploadedMusic(remove.dataset.musicDelete); return; }
       const fav = event.target.closest("[data-music-fav]");
       if (fav) { toggleMusicFavorite(fav.dataset.musicFav); return; }
       const play = event.target.closest("[data-music-play]");
@@ -5186,6 +5278,20 @@
           musicState.autoSeason = false;
           selectMusicTrack(play.dataset.musicPlay, true);
         }
+      }
+    });
+    $("#musicList").addEventListener("submit", (event) => {
+      const form = event.target.closest("[data-music-rename-form]");
+      if (!form) return;
+      event.preventDefault();
+      const input = form.querySelector("[data-music-rename-input]");
+      renameUploadedMusic(form.dataset.musicRenameForm, input ? input.value : "");
+    });
+    $("#musicList").addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && event.target.closest("[data-music-rename-input]")) {
+        event.preventDefault();
+        event.stopPropagation();
+        cancelMusicRename();
       }
     });
     $("#musicNowFav").addEventListener("click", () => { if (musicState.currentId) toggleMusicFavorite(musicState.currentId); });

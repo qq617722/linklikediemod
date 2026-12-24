@@ -2071,6 +2071,17 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .novel-cover-edit, .novel-rt-image-actions { flex-wrap: wrap; }
 .oc-from-commission-btn { color: #6a78b6; border-color: #c7d2f0; background: #eef2ff; }
 
+/* Uploaded music: compact rename and delete actions inside the player rows. */
+.music-row-tool { flex: 0 0 auto; min-width: 30px; padding: 4px 5px; border: 1px solid rgba(255,255,255,.22); border-radius: 8px; background: rgba(255,255,255,.08); color: rgba(255,255,255,.8); font-size: 8px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.music-row-tool:hover { background: rgba(255,255,255,.18); color: #fff; }
+.music-delete-btn { border-color: rgba(255,164,174,.34); color: #ffd6da; }
+.music-delete-btn.is-confirming { border-color: transparent; background: linear-gradient(100deg,#e86f86,#d86aac); color: #fff; }
+.music-rename-form { display: flex; flex: 1 1 auto; align-items: center; gap: 5px; min-width: 0; }
+.music-rename-form input { flex: 1 1 auto; min-width: 0; padding: 7px 9px; border: 1px solid rgba(255,255,255,.5); border-radius: 9px; outline: none; background: rgba(16,22,56,.42); color: #fff; font-size: 11px; font-weight: 700; }
+.music-rename-form input:focus { border-color: #a6d4ff; box-shadow: 0 0 0 2px rgba(126,187,238,.22); }
+.music-rename-form button { flex: 0 0 auto; padding: 6px 8px; border: 1px solid rgba(255,255,255,.28); border-radius: 8px; background: rgba(255,255,255,.13); color: #fff; font-size: 8.5px; font-weight: 800; }
+.music-rename-form button[type="submit"] { border-color: transparent; background: linear-gradient(100deg,#6bb6e7,#8e96e9); }
+
 /* Menu opens as a complete overlay: background stays put, and the whole panel fits in one screen. */
 .subpage-menu-host { padding: 130px 0 0; justify-content: flex-start; }
 .subpage-menu-host .home-panel { overscroll-behavior: contain; }
