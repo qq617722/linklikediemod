@@ -9,6 +9,15 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="navStroke" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#48b7e8"/>
+        <stop offset="0.46" stop-color="#5d97ea"/>
+        <stop offset="1" stop-color="#9b79e6"/>
+      </linearGradient>
+    </defs>
+  </svg>
   <div class="phone" id="app">
     <div class="wallpaper" id="wallpaper" aria-hidden="true"></div>
     <div class="wallpaper-video-layer hidden" id="wallpaperVideoLayer" aria-hidden="true">
@@ -19,6 +28,7 @@
       <header class="sysbar" aria-label="站点状态">
         <span class="sys-time" id="sysTime">--:--</span>
         <span class="sys-signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="sys-level" aria-hidden="true"><span class="sys-level-ring"></span><b>0.4%</b></span>
         <span class="rank-chip"><small id="rankLabel">HOME</small><b id="rankValue">01</b></span>
         <span class="user-chip"><small>NAME</small><b id="siteNameTop">你的名字</b></span>
         <span class="sys-token"><span aria-hidden="true">✦</span><b id="siteCounter">∞</b></span>
@@ -214,7 +224,6 @@
         <button id="navMenu" class="nav-menu-btn" type="button" aria-label="打开主菜单" aria-expanded="false" title="主菜单">
           <svg class="icon-menu" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h13"/></svg>
           <svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-          <span class="nav-notice-dot" aria-hidden="true"></span>
         </button>
         <button id="navHome" type="button" aria-label="回到主页" title="主页">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>

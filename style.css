@@ -473,8 +473,7 @@ svg { display: block; }
 .bottom-nav .icon-close { display: none; }
 .bottom-nav.menu-open .nav-menu-btn .icon-menu { display: none; }
 .bottom-nav.menu-open .nav-menu-btn .icon-close { display: block; }
-.nav-notice-dot { position: absolute; top: 17px; left: 50%; width: 9px; height: 9px; margin-left: 13px; border: 1px solid rgba(255, 255, 255, .88); border-radius: 50%; background: #f1604c; box-shadow: 0 1px 2px rgba(140, 60, 30, .2); }
-.bottom-nav.menu-open .nav-notice-dot { display: none; }
+.nav-notice-dot { display: none !important; }
 
 /* ---------- shared page view ---------- */
 .page-view { min-height: 100%; animation: pageIn .24s ease both; }
@@ -1570,3 +1569,37 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .novel-outline-list.novel-chapter-carousel.is-dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; }
 .novel-chapter-carousel button, .novel-chapter-carousel img { -webkit-user-drag: none; user-select: none; }
 .novel-chapter-carousel img { pointer-events: none; }
+
+/* Game-style system status bar and bottom menu, refined from the activity-record reference. */
+.sysbar { gap: 6px; padding: 0 13px; color: #555965; background: linear-gradient(180deg, rgba(255,255,255,.99) 0%, rgba(254,253,250,.94) 78%, rgba(248,247,245,.9) 100%); box-shadow: 0 1px 0 rgba(81,93,115,.08), 0 3px 11px rgba(71,82,109,.08); }
+.sys-time { min-width: 37px; color: #555661; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.sys-signal { position: relative; box-sizing: border-box; flex: 0 0 22px; align-items: center; gap: 1px; width: 22px; height: 12px; padding: 1.5px; border: 1.5px solid #8f98a4; border-radius: 3px; }
+.sys-signal::after { content: ""; position: absolute; top: 2px; right: -4px; width: 2px; height: 5px; border-radius: 0 2px 2px 0; background: #929ba6; }
+.sys-signal i:nth-child(1) { width: 3px; height: 3px; background: #8995a1; opacity: 1; }
+.sys-signal i:nth-child(2) { width: 3px; height: 5px; background: #8995a1; opacity: 1; }
+.sys-signal i:nth-child(3) { width: 3px; height: 7px; background: #8995a1; opacity: 1; }
+.sys-signal i:nth-child(4) { width: 3px; height: 7px; background: #8995a1; opacity: .26; }
+.sys-level { display: flex; flex: 0 0 auto; align-items: center; gap: 3px; color: #647083; font-size: 9px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sys-level-ring { display: block; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 46% 48%, #5498d2 0 1.5px, transparent 2px), conic-gradient(#5da7dc 0deg 36deg, #dbe7f1 36deg 360deg); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.4px), #000 calc(100% - 1.8px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.4px), #000 calc(100% - 1.8px)); }
+.sys-level b { font-weight: 700; }
+.rank-chip { position: relative; flex: 0 0 54px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; width: 54px; height: 40px; padding: 3px 8px 3px; overflow: hidden; border: 1px solid rgba(255,255,255,.82); border-radius: 12px; background: linear-gradient(135deg, #66d2eb 0%, #6aa9ed 42%, #817ce7 76%, #9b6fdc 100%); box-shadow: 0 3px 8px rgba(86,111,184,.24), inset 0 1px 0 rgba(255,255,255,.3); }
+.rank-chip::after { content: ""; position: absolute; top: -11px; right: -10px; width: 30px; height: 30px; border: 1px solid rgba(255,255,255,.29); border-radius: 50%; box-shadow: 0 0 0 5px rgba(255,255,255,.09), 0 0 0 10px rgba(255,255,255,.045); pointer-events: none; }
+.rank-chip small { position: relative; z-index: 1; color: rgba(255,255,255,.9); font-size: 6.5px; font-weight: 700; line-height: 1.25; letter-spacing: .02em; text-shadow: 0 1px 2px rgba(65,93,167,.25); }
+.rank-chip b { position: relative; z-index: 1; color: #fff; font-size: 20px; font-weight: 800; line-height: 1.06; letter-spacing: .02em; text-shadow: 0 1px 3px rgba(71,100,170,.28); }
+.user-chip { position: relative; box-sizing: border-box; height: 40px; max-width: 188px; justify-content: center; padding: 3px 25px 3px 10px; overflow: hidden; border: 1.5px solid #a7caf0; border-radius: 12px; background: linear-gradient(180deg, #ffffff, #fbfdff); box-shadow: 0 1px 3px rgba(82,112,156,.08), inset 0 1px 0 #fff; }
+.user-chip::after { content: ""; position: absolute; top: -1px; right: -1px; bottom: -1px; width: 12px; background: linear-gradient(180deg, #34c3e2 0%, #4f9fea 50%, #7c7ceb 100%); border-radius: 0 10px 10px 0; }
+.user-chip::before { content: ""; position: absolute; z-index: 2; top: 50%; right: 4px; width: 0; height: 0; margin-top: -3px; border-top: 3px solid transparent; border-bottom: 3px solid transparent; border-left: 4px solid #fff; }
+.user-chip small { position: relative; z-index: 1; color: #538ed6; font-size: 7.5px; font-weight: 800; line-height: 1.1; letter-spacing: .14em; }
+.user-chip b { position: relative; z-index: 1; color: #4d4b57; font-size: 15.5px; font-weight: 800; line-height: 1.2; }
+.sys-token { gap: 5px; color: #535c6d; font: 700 17px/1 Georgia, "Times New Roman", serif; font-variant-numeric: tabular-nums; }
+.sys-token span { display: grid; place-items: center; width: 17px; height: 17px; color: #fff; font-size: 9px; line-height: 1; border: 1px solid rgba(255,255,255,.85); border-radius: 50%; background: linear-gradient(135deg, #6ad0ed, #6a95ee 55%, #9480e8); box-shadow: 0 1px 3px rgba(94,102,174,.23); }
+
+.bottom-nav { overflow: hidden; border-top: 0; border-radius: 26px 26px 0 0; background: rgba(255,255,255,.985); box-shadow: 0 -4px 16px rgba(67,88,124,.13), inset 0 1px 0 rgba(255,255,255,.94); }
+.bottom-nav button { position: relative; color: #5b9fe7; transition: background .15s ease; }
+.bottom-nav button:hover { background: linear-gradient(180deg, rgba(239,247,255,.45), rgba(237,244,255,.8)); color: #4e8fe2; }
+.bottom-nav button:active { background: #edf5ff; }
+.bottom-nav button + button { border-left: 0; }
+.bottom-nav button + button::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 1px; background: linear-gradient(180deg, rgba(84,111,140,.08), rgba(84,111,140,.16), rgba(84,111,140,.08)); pointer-events: none; }
+.bottom-nav svg { width: 34px; height: 34px; stroke: url(#navStroke); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.bottom-nav .nav-notice-dot, .nav-notice-dot { display: none !important; }
+@media (max-width: 370px) { .sys-level { display: none; } }
