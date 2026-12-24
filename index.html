@@ -6,9 +6,7 @@
   <meta name="theme-color" content="#ecd6ba">
   <meta name="description" content="一个正在搭建中的个人主页。">
   <title>你的名字｜个人主页</title>
-  <meta name="robots" content="noindex,nofollow,noarchive">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="share-guest.css">
 </head>
 <body>
   <div class="phone" id="app">
@@ -254,6 +252,14 @@
             <input id="commissionArtFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
             <p class="field-help" id="commissionArtStatus">当前使用示例占位图。</p>
           </div>
+          <div class="theme-customizer" id="themeCustomizer">
+            <div class="theme-customizer-head">
+              <h3>本地预设与抽卡背景</h3>
+              <small>仅保存在本浏览器；发布游客站后一起导出，游客端只读。</small>
+            </div>
+            <div id="themeAssetControls"></div>
+            <input id="themeAssetFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+          </div>
           <label class="check-row"><input type="checkbox" id="showClockInput"><span><b>在首页显示大时钟</b><small>关掉后右上角只留下壁纸</small></span></label>
           <label class="check-row"><input type="checkbox" id="showGreetingInput"><span><b>显示简介</b><small>在首页底部显示一句个人介绍</small></span></label>
           <p class="content-note">文字和链接的默认内容在 <code>content.js</code> 中，改完刷新即可。</p>
@@ -458,7 +464,6 @@
 
   <noscript>这个首页需要启用 JavaScript 才能显示 content.js 中的内容。</noscript>
   <script src="content.js"></script>
-  <script src="share-seed.js"></script>
-  <script src="share-bootstrap.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

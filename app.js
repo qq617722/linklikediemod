@@ -85,6 +85,10 @@
   let commissionArt = null;
   let commissionArtUrl = "";
   let commissionArtToken = 0;
+  const GACHA_LEFT_THEME_KEY = "theme:gacha:left";
+  const GACHA_RIGHT_THEME_KEY = "theme:gacha:right";
+  let themeAssets = new Map();
+  let themeAssetPickKey = "";
   const CROP_MIN_ZOOM = 1;
   const CROP_MAX_ZOOM = 400;
   const CROP_DEFAULT_ZOOM = 120;
@@ -180,6 +184,56 @@
     return window.__SITE_SHARE_MEDIA__[key] || null;
   }
 
+  function presetWallpaperThemeKey(id) {
+    return "theme:wallpaper:" + id;
+  }
+
+  function themeAssetKeys() {
+    return [...C.wallpapers.map((wall) => presetWallpaperThemeKey(wall.id)), GACHA_LEFT_THEME_KEY, GACHA_RIGHT_THEME_KEY];
+  }
+
+  function themeAssetFor(key) {
+    return themeAssets.get(key) || null;
+  }
+
+  async function restoreThemeAssets() {
+    for (const asset of themeAssets.values()) {
+      if (asset.owned && asset.url.startsWith("blob:")) { try { URL.revokeObjectURL(asset.url); } catch (e) {} }
+    }
+    themeAssets = new Map();
+    for (const key of themeAssetKeys()) {
+      const guest = guestMedia(key);
+      if (guest) {
+        themeAssets.set(key, { url: guest.url, name: guest.name || "已上传图片", owned: false });
+        continue;
+      }
+      try {
+        const record = await mediaGet(key);
+        if (record && record.blob) {
+          themeAssets.set(key, { url: URL.createObjectURL(record.blob), name: record.name || "已上传图片", owned: true });
+        }
+      } catch (e) {}
+    }
+  }
+
+  function applyGachaTheme() {
+    const left = document.querySelector(".gacha-left");
+    if (left) {
+      const asset = themeAssetFor(GACHA_LEFT_THEME_KEY);
+      left.style.backgroundImage = asset ? `url("${asset.url}")` : "";
+      left.style.backgroundSize = asset ? "cover" : "";
+      left.style.backgroundPosition = asset ? "center" : "";
+      left.classList.toggle("has-custom-art", !!asset);
+    }
+    const rightArt = document.querySelector(".gacha-art");
+    if (rightArt) {
+      const asset = themeAssetFor(GACHA_RIGHT_THEME_KEY);
+      if (asset) rightArt.style.backgroundImage = `url("${asset.url}")`;
+      else if (rightArt.dataset.defaultArt) rightArt.style.backgroundImage = `url("${rightArt.dataset.defaultArt}")`;
+      rightArt.classList.toggle("has-custom-art", !!asset);
+    }
+  }
+
   async function mediaPut(key, value) {
     const db = await openMediaDB();
     try {
@@ -208,7 +262,7 @@
 
   function canPublishMediaKey(key) {
     return key === "custom-wallpaper" || key === "commission-art"
-      || key.startsWith("commission:") || key.startsWith("oc:") || key.startsWith("music:");
+      || key.startsWith("theme:") || key.startsWith("commission:") || key.startsWith("oc:") || key.startsWith("music:");
   }
 
   async function readAllMediaRecords() {
@@ -2210,7 +2264,12 @@
   function drawBuiltInWallpaper(wall) {
     stopWallpaperVideo();
     const el = $("#wallpaper");
-    if (wall.image) {
+    const override = themeAssetFor(presetWallpaperThemeKey(wall.id));
+    if (override) {
+      el.style.backgroundImage = `url("${override.url}")`;
+      el.style.backgroundSize = "cover";
+      el.style.backgroundPosition = "center";
+    } else if (wall.image) {
       el.style.backgroundImage = `url("${wall.image}")`;
       el.style.backgroundSize = "auto 86%";
       el.style.backgroundPosition = "right -20px bottom 62px";
@@ -2375,6 +2434,7 @@
     }).join("");
     const gachaArt = document.querySelector(".gacha-art");
     if (gachaArt && gachaArt.dataset.defaultArt) gachaArt.style.backgroundImage = `url("${gachaArt.dataset.defaultArt}")`;
+    applyGachaTheme();
 
     $("#quickGrid").innerHTML = C.shortcuts.map((item) => {
       const attr = item.section ? `data-section="${esc(item.section)}"` : `data-action="${esc(item.action)}"`;
@@ -2819,7 +2879,80 @@
     updateCommissionArtControls();
     $("#wallpaperEngineStatus").textContent = "正在检查 Wallpaper Engine…";
     if (!READ_ONLY_SHARE) refreshWallpaperEngineInfo();
+    renderThemeAssetControls();
     $("#settingsLayer").classList.remove("hidden");
+  }
+
+  function renderThemeAssetControls() {
+    const container = $("#themeAssetControls");
+    if (!container) return;
+    const gacha = (C.promos || []).find((promo) => promo.layout === "gacha") || {};
+    const rows = C.wallpapers.map((wall) => {
+      const key = presetWallpaperThemeKey(wall.id);
+      const asset = themeAssetFor(key);
+      const background = asset
+        ? `url("${asset.url}")`
+        : (wall.image ? `url("${wall.image}")` : (wall.gradient || "#dce8f2"));
+      return { key, title: `预设壁纸 · ${wall.name}`, detail: asset ? `已替换：${asset.name}` : "使用原始预设", background, custom: !!asset };
+    });
+    const leftAsset = themeAssetFor(GACHA_LEFT_THEME_KEY);
+    const rightAsset = themeAssetFor(GACHA_RIGHT_THEME_KEY);
+    rows.push({
+      key: GACHA_LEFT_THEME_KEY, title: "抽卡 · 左模块背景",
+      detail: leftAsset ? `已替换：${leftAsset.name}` : "使用默认渐变",
+      background: leftAsset ? `url("${leftAsset.url}")` : "linear-gradient(125deg,#57a9eb,#70c8ee,#c9e996,#f3ed8e)", custom: !!leftAsset,
+    });
+    rows.push({
+      key: GACHA_RIGHT_THEME_KEY, title: "抽卡 · 右模块背景",
+      detail: rightAsset ? `已替换：${rightAsset.name}` : "使用默认角色图",
+      background: rightAsset ? `url("${rightAsset.url}")` : (gacha.art ? `url("${gacha.art}")` : "linear-gradient(130deg,#636fdf,#7665d7,#6699e0)"), custom: !!rightAsset,
+    });
+    container.innerHTML = rows.map((row) => `<div class="theme-asset-row" data-theme-asset-row="${esc(row.key)}">
+      <span class="theme-asset-thumb" style="background:${esc(row.background)}" aria-hidden="true"></span>
+      <span class="theme-asset-copy"><strong>${esc(row.title)}</strong><small>${esc(row.detail)}</small></span>
+      <span class="theme-asset-actions">
+        <button type="button" data-theme-asset-pick="${esc(row.key)}">${row.custom ? "更换" : "上传"}</button>
+        ${row.custom ? `<button type="button" data-theme-asset-reset="${esc(row.key)}">恢复默认</button>` : ""}
+      </span>
+    </div>`).join("");
+  }
+
+  async function saveThemeAssetFile(file) {
+    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能修改背景。"); return; }
+    const key = themeAssetPickKey;
+    themeAssetPickKey = "";
+    if (!file || !key) return;
+    const isImage = String(file.type || "").startsWith("image/") || /\.(png|jpe?g|webp|gif|avif)$/i.test(file.name || "");
+    if (!isImage) { toast("请选择一张图片（PNG / JPG / WebP / GIF）。"); return; }
+    if (file.size > 80 * 1024 * 1024) { toast("图片太大了，请控制在 80MB 以内。"); return; }
+    try {
+      await mediaPut(key, { blob: file, name: file.name, type: file.type || "image/png", kind: "image" });
+      const old = themeAssets.get(key);
+      if (old && old.owned && old.url.startsWith("blob:")) { try { URL.revokeObjectURL(old.url); } catch (e) {} }
+      themeAssets.set(key, { url: URL.createObjectURL(file), name: file.name, owned: true });
+      renderThemeAssetControls();
+      applyGachaTheme();
+      if (key.startsWith("theme:wallpaper:") && settings.wallpaper === key.slice("theme:wallpaper:".length)) applySettings();
+      toast("本地背景图已更新。发布游客站后会一起导出。");
+    } catch (e) {
+      toast("保存背景图失败：" + (e.message || e));
+    }
+  }
+
+  async function resetThemeAsset(key) {
+    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能修改背景。"); return; }
+    try {
+      await mediaDelete(key);
+      const old = themeAssets.get(key);
+      if (old && old.owned && old.url.startsWith("blob:")) { try { URL.revokeObjectURL(old.url); } catch (e) {} }
+      themeAssets.delete(key);
+      renderThemeAssetControls();
+      applyGachaTheme();
+      if (key.startsWith("theme:wallpaper:") && settings.wallpaper === key.slice("theme:wallpaper:".length)) applySettings();
+      toast("已恢复默认背景。");
+    } catch (e) {
+      toast("恢复默认背景失败：" + (e.message || e));
+    }
   }
 
   function deepCloneContent(value) {
@@ -3880,6 +4013,23 @@
     $("#settingsCancel").addEventListener("click", closeLayers);
     $("#settingsForm").addEventListener("submit", saveSettingsFromForm);
     $("#settingsReset").addEventListener("click", resetSettings);
+    $("#themeAssetControls").addEventListener("click", (event) => {
+      const pick = event.target.closest("[data-theme-asset-pick]");
+      if (pick) {
+        themeAssetPickKey = pick.dataset.themeAssetPick;
+        const input = $("#themeAssetFile");
+        input.value = "";
+        input.click();
+        return;
+      }
+      const reset = event.target.closest("[data-theme-asset-reset]");
+      if (reset) resetThemeAsset(reset.dataset.themeAssetReset);
+    });
+    $("#themeAssetFile").addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = "";
+      if (file) saveThemeAssetFile(file);
+    });
     $("#wallpaperUploadBtn").addEventListener("click", () => $("#wallpaperFile").click());
     $("#wallpaperFile").addEventListener("change", (event) => {
       const file = event.target.files && event.target.files[0];
@@ -4115,6 +4265,8 @@
     await restoreCommissionItems();
     await restoreMusic();
     await restoreOcProfiles();
+    await restoreThemeAssets();
+    applyGachaTheme();
     applySettings();
     drawCommissionArt();
     updateCommissionControls();

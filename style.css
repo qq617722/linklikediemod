@@ -694,6 +694,19 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .commission-art-setting { display: flex; flex-direction: column; gap: 6px; margin: 1px 0 3px; padding-top: 9px; border-top: 1px solid #e3edf4; }
 .commission-art-setting .form-label { margin: 0; }
 .commission-art-setting .field-help { margin: 0; }
+.theme-customizer { display: flex; flex-direction: column; gap: 7px; margin: 5px 0 3px; padding-top: 9px; border-top: 1px solid #e3edf4; }
+.theme-customizer-head h3 { margin: 0 0 2px; color: #567591; font-size: 11px; font-weight: 800; }
+.theme-customizer-head small { display: block; color: #91a3b5; font-size: 9px; line-height: 1.55; }
+#themeAssetControls { display: flex; flex-direction: column; gap: 6px; }
+.theme-asset-row { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 7px 8px; align-items: center; padding: 7px; border: 1px solid #e0edf6; border-radius: 12px; background: #fbfdff; }
+.theme-asset-thumb { display: block; width: 48px; height: 40px; border: 2px solid #fff; border-radius: 8px; background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; box-shadow: 0 2px 6px rgba(65, 82, 103, .18); }
+.theme-asset-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.theme-asset-copy strong { color: #55738e; font-size: 10px; font-weight: 800; }
+.theme-asset-copy small { overflow: hidden; color: #93a5b5; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.theme-asset-actions { display: flex; grid-column: 2; flex-wrap: wrap; gap: 5px; }
+.theme-asset-actions button { padding: 5px 9px; border: 1px solid #c9dcec; border-radius: 8px; background: #f2f9fe; color: #5a7f9c; font-size: 9px; font-weight: 800; }
+.theme-asset-actions button:hover { background: #fff; border-color: #a9cbe3; }
+.theme-asset-actions [data-theme-asset-reset] { background: #fff7f4; border-color: #efd6ce; color: #a27668; }
 .wallpaper-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 1px 0 3px; }
 .wallpaper-action { min-height: 37px; padding: 7px 8px; border: 1px solid #cddfec; border-radius: 10px; background: #f6fbff; color: #587b99; font-size: 10px; font-weight: 700; line-height: 1.35; }
 .wallpaper-action:hover { background: #fff; border-color: #afcfe5; }
