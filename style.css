@@ -1354,6 +1354,7 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 
 /* ---------- local content studio ---------- */
 .editor-layer { inset: 0; z-index: 72; padding: 10px; background: rgba(40, 35, 52, .55); backdrop-filter: blur(5px) saturate(.88); }
+#contentEditorLayer { z-index: 95; }
 .editor-sheet {
   display: flex;
   flex-direction: column;
