@@ -1026,8 +1026,12 @@
     const viewScale = stage.offsetWidth ? stageRect.width / stage.offsetWidth : 1;
     const infoTop = (info.getBoundingClientRect().top - stageRect.top) / viewScale;
     const groupHeight = intro.offsetTop + intro.offsetHeight - actions.offsetTop;
-    const gap = infoTop - right.offsetTop - namecard.offsetHeight - groupHeight;
-    const safeGap = `${Math.max(18, Math.round(gap))}px`;
+    const infoPill = stage.querySelector(".oc-info-pill");
+    const anchorBottom = infoPill
+      ? (infoPill.getBoundingClientRect().bottom - stageRect.top) / viewScale
+      : infoTop;
+    const gap = anchorBottom - right.offsetTop - namecard.offsetHeight - groupHeight;
+    const safeGap = `${Math.max(18, Math.round(gap * 100) / 100)}px`;
     stage.style.setProperty("--oc-action-gap", safeGap);
     actions.style.marginTop = safeGap;
   }
