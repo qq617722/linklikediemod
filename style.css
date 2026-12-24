@@ -540,6 +540,14 @@ svg { display: block; }
 
 /* commission gallery: custom tags, masonry, two switchable views */
 .commission-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 1px 13px 3px; }
+.novel-admin-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 5px 13px 1px; padding: 9px 10px 9px 12px; border: 1px solid rgba(255, 255, 255, .9); border-radius: 14px; background: linear-gradient(105deg, rgba(255, 252, 245, .83), rgba(241, 235, 255, .76)); box-shadow: 0 4px 12px rgba(69, 74, 108, .1); backdrop-filter: blur(10px); }
+.novel-admin-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.novel-admin-copy strong { color: #5e6d9e; font-size: 10px; font-weight: 900; letter-spacing: .02em; }
+.novel-admin-copy small { color: #8a92b1; font-size: 8px; line-height: 1.45; }
+.novel-admin-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+.novel-admin-actions button { padding: 6px 8px; border: 1px solid rgba(143, 153, 219, .45); border-radius: 9px; background: rgba(255, 255, 255, .84); color: #6678b5; font-size: 8.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+.novel-admin-actions button:hover { background: #fff; border-color: #9aa8e0; }
+#novelAddCardBtn { border-color: transparent; background: linear-gradient(100deg, #789bdc, #9a8fe2); color: #fff; box-shadow: 0 2px 6px rgba(102, 113, 183, .22); }
 .commission-upload-btn { padding: 6px 11px; border: 1px solid rgba(255, 255, 255, .9); border-radius: 13px; background: linear-gradient(100deg, #69aee0, #8d9de8); color: #fff; font-size: 10px; font-weight: 800; box-shadow: 0 3px 8px rgba(99, 130, 190, .22); }
 .commission-view-toggle { display: flex; gap: 2px; padding: 2px; border: 1px solid rgba(100, 132, 158, .16); border-radius: 14px; background: rgba(255, 255, 255, .78); }
 .commission-view-toggle button { padding: 4px 9px; border-radius: 10px; background: transparent; color: #7f93a8; font-size: 10px; font-weight: 800; }

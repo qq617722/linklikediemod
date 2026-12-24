@@ -51,7 +51,7 @@
   const EDITOR_SECTION_ORDER = ["novels", "commissions", "gallery", "notes", "about", "links"];
   const editorState = {
     status: "closed", base: null, draft: null, revision: "", activeTab: "site",
-    sectionId: "notes", expandedCard: 0, saving: false, error: "", requestId: 0, conflict: false,
+    sectionId: "notes", expandedCard: 0, saving: false, error: "", requestId: 0, conflict: false, addCardOnReady: false,
   };
   const OC_KEY = "personal-site-ocs-v1";
   const OC_IMAGE_MAX_BYTES = 120 * 1024 * 1024;
@@ -2729,6 +2729,7 @@
       ? (dynamicCommission ? cards.map(commissionCardMarkup).join("") : cards.map(cardMarkup).join(""))
       : `<div class="empty-state"><div class="loading-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span>没有找到匹配的内容</span></div>`;
     state.ready = true;
+    updateNovelAdminBar();
   }
 
   function updateCommissionControls() {
@@ -2738,6 +2739,11 @@
     $$("#commissionViewToggle [data-commission-view]").forEach((button) => {
       button.setAttribute("aria-pressed", String(button.dataset.commissionView === commissionView));
     });
+  }
+
+  function updateNovelAdminBar() {
+    const bar = $("#novelAdminBar");
+    if (bar) bar.classList.toggle("hidden", READ_ONLY_SHARE || state.section !== "novels");
   }
 
   function loadingMarkup() {
@@ -2776,6 +2782,7 @@
     $("#sectionCards").innerHTML = loadingMarkup();
     renderTabs(section);
     updateCommissionControls();
+    updateNovelAdminBar();
     $("#content").scrollTop = 0;
     document.title = `${section.title || "页面"}｜${C.site.name}`;
     state.loadingTimer = setTimeout(() => {
@@ -3233,7 +3240,7 @@
     }
   }
 
-  async function openContentEditor() {
+  async function openContentEditor(options = {}) {
     if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能修改站点。"); return; }
     closeLayers();
     const requestId = ++editorState.requestId;
@@ -3241,9 +3248,10 @@
     editorState.base = null;
     editorState.draft = null;
     editorState.revision = "";
-    editorState.activeTab = "site";
-    editorState.sectionId = "notes";
+    editorState.activeTab = options.tab === "sections" ? "sections" : "site";
+    editorState.sectionId = options.sectionId || "notes";
     editorState.expandedCard = 0;
+    editorState.addCardOnReady = options.addCard === true;
     editorState.saving = false;
     editorState.error = "";
     editorState.conflict = false;
@@ -3265,9 +3273,15 @@
     } catch (error) {
       if (requestId !== editorState.requestId) return;
       editorState.status = "error";
+      editorState.addCardOnReady = false;
       editorState.error = `没能读取本地 content.js。${error && error.message ? ` ${error.message}` : ""}`;
     }
     renderEditor();
+    if (editorState.status === "ready" && editorState.addCardOnReady) {
+      editorState.addCardOnReady = false;
+      const addCardButton = $("#editorAddCard");
+      if (addCardButton) addCardButton.click();
+    }
   }
 
   function closeContentEditorImmediately() {
@@ -3279,6 +3293,7 @@
     editorState.saving = false;
     editorState.error = "";
     editorState.conflict = false;
+    editorState.addCardOnReady = false;
     $("#contentEditorLayer").classList.add("hidden");
     $("#editorMessage").classList.add("hidden");
   }
@@ -4030,6 +4045,8 @@
       event.target.value = "";
       if (file) saveThemeAssetFile(file);
     });
+    $("#novelEditBtn").addEventListener("click", () => openContentEditor({ tab: "sections", sectionId: "novels" }));
+    $("#novelAddCardBtn").addEventListener("click", () => openContentEditor({ tab: "sections", sectionId: "novels", addCard: true }));
     $("#wallpaperUploadBtn").addEventListener("click", () => $("#wallpaperFile").click());
     $("#wallpaperFile").addEventListener("change", (event) => {
       const file = event.target.files && event.target.files[0];
@@ -4225,7 +4242,13 @@
       const commission = event.target.closest("[data-commission-open]");
       if (commission) { openCommissionDetail(commission.dataset.commissionOpen); return; }
       const placeholder = event.target.closest("[data-placeholder]");
-      if (placeholder) toast(`「${placeholder.dataset.placeholder}」还是占位内容，可以点左上角的铅笔按钮编辑，或在 content.js 里换成自己的链接。`);
+      if (placeholder) {
+        if (state.section === "novels" && !READ_ONLY_SHARE) {
+          openContentEditor({ tab: "sections", sectionId: "novels" });
+          return;
+        }
+        toast(`「${placeholder.dataset.placeholder}」还是占位内容，可以点左上角的铅笔按钮编辑，或在 content.js 里换成自己的链接。`);
+      }
     });
 
     $("#navBack").addEventListener("click", goBack);
