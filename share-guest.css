@@ -1,5 +1,4 @@
 /* Read-only guest snapshot: keep viewing/navigation, hide content-changing controls. */
-html.share-guest #settingsBtn,
 html.share-guest #musicAddBtn,
 html.share-guest #commissionUploadOpenBtn,
 html.share-guest #ocCreateBtn,
@@ -26,6 +25,13 @@ html.share-guest #commissionDetailTitle,
 html.share-guest #commissionDetailTags {
   pointer-events: none;
   color: #6f8193;
+}
+html.share-guest #wallpaperCropBtn,
+html.share-guest #commissionArtCropBtn,
+html.share-guest #settingsForm .wallpaper-actions,
+html.share-guest #settingsForm .commission-art-setting,
+html.share-guest #settingsForm .field-help {
+  display: none !important;
 }
 html.share-guest .oc-intro-card { cursor: default; }
 #guestLoadingScreen {

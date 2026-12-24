@@ -175,6 +175,11 @@
     } finally { db.close(); }
   }
 
+  function guestMedia(key) {
+    if (!READ_ONLY_SHARE || !window.__SITE_SHARE_MEDIA__) return null;
+    return window.__SITE_SHARE_MEDIA__[key] || null;
+  }
+
   async function mediaPut(key, value) {
     const db = await openMediaDB();
     try {
@@ -237,7 +242,7 @@
     if (home.wallpaper === "wallpaper-engine" && !(wallpaperEngineInfo && wallpaperEngineInfo.captured)) home.wallpaper = C.wallpapers[0].id;
     data[STORAGE_KEY] = JSON.stringify(home);
     data[COMMISSION_VIEW_KEY] = commissionView;
-    data[MUSIC_STATE_KEY] = JSON.stringify({ ...musicState, wantsPlay: false });
+    data[MUSIC_STATE_KEY] = JSON.stringify({ ...musicState, wantsPlay: true, autoSeason: true });
     return data;
   }
 
@@ -297,14 +302,22 @@
   }
 
   async function restoreCustomWallpaper() {
-    try {
+    const guestWallpaper = guestMedia("custom-wallpaper");
+    if (guestWallpaper) {
+      customWallpaper = { name: guestWallpaper.name, type: guestWallpaper.type, kind: guestWallpaper.kind };
+      customWallpaperUrl = guestWallpaper.url;
+    } else try {
       const record = await mediaGet("custom-wallpaper");
       if (record && record.blob) {
         customWallpaper = record;
         customWallpaperUrl = URL.createObjectURL(record.blob);
       }
     } catch (e) {}
-    try {
+    const guestCommissionArt = guestMedia("commission-art");
+    if (guestCommissionArt) {
+      commissionArt = { name: guestCommissionArt.name, type: guestCommissionArt.type, kind: "image" };
+      commissionArtUrl = guestCommissionArt.url;
+    } else try {
       const art = await mediaGet("commission-art");
       if (art && art.blob) {
         commissionArt = art;
@@ -328,8 +341,9 @@
     for (const meta of metas) {
       if (!meta || !meta.id) continue;
       try {
-        const record = await mediaGet(`commission:${meta.id}`);
-        if (record && record.blob) {
+        const guest = guestMedia(`commission:${meta.id}`);
+        const record = guest ? null : await mediaGet(`commission:${meta.id}`);
+        if (guest || (record && record.blob)) {
           const fileName = String(meta.fileName || "");
           const rawTitle = String(meta.title || "").trim();
           let title = rawTitle;
@@ -348,7 +362,7 @@
             tags: Array.isArray(meta.tags) ? meta.tags.map(String) : [],
             fileName,
             createdAt: Number(meta.createdAt) || 0,
-            url: URL.createObjectURL(record.blob),
+            url: guest ? guest.url : URL.createObjectURL(record.blob),
           });
         }
       } catch (e) {}
@@ -535,6 +549,8 @@
     ocProfiles.forEach((profile) => {
       ocProfileSlots(profile).forEach((slot) => {
         const key = ocImageKey(profile.id, slot);
+        const guest = guestMedia(key);
+        if (guest) { ocImageUrls.set(key, guest.url); return; }
         jobs.push(mediaGet(key).then((record) => {
           if (record && record.blob) ocImageUrls.set(key, URL.createObjectURL(record.blob));
         }).catch(() => {}));
@@ -1791,15 +1807,16 @@
     for (const meta of metas) {
       if (!meta || !meta.id) continue;
       try {
-        const record = await mediaGet(`music:${meta.id}`);
-        if (record && record.blob) {
+        const guest = guestMedia(`music:${meta.id}`);
+        const record = guest ? null : await mediaGet(`music:${meta.id}`);
+        if (guest || (record && record.blob)) {
           uploadedTracks.push({
             id: String(meta.id),
             title: String(meta.title || musicTitleFromFile(meta.fileName || "")),
             category: String(meta.category || "LOCAL / 本地音乐"),
             fileName: String(meta.fileName || ""),
             createdAt: Number(meta.createdAt) || 0,
-            url: URL.createObjectURL(record.blob),
+            url: guest ? guest.url : URL.createObjectURL(record.blob),
           });
         }
       } catch (e) {}
@@ -1813,7 +1830,7 @@
       if (seasonal) {
         musicState.currentId = seasonal.id;
         musicState.autoSeason = true;
-        if (!hadValidCurrent) musicState.wantsPlay = true;
+        if (!hadValidCurrent || READ_ONLY_SHARE) musicState.wantsPlay = true;
       } else if (!hadValidCurrent) {
         musicState.currentId = musicTracks[0].id;
         musicState.wantsPlay = true;
@@ -2382,10 +2399,11 @@
     const select = $("#wallpaperSelect");
     const current = select.value || settings.wallpaper;
     const builtIn = C.wallpapers.map((w) => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join("");
-    const customLabel = customWallpaper ? `我的上传 · ${customWallpaper.name}` : "我的上传（先选择文件）";
-    select.innerHTML = builtIn
-      + `<option value="custom">${esc(customLabel)}</option>`
-      + '<option value="wallpaper-engine">Wallpaper Engine 当前壁纸（短循环）</option>';
+    const customLabel = customWallpaper ? `${READ_ONLY_SHARE ? "已上传的壁纸" : "我的上传"} · ${customWallpaper.name}` : "我的上传（先选择文件）";
+    let options = builtIn;
+    if (customWallpaper || !READ_ONLY_SHARE) options += `<option value="custom">${esc(customLabel)}</option>`;
+    if (!READ_ONLY_SHARE) options += '<option value="wallpaper-engine">Wallpaper Engine 当前壁纸（短循环）</option>';
+    select.innerHTML = options;
     if ([...select.options].some((o) => o.value === current)) select.value = current;
   }
 
@@ -2793,7 +2811,6 @@
   }
 
   function openSettings() {
-    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能修改站点设置。"); return; }
     closeLayers();
     $("#wallpaperSelect").value = settings.wallpaper;
     syncDraftWallpaper(settings.wallpaper);
@@ -2801,7 +2818,7 @@
     $("#showGreetingInput").checked = !!settings.showGreeting;
     updateCommissionArtControls();
     $("#wallpaperEngineStatus").textContent = "正在检查 Wallpaper Engine…";
-    refreshWallpaperEngineInfo();
+    if (!READ_ONLY_SHARE) refreshWallpaperEngineInfo();
     $("#settingsLayer").classList.remove("hidden");
   }
 
