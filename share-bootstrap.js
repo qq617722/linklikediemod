@@ -98,15 +98,31 @@
       const assets = seed.assets || [];
       let nextIndex = 0;
       let firstError = null;
+      async function fetchAsset(asset) {
+        let lastError = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 20000);
+          try {
+            const response = await fetch(asset.path, { cache: "no-store", signal: controller.signal });
+            if (!response.ok) throw Error(`snapshot asset HTTP ${response.status}`);
+            return await response.arrayBuffer();
+          } catch (error) {
+            lastError = error;
+            await new Promise((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+        throw lastError || Error("snapshot asset failed");
+      }
       async function seedWorker() {
         while (!firstError) {
           const index = nextIndex++;
           if (index >= assets.length) return;
           const asset = assets[index];
           try {
-            const response = await fetch(asset.path, { cache: "no-store" });
-            if (!response.ok) throw Error(`snapshot asset HTTP ${response.status}`);
-            const buffer = await response.arrayBuffer();
+            const buffer = await fetchAsset(asset);
             const blob = new Blob([buffer], { type: asset.type || "application/octet-stream" });
             const record = Object.assign({}, asset.meta || {}, { blob, name: asset.name || asset.key, type: asset.type || "application/octet-stream" });
             const tx = db.transaction("files", "readwrite");
@@ -120,7 +136,7 @@
           }
         }
       }
-      const workers = Array.from({ length: Math.min(6, assets.length) }, () => seedWorker());
+      const workers = Array.from({ length: Math.min(4, assets.length) }, () => seedWorker());
       await Promise.all(workers);
       if (firstError) throw firstError;
       localStorage.setItem(VERSION_KEY, seed.version);
