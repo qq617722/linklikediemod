@@ -1624,3 +1624,9 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 #sectionView.commissions-mode .section-summary { background: rgba(255,255,255,.54); }
 #sectionView.commissions-mode .search-box { background: rgba(255,255,255,.84); }
 #sectionView.commissions-mode .commission-masonry .commission-card { box-shadow: 0 4px 13px rgba(65, 79, 106, .13); }
+
+/* Keep the bottom navigation flush with the frame: no clipped bottom corners showing desktop background. */
+@media (min-width: 481px) {
+  .phone { border-radius: 32px 32px 0 0; }
+  .phone .bottom-nav { border-radius: 26px 26px 0 0; }
+}
