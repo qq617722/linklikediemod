@@ -75,6 +75,7 @@
   let ocProfiles = [];
   let ocImageUrls = new Map();
   let ocArtPlacement = null;
+  let ocDetailLayoutObserver = null;
   let ocArtDrag = null;
   let publishGuestBusy = false;
   const publishGuestState = { busy: false, result: null, error: "" };
@@ -917,6 +918,9 @@
     button.setAttribute("aria-expanded", "false");
     button.title = `切换立绘版本（当前：${label.textContent}）`;
     layoutOcDetailPanels();
+    observeOcDetailLayout();
+    requestAnimationFrame(layoutOcDetailPanels);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(layoutOcDetailPanels));
   }
 
   function layoutOcDetailPanels() {
@@ -933,7 +937,22 @@
     const infoTop = info.getBoundingClientRect().top - stageTop;
     const groupHeight = intro.offsetTop + intro.offsetHeight - actions.offsetTop;
     const gap = infoTop - right.offsetTop - namecard.offsetHeight - groupHeight;
-    stage.style.setProperty("--oc-action-gap", `${Math.max(18, Math.round(gap))}px`);
+    const safeGap = `${Math.max(18, Math.round(gap))}px`;
+    stage.style.setProperty("--oc-action-gap", safeGap);
+    actions.style.marginTop = safeGap;
+  }
+
+  function observeOcDetailLayout() {
+    if (ocDetailLayoutObserver || typeof ResizeObserver === "undefined") return;
+    const targets = [
+      $("#ocDetailStage") && $("#ocDetailStage").querySelector(".oc-namecard"),
+      $("#ocDetailInfo"),
+      $("#ocIntroCard"),
+    ].filter(Boolean);
+    ocDetailLayoutObserver = new ResizeObserver(() => {
+      requestAnimationFrame(layoutOcDetailPanels);
+    });
+    targets.forEach((target) => ocDetailLayoutObserver.observe(target));
   }
 
   async function paintOcIntroCrop(profile, url) {
