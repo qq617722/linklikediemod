@@ -107,8 +107,8 @@
             <span class="section-eyebrow" id="sectionEyebrow"></span>
             <div class="section-title-row">
               <h1 id="sectionTitle"></h1>
-              <button class="section-book" id="sectionHelp" type="button" aria-label="关于">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+              <button class="section-book" id="sectionHelp" type="button" aria-label="页面设置">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg>
               </button>
             </div>
           </header>
@@ -296,7 +296,6 @@
       <form class="modal-box modal-pop" id="settingsForm">
         <div class="modal-header" id="settingsHeading">首页设置</div>
         <div class="modal-body">
-          <p class="modal-hint">像换壁纸和时钟一样，把首页调成自己喜欢的样子。</p>
           <label class="form-label" for="wallpaperSelect">壁纸</label>
           <select id="wallpaperSelect"></select>
           <div class="wallpaper-actions">
@@ -305,11 +304,9 @@
             <button class="wallpaper-action" id="wallpaperEngineBtn" type="button">抓取小红车当前壁纸</button>
           </div>
           <input id="wallpaperFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden>
-          <p class="field-help">上传文件只保存在本浏览器（IndexedDB），不会上传网络。支持 PNG、JPG、GIF、WebP 和 MP4 / WebM；文件上限 80MB。</p>
           <p class="field-help engine-status" id="wallpaperEngineStatus">正在检查 Wallpaper Engine…</p>
-          <p class="field-help">“抓取小红车当前壁纸”会临时打开 Wallpaper Engine 的小窗口并抓约 2.5 秒成循环，然后自动关闭；不会改变你的桌面壁纸。</p>
           <button class="recrop-btn hidden" id="wallpaperCropBtn" type="button">重新裁剪当前壁纸</button>
-          <div class="commission-art-setting">
+          <div class="commission-art-setting commission-art-main-setting">
             <span class="form-label">约稿按钮背景图</span>
             <p class="field-help">替换首页第三块「约稿展示」大横幅的背景图。上传后可在固定比例取景框里拖动／缩放裁剪。</p>
             <div class="wallpaper-actions">
@@ -334,15 +331,13 @@
           <div class="theme-customizer" id="themeCustomizer">
             <div class="theme-customizer-head">
               <h3>本地预设与游戏模式图片</h3>
-              <small>仅保存在本浏览器；发布游客站后一起导出，游客端只读。</small>
             </div>
             <div id="themeAssetControls"></div>
             <input id="themeAssetFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden>
           </div>
-          <label class="check-row"><input type="checkbox" id="showClockInput"><span><b>在首页显示大时钟</b><small>关掉后右上角只留下壁纸</small></span></label>
-          <label class="check-row"><input type="checkbox" id="showGreetingInput"><span><b>显示简介</b><small>在首页底部显示一句个人介绍</small></span></label>
-          <label class="check-row"><input type="checkbox" id="showWallpaperGrainInput"><span><b>首页壁纸暗纹</b><small>在壁纸上叠加一层很淡的颗粒纹理；关闭后壁纸更干净</small></span></label>
-          <p class="content-note">文字和链接的默认内容在 <code>content.js</code> 中，改完刷新即可。</p>
+          <label class="check-row"><input type="checkbox" id="showClockInput"><span><b>首页大时钟</b></span></label>
+          <label class="check-row"><input type="checkbox" id="showGreetingInput"><span><b>首页简介</b></span></label>
+          <label class="check-row"><input type="checkbox" id="showWallpaperGrainInput"><span><b>首页壁纸暗纹</b></span></label>
           <div class="modal-actions">
             <button class="btn-ghost" id="settingsCancel" type="button">取消</button>
             <button class="btn-primary" type="submit">保存</button>

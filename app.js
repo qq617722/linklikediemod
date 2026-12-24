@@ -113,8 +113,11 @@
   const COMMISSIONS_KEY = "personal-site-commissions-v1";
   const COMMISSION_VIEW_KEY = "personal-site-commission-view-v1";
   const COMMISSION_PAGE_SIZE_KEY = "personal-site-commission-page-size-v1";
+  const COMMISSION_TAGS_KEY = "personal-site-commission-tags-v1";
   let commissionItems = [];
   let commissionDraft = [];
+  let commissionCustomTags = [];
+  let commissionTagCreatorOpen = false;
   let commissionView = "masonry";
   let commissionPage = 1;
   let commissionPageSize = 20;
@@ -153,6 +156,8 @@
     else if (savedView === "cards") commissionView = "masonry";
     const savedPageSize = Number(localStorage.getItem(COMMISSION_PAGE_SIZE_KEY));
     if ([12, 20, 40, 60].includes(savedPageSize)) commissionPageSize = savedPageSize;
+    const savedTags = JSON.parse(localStorage.getItem(COMMISSION_TAGS_KEY) || "[]");
+    if (Array.isArray(savedTags)) commissionCustomTags = [...new Set(savedTags.map((tag) => String(tag || "").trim().replace(/^#+/, "")).filter(Boolean))].slice(0, 100);
   } catch (e) {}
   if (!settings.wallpaperCrops || typeof settings.wallpaperCrops !== "object") settings.wallpaperCrops = {};
 
@@ -313,7 +318,7 @@
 
   function buildGuestLocalData() {
     const data = {};
-    for (const key of [OC_KEY, NOVELS_KEY, COMMISSIONS_KEY, COMMISSION_VIEW_KEY, MUSIC_KEY]) {
+    for (const key of [OC_KEY, NOVELS_KEY, COMMISSIONS_KEY, COMMISSION_VIEW_KEY, COMMISSION_TAGS_KEY, MUSIC_KEY]) {
       try {
         const value = localStorage.getItem(key);
         if (value !== null) data[key] = value;
@@ -2702,9 +2707,7 @@
 
     $("#quickGrid").innerHTML = C.shortcuts.map((item) => {
       const attr = item.section ? `data-section="${esc(item.section)}"` : `data-action="${esc(item.action)}"`;
-      const glyph = item.icon === "grid4"
-        ? `<span class="mini-grid" aria-hidden="true">${icon("sliders")}${icon("speaker")}${icon("book")}${icon("note")}</span>`
-        : icon(item.icon);
+      const glyph = icon(item.icon);
       return `<button class="quick-btn${item.icon === "grid4" ? " is-more" : ""}" type="button" ${attr} aria-label="${esc(item.label)}">${glyph}<span class="quick-label">${esc(item.label)}</span>${item.dot ? '<span class="quick-dot" aria-hidden="true"></span>' : ""}</button>`;
     }).join("");
 
@@ -3028,7 +3031,7 @@
   }
 
   function tabsForSection(id) {
-    if (id === "commissions") return ["全部"];
+    if (id === "commissions" || id === "novels") return ["全部"];
     const section = C.sections[id];
     return section && section.tabs && section.tabs.length ? section.tabs : ["全部"];
   }
@@ -3209,15 +3212,7 @@
 
   function renderNovelCards() {
     if (state.section !== "novels" || state.ocId) return;
-    let list = novelProfiles.slice();
-    if (state.tab && state.tab !== "全部") list = list.filter((profile) => profile.category === state.tab);
-    const query = state.query.trim().toLowerCase();
-    if (query) {
-      list = list.filter((profile) => [
-        profile.title, profile.summary, profile.status, profile.category,
-        ...(profile.chapters || []).flatMap((chapter) => [chapter.title, chapter.body]),
-      ].join(" ").toLowerCase().includes(query));
-    }
+    const list = novelProfiles.slice();
     const container = $("#sectionCards");
     container.className = "section-cards novel-card-grid";
     container.innerHTML = list.length
@@ -4029,6 +4024,7 @@
     state.ocListScrollTop = 0;
     commissionTagFilter = "";
     commissionFilterOpen = false;
+    commissionTagCreatorOpen = false;
     commissionBatchMode = false;
     commissionSelected.clear();
     commissionBatchDeleteArmed = false;
@@ -4044,6 +4040,12 @@
     view.classList.toggle("oc-members-mode", id === "oc");
     view.classList.toggle("novels-mode", id === "novels");
     view.classList.toggle("commissions-mode", id === "commissions");
+    const sectionSettingsMode = id === "oc" ? "oc" : (id === "commissions" ? "commission" : "");
+    const sectionSettingsButton = $("#sectionHelp");
+    sectionSettingsButton.classList.toggle("hidden", !sectionSettingsMode || READ_ONLY_SHARE);
+    sectionSettingsButton.dataset.settingsMode = sectionSettingsMode;
+    sectionSettingsButton.title = sectionSettingsMode === "oc" ? "更改 OC 展示页背景" : (sectionSettingsMode === "commission" ? "更改约稿按钮背景图" : "");
+    sectionSettingsButton.setAttribute("aria-label", sectionSettingsButton.title || "页面设置");
     view.style.animation = "none";
     void view.offsetWidth;
     view.style.animation = "";
@@ -4158,18 +4160,28 @@
     if (!state.section) $("#content").scrollTop = 0;
   }
 
-  function openSettings() {
+  function openSettings(mode = "home") {
     closeLayers();
+    const focus = mode === "oc" || mode === "commission" ? mode : "home";
+    const layer = $("#settingsLayer");
+    layer.classList.toggle("settings-focus-page", focus !== "home");
+    layer.classList.toggle("settings-focus-oc", focus === "oc");
+    layer.classList.toggle("settings-focus-commission", focus === "commission");
+    $("#settingsHeading").textContent = focus === "oc" ? "OC 展示页背景" : (focus === "commission" ? "约稿按钮背景图" : "首页设置");
+    $("#settingsCancel").textContent = focus === "home" ? "取消" : "关闭";
     $("#wallpaperSelect").value = settings.wallpaper;
     syncDraftWallpaper(settings.wallpaper);
     $("#showClockInput").checked = !!settings.showClock;
     $("#showGreetingInput").checked = !!settings.showGreeting;
     $("#showWallpaperGrainInput").checked = settings.showWallpaperGrain !== false;
     updateCommissionArtControls();
-    $("#wallpaperEngineStatus").textContent = "正在检查 Wallpaper Engine…";
+    updateOcSharedBackgroundControls();
+    $("#wallpaperEngineStatus").textContent = "Wallpaper Engine：检测中…";
     if (!READ_ONLY_SHARE) refreshWallpaperEngineInfo();
     renderThemeAssetControls();
-    $("#settingsLayer").classList.remove("hidden");
+    layer.classList.remove("hidden");
+    const body = layer.querySelector(".modal-body");
+    if (body) body.scrollTop = 0;
   }
 
   function renderThemeAssetControls() {
@@ -4789,16 +4801,12 @@
 
   function updateWallpaperEngineStatus() {
     const el = $("#wallpaperEngineStatus");
-    if (!wallpaperEngineInfo) { el.textContent = "正在检查 Wallpaper Engine…"; return; }
+    if (!wallpaperEngineInfo) { el.textContent = "Wallpaper Engine：检测中…"; return; }
     if (!wallpaperEngineInfo.available) {
-      el.textContent = "未检测到正在运行的小红车（Wallpaper Engine）。请先打开 Wallpaper Engine。";
+      el.textContent = "Wallpaper Engine：未检测到";
       return;
     }
-    const title = String(wallpaperEngineInfo.title || "当前壁纸");
-    let message = `检测到：${title.length > 40 ? title.slice(0, 40) + "…" : title} · ${wallpaperEngineInfo.type || "unknown"}`;
-    if (wallpaperEngineInfo.captured) message += wallpaperEngineInfo.captured.isStale ? " · 已变化，可重新抓取" : " · 已有本地短循环";
-    else message += " · 尚未抓取";
-    el.textContent = message;
+    el.textContent = wallpaperEngineInfo.captured ? "Wallpaper Engine：已抓取短循环" : "Wallpaper Engine：已检测到";
   }
 
   async function refreshWallpaperEngineInfo() {
@@ -4919,7 +4927,31 @@
     });
     commissionItems.forEach((item) => add(item.tags));
     commissionDraft.forEach((draft) => add(draft.tags));
+    add(commissionCustomTags);
     return tags;
+  }
+
+  function persistCommissionCustomTags() {
+    try { localStorage.setItem(COMMISSION_TAGS_KEY, JSON.stringify(commissionCustomTags)); } catch (e) {}
+  }
+
+  function commissionFilterTags() {
+    const tags = [];
+    commissionItems.forEach((item) => (item.tags || []).forEach((tag) => { if (tag && !tags.includes(tag)) tags.push(tag); }));
+    commissionCustomTags.forEach((tag) => { if (!tags.includes(tag)) tags.push(tag); });
+    return tags;
+  }
+
+  function addCommissionCustomTag(rawValue) {
+    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能添加标签。"); return; }
+    const tag = String(rawValue || "").trim().replace(/^#+/, "").replace(/\s+/g, " ").slice(0, 24);
+    if (!tag) { toast("请输入标签名称。"); return; }
+    if (commissionKnownTags().includes(tag)) { toast(`标签「${tag}」已经存在。`); return; }
+    commissionCustomTags.push(tag);
+    persistCommissionCustomTags();
+    commissionTagCreatorOpen = false;
+    renderCommissionTagFilter();
+    toast(`已添加自定义标签「${tag}」。`);
   }
 
   function toggleCommissionTagInInput(input, tag) {
@@ -4954,15 +4986,21 @@
     const button = $("#sectionFilterBtn");
     if (!panel || !button) return;
     const active = state.section === "commissions" && commissionItems.length > 0;
-    const tags = [];
-    commissionItems.forEach((item) => (item.tags || []).forEach((tag) => { if (!tags.includes(tag)) tags.push(tag); }));
+    const tags = commissionFilterTags();
     if (commissionTagFilter && !tags.includes(commissionTagFilter)) commissionTagFilter = "";
     button.classList.toggle("is-active", active && (commissionFilterOpen || !!commissionTagFilter));
     button.setAttribute("aria-expanded", String(active && commissionFilterOpen));
     button.title = active ? "按标签筛选" : "筛选";
     panel.classList.toggle("hidden", !(active && commissionFilterOpen));
     if (!active) return;
-    panel.innerHTML = `<span class="commission-filter-label">标签筛选</span><button class="commission-filter-chip${!commissionTagFilter ? " is-active" : ""}" type="button" data-commission-tag-filter="" aria-pressed="${!commissionTagFilter}">全部</button>${tags.map((tag) => `<button class="commission-filter-chip${commissionTagFilter === tag ? " is-active" : ""}" type="button" data-commission-tag-filter="${esc(tag)}" aria-pressed="${commissionTagFilter === tag}">${esc(tag)}</button>`).join("")}${tags.length ? "" : `<small class="commission-filter-empty">还没有标签，给稿件保存标签后会出现在这里</small>`}`;
+    const addControl = READ_ONLY_SHARE ? "" : (commissionTagCreatorOpen
+      ? `<form class="commission-tag-add-form" id="commissionTagAddForm"><input id="commissionTagCreatorInput" type="text" maxlength="24" placeholder="输入标签，回车添加" autocomplete="off" aria-label="自定义标签名称"><button type="submit">添加</button><button type="button" data-commission-tag-cancel>取消</button></form>`
+      : `<button class="commission-tag-add-btn" type="button" data-commission-tag-add>+tag</button>`);
+    panel.innerHTML = `<span class="commission-filter-label">标签筛选</span><button class="commission-filter-chip${!commissionTagFilter ? " is-active" : ""}" type="button" data-commission-tag-filter="" aria-pressed="${!commissionTagFilter}">全部</button>${tags.map((tag) => `<button class="commission-filter-chip${commissionTagFilter === tag ? " is-active" : ""}" type="button" data-commission-tag-filter="${esc(tag)}" aria-pressed="${commissionTagFilter === tag}">${esc(tag)}</button>`).join("")}${addControl}`;
+    if (commissionTagCreatorOpen) {
+      const input = $("#commissionTagCreatorInput");
+      if (input) setTimeout(() => input.focus(), 0);
+    }
   }
 
   function updateCommissionBatchState() {
@@ -5984,14 +6022,38 @@
       toast("在搜索框里输入文字，就能筛选当前页面的卡片。");
     });
     $("#commissionTagFilterPanel").addEventListener("click", (event) => {
+      if (event.target.closest("[data-commission-tag-add]")) {
+        commissionTagCreatorOpen = true;
+        renderCommissionTagFilter();
+        return;
+      }
+      if (event.target.closest("[data-commission-tag-cancel]")) {
+        commissionTagCreatorOpen = false;
+        renderCommissionTagFilter();
+        return;
+      }
       const chip = event.target.closest("[data-commission-tag-filter]");
       if (!chip) return;
       commissionTagFilter = chip.dataset.commissionTagFilter || "";
+      commissionTagCreatorOpen = false;
       commissionSelected.clear();
       commissionBatchDeleteArmed = false;
       commissionPage = 1;
       renderCards();
       updateCommissionControls();
+    });
+    $("#commissionTagFilterPanel").addEventListener("submit", (event) => {
+      if (event.target.id !== "commissionTagAddForm") return;
+      event.preventDefault();
+      const input = event.target.querySelector("#commissionTagCreatorInput");
+      addCommissionCustomTag(input ? input.value : "");
+    });
+    $("#commissionTagFilterPanel").addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || event.target.id !== "commissionTagCreatorInput") return;
+      event.preventDefault();
+      event.stopPropagation();
+      commissionTagCreatorOpen = false;
+      renderCommissionTagFilter();
     });
     $("#commissionBatchToggleBtn").addEventListener("click", () => setCommissionBatchMode(!commissionBatchMode));
     $("#commissionBatchCancelBtn").addEventListener("click", () => setCommissionBatchMode(false));
@@ -6006,7 +6068,10 @@
       const checkbox = event.target.closest("[data-commission-select]");
       if (checkbox) toggleCommissionSelection(checkbox.dataset.commissionSelect);
     });
-    $("#sectionHelp").addEventListener("click", () => openSection("about"));
+    $("#sectionHelp").addEventListener("click", () => {
+      const mode = $("#sectionHelp").dataset.settingsMode;
+      if (mode === "oc" || mode === "commission") openSettings(mode);
+    });
     $("#sectionCards").addEventListener("click", (event) => {
       const createOc = event.target.closest("[data-oc-create]");
       if (createOc) { openOcEditor(null); return; }

@@ -1292,6 +1292,28 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .oc-action-btn > span { display: inline-block; background-image: var(--oc-action-text); background-clip: text; -webkit-background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
 .oc-intro-tag { display: none !important; }
 
+/* Page-focused background settings replace the old about button; home settings stay compact. */
+#settingsLayer:not(.settings-focus-page) .commission-art-main-setting,
+#settingsLayer:not(.settings-focus-page) .oc-shared-background-setting { display: none; }
+#settingsLayer.settings-focus-oc .modal-body > :not(.oc-shared-background-setting):not(.modal-actions),
+#settingsLayer.settings-focus-commission .modal-body > :not(.commission-art-main-setting):not(.modal-actions) { display: none; }
+#settingsLayer.settings-focus-page .modal-actions .btn-primary { display: none; }
+#settingsLayer.settings-focus-page .modal-actions .btn-ghost { flex: 1 1 auto; }
+
+/* Commission toolbar: keep only the tag-filter funnel; no search box on this page. */
+#sectionView.commissions-mode .section-toolbar { justify-content: flex-end; padding: 8px 13px 2px; }
+#sectionView.commissions-mode .section-toolbar .search-box { display: none; }
+.commission-tag-add-btn { display: inline-flex; align-items: center; padding: 4px 9px; border: 1.5px dashed #77a9dc; border-radius: 999px; background: rgba(255,255,255,.92); color: #4d8dce; font-size: 9px; font-weight: 800; line-height: 1.3; }
+.commission-tag-add-btn:hover { background: #edf7ff; border-color: #4f9bda; }
+.commission-tag-add-form { display: inline-flex; align-items: center; gap: 3px; }
+.commission-tag-add-form input { width: 116px; padding: 4px 7px; border: 1px solid #8cb5df; border-radius: 9px; outline: none; background: #fff; color: #4f6f94; font-size: 8.5px; }
+.commission-tag-add-form input:focus { border-color: #5a9fdb; box-shadow: 0 0 0 2px rgba(94,157,220,.14); }
+.commission-tag-add-form button { padding: 4px 6px; border: 1px solid #bed5e9; border-radius: 8px; background: #fff; color: #5a7ca2; font-size: 8px; font-weight: 800; }
+
+/* Novel list: remove category tabs, search and filter controls. */
+#sectionView.novels-mode .section-tabs,
+#sectionView.novels-mode .section-toolbar { display: none !important; }
+
 /* ---------- local content studio ---------- */
 .editor-layer { inset: 0; z-index: 72; padding: 10px; background: rgba(40, 35, 52, .55); backdrop-filter: blur(5px) saturate(.88); }
 .editor-sheet {
