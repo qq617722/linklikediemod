@@ -6,7 +6,7 @@
   const VERSION_KEY = "personal-site-guest-snapshot-v1";
   const LOCAL_KEYS = [
     "personal-site-home-v1", "personal-site-ocs-v1", "personal-site-commissions-v1",
-    "personal-site-commission-view-v1", "personal-site-music-v1", "personal-site-music-state-v1",
+    "personal-site-commission-view-v1", "personal-site-music-v1", "personal-site-music-state-v1", "personal-site-novels-v1",
   ];
   const status = { ok: true, loaded: false, seeded: false, done: true, assetCount: 0, totalAssets: seed && Array.isArray(seed.assets) ? seed.assets.length : 0, error: "" };
   window.__SITE_SHARE_BOOTSTRAP__ = status;

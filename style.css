@@ -548,6 +548,39 @@ svg { display: block; }
 .novel-admin-actions button { padding: 6px 8px; border: 1px solid rgba(143, 153, 219, .45); border-radius: 9px; background: rgba(255, 255, 255, .84); color: #6678b5; font-size: 8.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
 .novel-admin-actions button:hover { background: #fff; border-color: #9aa8e0; }
 #novelAddCardBtn { border-color: transparent; background: linear-gradient(100deg, #789bdc, #9a8fe2); color: #fff; box-shadow: 0 2px 6px rgba(102, 113, 183, .22); }
+.novel-studio-sheet { width: min(430px, 100%); }
+.novel-studio-sheet .editor-body { display: flex; flex-direction: column; gap: 11px; padding-top: 9px; }
+.novel-meta-group { margin: 0; }
+.novel-chapters-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.novel-chapters-head > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.novel-chapters-head strong { color: #4f6c88; font-size: 12px; font-weight: 900; }
+.novel-chapters-head small { color: #849ab0; font-size: 9px; line-height: 1.5; }
+.novel-chapters-head button { flex: 0 0 auto; padding: 7px 10px; border: 1px solid #c7daf0; border-radius: 10px; background: linear-gradient(100deg, #edf5ff, #f1efff); color: #5a79aa; font-size: 9.5px; font-weight: 900; }
+.novel-chapter-card { padding: 9px; border: 1px solid #d8e5f1; border-radius: 14px; background: rgba(250, 253, 255, .92); box-shadow: 0 3px 10px rgba(71, 86, 116, .08); }
+.novel-chapter-head { display: flex; align-items: center; gap: 5px; margin-bottom: 7px; }
+.novel-chapter-num { display: grid; flex: 0 0 28px; place-items: center; height: 28px; border-radius: 9px; background: linear-gradient(135deg, #8da6e4, #a195e4); color: #fff; font-size: 9px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.novel-chapter-head input { flex: 1 1 auto; min-width: 0; height: 31px; padding: 0 9px; border: 1px solid #ccdeed; border-radius: 9px; background: #fff; color: #486784; font-size: 11px; font-weight: 800; outline: none; }
+.novel-chapter-head input:focus { border-color: #90b1dc; box-shadow: 0 0 0 3px rgba(132, 165, 215, .14); }
+.novel-chapter-head button { flex: 0 0 25px; width: 25px; height: 25px; padding: 0; border: 1px solid #d4e2ee; border-radius: 8px; background: #f5fafe; color: #7089a3; font-size: 11px; line-height: 1; }
+.novel-chapter-head button:disabled { opacity: .33; }
+.novel-chapter-head .novel-chapter-remove { border-color: #f0dcd5; background: #fff8f5; color: #b48273; font-size: 15px; }
+.novel-chapter-card textarea { display: block; box-sizing: border-box; width: 100%; min-height: 150px; padding: 9px 10px; resize: vertical; border: 1px solid #d3e2ee; border-radius: 10px; background: #fff; color: #405b74; font: 11px/1.8 "Microsoft YaHei", "PingFang SC", sans-serif; outline: none; }
+.novel-chapter-card textarea:focus { border-color: #90b1dc; box-shadow: 0 0 0 3px rgba(132, 165, 215, .13); }
+.novel-chapter-foot { display: flex; justify-content: space-between; margin-top: 5px; color: #91a4b6; font-size: 8px; }
+.novel-chapter-foot small { font-variant-numeric: tabular-nums; }
+.novel-delete-btn { padding: 7px 9px; border: 1px solid #f0d7cd; border-radius: 10px; background: #fff8f5; color: #b27e6e; font-size: 9px; font-weight: 800; }
+.novel-delete-btn.hidden { display: none; }
+.novel-reader { padding: 3px 1px 12px; color: #455f77; }
+.novel-reader-summary { margin: 0 0 8px; padding: 9px 11px; border-left: 3px solid #9aaee5; border-radius: 0 10px 10px 0; background: rgba(244, 247, 255, .85); font-size: 11px; line-height: 1.75; }
+.novel-reader-meta { margin: 0 0 12px; color: #889bb0; font-size: 9px; text-align: right; }
+.novel-reader-chapter { margin-bottom: 12px; padding: 13px 12px 11px; border: 1px solid #d9e5f0; border-radius: 14px; background: rgba(252, 253, 255, .94); }
+.novel-reader-chapter h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid #e6eef5; color: #4e6988; font-size: 15px; font-weight: 900; }
+.novel-reader-chapter h3 span { display: grid; place-items: center; flex: 0 0 28px; height: 24px; border-radius: 8px; background: #e7edff; color: #7a8fce; font-size: 8px; }
+.novel-reader-text p { margin: 0 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; color: #425a72; font-size: 12px; line-height: 1.95; }
+.novel-reader-text p:last-child { margin-bottom: 0; }
+.novel-reader-empty { color: #95a6b6 !important; font-style: italic; }
+.novel-studio-sheet .editor-foot-actions { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 380px) { .novel-chapters-head { align-items: flex-start; } .novel-studio-sheet .editor-foot { gap: 6px; } }
 .commission-upload-btn { padding: 6px 11px; border: 1px solid rgba(255, 255, 255, .9); border-radius: 13px; background: linear-gradient(100deg, #69aee0, #8d9de8); color: #fff; font-size: 10px; font-weight: 800; box-shadow: 0 3px 8px rgba(99, 130, 190, .22); }
 .commission-view-toggle { display: flex; gap: 2px; padding: 2px; border: 1px solid rgba(100, 132, 158, .16); border-radius: 14px; background: rgba(255, 255, 255, .78); }
 .commission-view-toggle button { padding: 4px 9px; border-radius: 10px; background: transparent; color: #7f93a8; font-size: 10px; font-weight: 800; }

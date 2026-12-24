@@ -105,10 +105,9 @@
             </div>
           </div>
           <div class="novel-admin-bar hidden" id="novelAdminBar" role="region" aria-label="本地小说卡片管理">
-            <span class="novel-admin-copy"><strong>本地管理员</strong><small>直接管理小说卡片：标题、简介、分类、标签与顺序</small></span>
+            <span class="novel-admin-copy"><strong>本地小说工作室</strong><small>新建小说卡，点开卡片即可编辑标题、章节和正文</small></span>
             <span class="novel-admin-actions">
-              <button id="novelEditBtn" type="button">编辑小说卡片</button>
-              <button id="novelAddCardBtn" type="button">＋ 添加卡片</button>
+              <button id="novelAddCardBtn" type="button">＋ 新建小说</button>
             </span>
           </div>
           <div class="section-summary"><span id="sectionSubtitle"></span><small id="sectionCount"></small></div>
@@ -463,6 +462,28 @@
           </div>
         </footer>
         <input id="ocImageFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
+      </div>
+    </div>
+
+    <div class="layer editor-layer novel-studio-layer hidden" id="novelStudioLayer" role="dialog" aria-modal="true" aria-labelledby="novelStudioHeading">
+      <div class="editor-sheet modal-pop novel-studio-sheet">
+        <header class="editor-head">
+          <div class="editor-heading">
+            <small>NOVEL STUDIO · LOCAL</small>
+            <h2 id="novelStudioHeading">新建小说</h2>
+          </div>
+          <button class="editor-close-btn" id="novelStudioCloseBtn" type="button" aria-label="关闭小说工作室" title="关闭">×</button>
+        </header>
+        <p class="editor-scope" id="novelStudioScope">只保存在本浏览器 · 保存后同步到小说列表</p>
+        <div class="editor-body" id="novelStudioBody"></div>
+        <footer class="editor-foot" id="novelStudioFooter">
+          <span class="editor-state-text" id="novelStudioStateText" aria-live="polite">新小说尚未保存</span>
+          <div class="editor-foot-actions">
+            <button class="novel-delete-btn" id="novelStudioDeleteBtn" type="button">删除这本小说</button>
+            <button class="editor-discard-btn" id="novelStudioCancelBtn" type="button">取消</button>
+            <button class="editor-save-btn" id="novelStudioSaveBtn" type="button">保存新小说</button>
+          </div>
+        </footer>
       </div>
     </div>
 
