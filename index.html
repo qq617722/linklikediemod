@@ -118,8 +118,8 @@
             <button class="commission-upload-btn" id="commissionUploadOpenBtn" type="button">＋ 上传稿件</button>
             <button class="commission-batch-toggle" id="commissionBatchToggleBtn" type="button">批量管理</button>
             <div class="commission-view-toggle" id="commissionViewToggle" role="group" aria-label="约稿图片视图">
-              <button type="button" data-commission-view="cards" aria-pressed="true">卡片</button>
-              <button type="button" data-commission-view="gallery" aria-pressed="false">大图</button>
+              <button type="button" data-commission-view="masonry" aria-pressed="true">瀑布流</button>
+              <button type="button" data-commission-view="pages" aria-pressed="false">切页</button>
             </div>
           </div>
           <div class="commission-batch-bar hidden" id="commissionBatchBar" role="region" aria-label="批量管理稿件">
@@ -135,6 +135,26 @@
             </div>
             <div class="commission-tag-choices" id="commissionBatchTagChoices" role="group" aria-label="点击已有标签批量添加"></div>
           </div>
+          <nav class="commission-pager hidden" id="commissionPager" aria-label="约稿翻页">
+            <div class="commission-pager-head">
+              <strong id="commissionPagerCount">第 1 / 1 页 · 共 0 张</strong>
+              <label class="commission-page-size">每页
+                <select id="commissionPageSizeSelect" aria-label="每页显示多少张稿件">
+                  <option value="12">12</option>
+                  <option value="20">20</option>
+                  <option value="40">40</option>
+                  <option value="60">60</option>
+                </select> 张
+              </label>
+            </div>
+            <div class="commission-pager-nav">
+              <button type="button" data-commission-page-nav="first">第一页</button>
+              <button type="button" data-commission-page-nav="prev">‹ 上一页</button>
+              <label class="commission-page-jump">第 <input id="commissionPageInput" type="number" min="1" step="1" inputmode="numeric" aria-label="输入要跳到的页码"> / <span id="commissionPageTotal">1</span> 页</label>
+              <button type="button" data-commission-page-nav="next">下一页 ›</button>
+              <button type="button" data-commission-page-nav="last">最后一页</button>
+            </div>
+          </nav>
           <div class="novel-admin-bar hidden" id="novelAdminBar" role="region" aria-label="本地小说卡片管理">
             <span class="novel-admin-copy"><strong>本地小说工作室</strong><small>新建小说卡，点开卡片即可编辑标题、章节和正文</small></span>
             <span class="novel-admin-actions">
@@ -235,6 +255,8 @@
           </div>
         </section>
       </main>
+
+      <button class="commission-back-top hidden" id="commissionBackTopBtn" type="button" aria-label="瀑布流回到最上面">↑ 回到顶部</button>
 
       <div class="menu-scrim hidden" id="menuScrim" aria-hidden="true"></div>
 

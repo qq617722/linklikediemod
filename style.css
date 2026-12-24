@@ -1225,6 +1225,29 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
     linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 38%, rgba(244,248,255,.20) 100%);
 }
 
+/* Commission browsing: full scrolling waterfall or a uniform paged grid. */
+.section-cards.commission-masonry.commission-view-pages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 10px; padding-bottom: 24px; }
+.commission-view-pages .commission-item { margin: 0; }
+.commission-view-pages .commission-card { display: block; margin: 0; }
+.commission-view-pages .commission-photo { aspect-ratio: 1 / 1; }
+.commission-view-pages .commission-photo img { width: 100%; height: 100%; object-fit: cover; }
+.commission-pager { margin: 4px 13px 7px; padding: 8px 10px 9px; border: 1px solid rgba(155,190,226,.56); border-radius: 15px; background: rgba(250,253,255,.88); box-shadow: 0 4px 12px rgba(63,91,132,.1); backdrop-filter: blur(8px); }
+.commission-pager-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#commissionPagerCount { color: #567596; font-size: 9px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.commission-page-size { display: inline-flex; align-items: center; gap: 4px; color: #7a90a7; font-size: 8.5px; font-weight: 700; white-space: nowrap; }
+.commission-page-size select { padding: 3px 5px; border: 1px solid #bfd5e9; border-radius: 8px; outline: none; background: #fff; color: #547492; font-size: 8.5px; font-weight: 800; }
+.commission-pager-nav { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 7px; }
+.commission-pager-nav > button { flex: 0 0 auto; padding: 5px 6px; border: 1px solid #c7dbee; border-radius: 8px; background: #fff; color: #5a7da4; font-size: 8.5px; font-weight: 800; white-space: nowrap; }
+.commission-pager-nav > button:hover:not(:disabled) { border-color: #8eb8e0; background: #edf7ff; }
+.commission-pager-nav > button:disabled { opacity: .38; cursor: default; }
+.commission-page-jump { display: inline-flex; align-items: center; gap: 3px; color: #6884a0; font-size: 8.5px; font-weight: 700; white-space: nowrap; }
+.commission-page-jump input { width: 32px; height: 26px; padding: 2px 3px; border: 1px solid #bdd4e9; border-radius: 8px; outline: none; background: #fff; color: #4e7097; font-size: 10px; font-weight: 800; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+.commission-page-jump input::-webkit-inner-spin-button, .commission-page-jump input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
+.commission-page-jump input:focus { border-color: #78acdc; box-shadow: 0 0 0 2px rgba(92,155,219,.14); }
+.commission-back-top { position: absolute; right: 14px; bottom: 82px; z-index: 32; padding: 8px 12px; border: 1px solid rgba(255,255,255,.92); border-radius: 999px; background: linear-gradient(100deg,#65a9df,#8d96e6); color: #fff; font-size: 9.5px; font-weight: 800; line-height: 1.25; box-shadow: 0 4px 13px rgba(61,84,129,.24); }
+.commission-back-top:hover { filter: brightness(1.05); transform: translateY(-1px); }
+.commission-back-top.hidden { display: none; }
+
 /* ---------- local content studio ---------- */
 .editor-layer { inset: 0; z-index: 72; padding: 10px; background: rgba(40, 35, 52, .55); backdrop-filter: blur(5px) saturate(.88); }
 .editor-sheet {

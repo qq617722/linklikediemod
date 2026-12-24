@@ -111,9 +111,12 @@
   const sourceSizeCache = new Map();
   const COMMISSIONS_KEY = "personal-site-commissions-v1";
   const COMMISSION_VIEW_KEY = "personal-site-commission-view-v1";
+  const COMMISSION_PAGE_SIZE_KEY = "personal-site-commission-page-size-v1";
   let commissionItems = [];
   let commissionDraft = [];
-  let commissionView = "cards";
+  let commissionView = "masonry";
+  let commissionPage = 1;
+  let commissionPageSize = 20;
   let commissionDetailId = null;
   let commissionTagFilter = "";
   let commissionFilterOpen = false;
@@ -144,7 +147,11 @@
   } catch (e) {}
   try {
     const savedView = localStorage.getItem(COMMISSION_VIEW_KEY);
-    if (savedView === "cards" || savedView === "gallery") commissionView = savedView;
+    if (savedView === "masonry" || savedView === "pages") commissionView = savedView;
+    else if (savedView === "gallery") commissionView = "pages";
+    else if (savedView === "cards") commissionView = "masonry";
+    const savedPageSize = Number(localStorage.getItem(COMMISSION_PAGE_SIZE_KEY));
+    if ([12, 20, 40, 60].includes(savedPageSize)) commissionPageSize = savedPageSize;
   } catch (e) {}
   if (!settings.wallpaperCrops || typeof settings.wallpaperCrops !== "object") settings.wallpaperCrops = {};
 
@@ -3834,6 +3841,18 @@
     return cards;
   }
 
+  function commissionPageItems(allCards) {
+    if (commissionView !== "pages") return allCards;
+    const pages = Math.max(1, Math.ceil(allCards.length / commissionPageSize));
+    commissionPage = Math.max(1, Math.min(pages, commissionPage));
+    const start = (commissionPage - 1) * commissionPageSize;
+    return allCards.slice(start, start + commissionPageSize);
+  }
+
+  function currentCommissionVisibleItems() {
+    return commissionPageItems(filteredCards(C.sections.commissions));
+  }
+
   function commissionCardMarkup(item) {
     const tags = (item.tags || []).map((tag) => `<span>${esc(tag)}</span>`).join("");
     const selected = commissionSelected.has(item.id);
@@ -3874,9 +3893,10 @@
     if (state.section === "oc") { renderOcMembers(); return; }
     if (state.section === "novels") { renderNovelCards(); return; }
     const section = C.sections[state.section];
-    const cards = filteredCards(section);
+    const allCards = filteredCards(section);
     const dynamicCommission = state.section === "commissions" && commissionItems.length > 0;
-    $("#sectionCount").textContent = dynamicCommission ? `${cards.length} 张` : `${cards.length} 条`;
+    const cards = dynamicCommission ? commissionPageItems(allCards) : allCards;
+    $("#sectionCount").textContent = dynamicCommission ? `${allCards.length} 张` : `${allCards.length} 条`;
     const container = $("#sectionCards");
     container.className = "section-cards" + (dynamicCommission ? ` commission-masonry commission-view-${commissionView}` : "");
     container.innerHTML = cards.length
@@ -3894,7 +3914,58 @@
     $$("#commissionViewToggle [data-commission-view]").forEach((button) => {
       button.setAttribute("aria-pressed", String(button.dataset.commissionView === commissionView));
     });
+    updateCommissionPager();
     updateCommissionBatchState();
+    updateCommissionBackTop();
+  }
+
+  function updateCommissionPager() {
+    const pager = $("#commissionPager");
+    if (!pager) return;
+    const active = state.section === "commissions" && commissionItems.length > 0 && commissionView === "pages";
+    pager.classList.toggle("hidden", !active);
+    if (!active) return;
+    const allCards = filteredCards(C.sections.commissions);
+    const pages = Math.max(1, Math.ceil(allCards.length / commissionPageSize));
+    commissionPage = Math.max(1, Math.min(pages, commissionPage));
+    $("#commissionPagerCount").textContent = `第 ${commissionPage} / ${pages} 页 · 共 ${allCards.length} 张`;
+    $("#commissionPageTotal").textContent = String(pages);
+    const input = $("#commissionPageInput");
+    input.max = String(pages);
+    input.value = String(commissionPage);
+    $("#commissionPageSizeSelect").value = String(commissionPageSize);
+    const atFirst = commissionPage <= 1;
+    const atLast = commissionPage >= pages || !allCards.length;
+    $$("#commissionPager [data-commission-page-nav]").forEach((button) => {
+      const action = button.dataset.commissionPageNav;
+      button.disabled = (action === "first" || action === "prev") ? atFirst : atLast;
+    });
+  }
+
+  function updateCommissionBackTop() {
+    const button = $("#commissionBackTopBtn");
+    if (!button) return;
+    const content = $("#content");
+    const show = state.section === "commissions" && commissionItems.length > 0 && commissionView === "masonry" && content.scrollTop > 140;
+    button.classList.toggle("hidden", !show);
+  }
+
+  function goCommissionPage(action) {
+    if (state.section !== "commissions" || commissionView !== "pages") return;
+    const allCards = filteredCards(C.sections.commissions);
+    const pages = Math.max(1, Math.ceil(allCards.length / commissionPageSize));
+    let next = commissionPage;
+    if (action === "first") next = 1;
+    else if (action === "prev") next = commissionPage - 1;
+    else if (action === "next") next = commissionPage + 1;
+    else if (action === "last") next = pages;
+    else if (Number.isFinite(Number(action))) next = Number(action);
+    commissionPage = Math.max(1, Math.min(pages, next || 1));
+    commissionSelected.clear();
+    commissionBatchDeleteArmed = false;
+    renderCards();
+    const content = $("#content");
+    if (content.scrollTo) content.scrollTo({ top: 0, behavior: "smooth" }); else content.scrollTop = 0;
   }
 
   function updateNovelAdminBar() {
@@ -3922,6 +3993,7 @@
     commissionBatchMode = false;
     commissionSelected.clear();
     commissionBatchDeleteArmed = false;
+    commissionPage = 1;
     state.tab = tabsForSection(id)[0] || "全部";
     state.query = "";
     state.ready = false;
@@ -4876,7 +4948,7 @@
         $("#commissionBatchDeleteBtn").textContent = commissionBatchDeleteArmed ? `再点一次确认删除（${commissionSelected.size} 张）` : `删除所选`;
         $("#commissionBatchDeleteBtn").disabled = commissionSelected.size === 0;
         $("#commissionBatchAddTagBtn").disabled = commissionSelected.size === 0;
-        const visible = filteredCards(C.sections.commissions);
+        const visible = currentCommissionVisibleItems();
         $("#commissionBatchSelectAllBtn").textContent = visible.length && visible.every((item) => commissionSelected.has(item.id)) ? "取消全选" : "全选";
         const choices = $("#commissionBatchTagChoices");
         const tags = commissionKnownTags();
@@ -5131,7 +5203,7 @@
   }
 
   function toggleAllVisibleCommissions() {
-    const visible = filteredCards(C.sections.commissions);
+    const visible = currentCommissionVisibleItems();
     const allSelected = visible.length && visible.every((item) => commissionSelected.has(item.id));
     visible.forEach((item) => { if (allSelected) commissionSelected.delete(item.id); else commissionSelected.add(item.id); });
     commissionBatchDeleteArmed = false;
@@ -5747,16 +5819,49 @@
     });
     $("#sectionSearch").addEventListener("input", (event) => {
       state.query = event.target.value || "";
+      if (state.section === "commissions") commissionPage = 1;
       if (state.ready) renderCards();
     });
     $("#commissionViewToggle").addEventListener("click", (event) => {
       const button = event.target.closest("[data-commission-view]");
       if (!button) return;
-      commissionView = button.dataset.commissionView === "gallery" ? "gallery" : "cards";
+      commissionView = button.dataset.commissionView === "pages" ? "pages" : "masonry";
+      commissionPage = 1;
+      commissionSelected.clear();
+      commissionBatchDeleteArmed = false;
       try { localStorage.setItem(COMMISSION_VIEW_KEY, commissionView); } catch (e) {}
       updateCommissionControls();
       if (state.section === "commissions" && state.ready) renderCards();
     });
+    $("#commissionPager").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-commission-page-nav]");
+      if (button) goCommissionPage(button.dataset.commissionPageNav);
+    });
+    $("#commissionPageSizeSelect").addEventListener("change", (event) => {
+      const value = Number(event.target.value);
+      if (![12, 20, 40, 60].includes(value)) return;
+      commissionPageSize = value;
+      commissionPage = 1;
+      commissionSelected.clear();
+      commissionBatchDeleteArmed = false;
+      try { localStorage.setItem(COMMISSION_PAGE_SIZE_KEY, String(value)); } catch (e) {}
+      if (state.section === "commissions" && state.ready) renderCards();
+    });
+    $("#commissionPageInput").addEventListener("change", (event) => {
+      const value = Number(event.target.value);
+      if (Number.isFinite(value)) goCommissionPage(value);
+    });
+    $("#commissionPageInput").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.target.blur();
+      }
+    });
+    $("#commissionBackTopBtn").addEventListener("click", () => {
+      const content = $("#content");
+      if (content.scrollTo) content.scrollTo({ top: 0, behavior: "smooth" }); else content.scrollTop = 0;
+    });
+    $("#content").addEventListener("scroll", updateCommissionBackTop, { passive: true });
     $("#commissionUploadOpenBtn").addEventListener("click", openCommissionUpload);
     $("#commissionUploadPickBtn").addEventListener("click", () => $("#commissionFilesInput").click());
     $("#commissionFilesInput").addEventListener("change", (event) => {
@@ -5840,6 +5945,7 @@
       commissionTagFilter = chip.dataset.commissionTagFilter || "";
       commissionSelected.clear();
       commissionBatchDeleteArmed = false;
+      commissionPage = 1;
       renderCards();
       updateCommissionControls();
     });
