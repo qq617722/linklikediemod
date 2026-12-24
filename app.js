@@ -1022,8 +1022,9 @@
     const intro = $("#ocIntroCard");
     const info = $("#ocDetailInfo");
     if (!right || !namecard || !actions || !intro || !info) return;
-    const stageTop = stage.getBoundingClientRect().top;
-    const infoTop = info.getBoundingClientRect().top - stageTop;
+    const stageRect = stage.getBoundingClientRect();
+    const viewScale = stage.offsetWidth ? stageRect.width / stage.offsetWidth : 1;
+    const infoTop = (info.getBoundingClientRect().top - stageRect.top) / viewScale;
     const groupHeight = intro.offsetTop + intro.offsetHeight - actions.offsetTop;
     const gap = infoTop - right.offsetTop - namecard.offsetHeight - groupHeight;
     const safeGap = `${Math.max(18, Math.round(gap))}px`;
