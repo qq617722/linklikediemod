@@ -94,6 +94,7 @@
   const GACHA_RIGHT_THEME_KEY = "theme:gacha:right";
   let themeAssets = new Map();
   let themeAssetPickKey = "";
+  let pendingAssetCrop = null;
   const CROP_MIN_ZOOM = 1;
   const CROP_MAX_ZOOM = 400;
   const CROP_DEFAULT_ZOOM = 120;
@@ -2130,6 +2131,10 @@
   }
 
   async function getWallpaperSourceSize(id) {
+    if (id === "asset-crop") {
+      if (!pendingAssetCrop || !pendingAssetCrop.url) return null;
+      try { return await loadImageSize(pendingAssetCrop.url); } catch (e) { return null; }
+    }
     if (id === "custom") {
       if (!customWallpaperUrl || !customWallpaper) return null;
       const key = `custom:${customWallpaperUrl}`;
@@ -2472,7 +2477,7 @@
     if ([...select.options].some((o) => o.value === current)) select.value = current;
   }
 
-  function cropIsAdjustable(id) { return id === "custom" || id === "wallpaper-engine" || id === "commission-art" || isOcCropTarget(id); }
+  function cropIsAdjustable(id) { return id === "custom" || id === "wallpaper-engine" || id === "commission-art" || id === "asset-crop" || isOcCropTarget(id); }
 
   function updateRecropButton() {
     const id = $("#wallpaperSelect").value;
@@ -2496,6 +2501,8 @@
       imageUrl = `${wallpaperEngineUrl}${wallpaperEngineVersion ? `?v=${wallpaperEngineVersion}` : ""}`;
     } else if (draftWallpaperId === "commission-art") {
       imageUrl = commissionArtUrl;
+    } else if (draftWallpaperId === "asset-crop" && pendingAssetCrop) {
+      imageUrl = pendingAssetCrop.url;
     } else if (isOcCropTarget(draftWallpaperId)) {
       const entry = ocEditorState.images.get(ocCropSlot(draftWallpaperId));
       imageUrl = entry && !entry.removed ? entry.url : "";
@@ -2571,6 +2578,7 @@
     if (id === "custom" && !customWallpaperUrl) { toast("请先选择一张本地图片或视频。"); return; }
     if (id === "wallpaper-engine" && !(wallpaperEngineInfo && wallpaperEngineInfo.captured)) { toast("请先抓取小红车当前壁纸。"); return; }
     if (id === "commission-art" && !commissionArtUrl) { toast("请先上传约稿按钮背景图。"); return; }
+    if (id === "asset-crop" && !pendingAssetCrop) { toast("请先选择一张图片。"); return; }
     if (isOcCropTarget(id)) {
       const entry = ocEditorState.images.get(ocCropSlot(id));
       if (!ocEditorState.open || !ocEditorState.draft || !entry || entry.removed || !entry.url) {
@@ -2581,7 +2589,12 @@
     const isCommissionArt = id === "commission-art";
     $("#cropRotateBar").classList.toggle("hidden", isCommissionArt);
     $("#cropTransformHandle").classList.toggle("hidden", isCommissionArt);
-    if (id === "oc-card") {
+    if (id === "asset-crop") {
+      $("#cropTitle").textContent = pendingAssetCrop.title || "裁剪图片";
+      $("#cropRatioText").textContent = pendingAssetCrop.ratioText || "取景框与图片卡片的显示比例一致 · 拖动取景后再应用";
+      $("#wallpaperCropFrame").style.aspectRatio = String(pendingAssetCrop.aspect || 1);
+      $("#wallpaperCropFrame").setAttribute("aria-label", "自定义图片卡片的裁剪区域");
+    } else if (id === "oc-card") {
       $("#cropTitle").textContent = "裁剪成员卡头像";
       $("#cropRatioText").textContent = "取景框与成员卡头像为同一比例（79 : 100）";
       $("#wallpaperCropFrame").style.aspectRatio = "79 / 100";
@@ -2618,10 +2631,70 @@
     previewVideo.removeAttribute("src");
     previewVideo.load();
     $("#wallpaperCropVideo").classList.add("hidden");
+    if (draftWallpaperId === "asset-crop" && pendingAssetCrop) {
+      try { URL.revokeObjectURL(pendingAssetCrop.url); } catch (e) {}
+      pendingAssetCrop = null;
+    }
   }
 
-  function applyCropLayer() {
+  function startAssetCrop(file, options) {
+    if (pendingAssetCrop && pendingAssetCrop.url) { try { URL.revokeObjectURL(pendingAssetCrop.url); } catch (e) {} }
+    pendingAssetCrop = { file, url: URL.createObjectURL(file), title: options.title || "裁剪图片", aspect: options.aspect || 1, ratioText: options.ratioText || "", commit: options.commit };
+    openCropLayer("asset-crop", true).catch(() => { toast("读取图片失败，请换一张图片试试。"); closeCropLayer(); });
+  }
+
+  async function cropPendingAsset(pending, crop) {
+    const image = new Image();
+    image.src = pending.url;
+    await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(Error("image load failed")); });
+    const aspect = Number(pending.aspect) || 1;
+    const maxSide = 1600;
+    const outWidth = Math.max(1, Math.round(aspect >= 1 ? maxSide : maxSide * aspect));
+    const outHeight = Math.max(1, Math.round(aspect >= 1 ? maxSide / aspect : maxSide));
+    const canvas = document.createElement("canvas");
+    canvas.width = outWidth;
+    canvas.height = outHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, outWidth, outHeight);
+    const cover = Math.max(outWidth / image.naturalWidth, outHeight / image.naturalHeight);
+    const zoom = crop.zoom / 100;
+    const drawWidth = image.naturalWidth * cover * zoom;
+    const drawHeight = image.naturalHeight * cover * zoom;
+    const left = (outWidth - drawWidth) * crop.x / 100;
+    const top = (outHeight - drawHeight) * crop.y / 100;
+    const rotation = normalizedCropRotation(crop.rotation);
+    const rotationScale = cropRotationScale(outWidth, outHeight, rotation);
+    ctx.save();
+    ctx.translate(outWidth / 2, outHeight / 2);
+    ctx.rotate(rotation * Math.PI / 180);
+    ctx.scale(rotationScale, rotationScale);
+    ctx.translate(-outWidth / 2, -outHeight / 2);
+    ctx.drawImage(image, left, top, drawWidth, drawHeight);
+    ctx.restore();
+    const mime = /^image\/(png|gif|webp)$/i.test(pending.file.type || "") ? "image/png" : "image/jpeg";
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, 0.93));
+    if (!blob) throw Error("canvas export failed");
+    const baseName = String(pending.file.name || "image").replace(/\.[^.]+$/, "") || "image";
+    const fileName = baseName + (mime === "image/png" ? "-裁剪.png" : "-裁剪.jpg");
+    return new File([blob], fileName, { type: mime });
+  }
+
+  async function applyCropLayer() {
     if (!cropIsAdjustable(draftWallpaperId)) return;
+    if (draftWallpaperId === "asset-crop") {
+      const pending = pendingAssetCrop;
+      const crop = { ...draftCrop };
+      if (!pending) { closeCropLayer(); return; }
+      try {
+        const croppedFile = await cropPendingAsset(pending, crop);
+        closeCropLayer();
+        await pending.commit(croppedFile);
+      } catch (e) {
+        closeCropLayer();
+        toast("裁剪图片失败：" + (e.message || e));
+      }
+      return;
+    }
     if (isOcCropTarget(draftWallpaperId)) {
       if (!ocEditorState.open || !ocEditorState.draft) { closeCropLayer(); return; }
       ocEditorState.draft[ocCropField(draftWallpaperId)] = normalizeOcCrop(draftCrop);
@@ -3397,14 +3470,32 @@
     toast("已删除这个小分段。");
   }
 
-  async function saveNovelImageFile(file) {
-    const target = novelImageTarget;
-    novelImageTarget = null;
+  function novelImageCropSpec(target) {
+    if (target.kind === "cover") {
+      const el = document.querySelector(".novel-card");
+      const aspect = el && el.clientHeight ? el.clientWidth / el.clientHeight : 440 / 214;
+      return { title: "裁剪小说封面图", aspect, ratioText: "取景框与小说列表封面横幅比例一致 · 可拖动、缩放、旋转" };
+    }
+    if (target.kind === "chapter") {
+      const el = document.querySelector(".novel-outline-card");
+      const aspect = el && el.clientHeight ? el.clientWidth / el.clientHeight : 4.6;
+      return { title: "裁剪章节卡图片", aspect, ratioText: "取景框与章节卡片的背景显示比例一致 · 可拖动、缩放、旋转" };
+    }
+    return { title: "裁剪小分段卡图片", aspect: 3.85, ratioText: "取景框与小分段卡片的满幅背景比例一致 · 可拖动、缩放、旋转" };
+  }
+
+  async function saveNovelImageFile(file, cropTarget = null, alreadyCropped = false) {
+    const target = cropTarget || novelImageTarget;
+    if (!cropTarget) novelImageTarget = null;
     if (!file || !target || READ_ONLY_SHARE) return;
     if (!String(file.type || "").startsWith("image/")) { toast("请选择图片文件。"); return; }
     if (file.size > 40 * 1024 * 1024) { toast("图片请控制在 40MB 以内。"); return; }
     if (novelStudioState.view === "sectionEditor") syncNovelSectionEditorToDraft();
     const draft = novelStudioState.draft;
+    if (!alreadyCropped) {
+      startAssetCrop(file, { ...novelImageCropSpec(target), commit: (cropped) => saveNovelImageFile(cropped, target, true) });
+      return;
+    }
     const ci = target.chapterIndex ?? novelStudioState.chapterIndex;
     const chapter = draft.chapters[target.kind === "cover" ? 0 : ci];
     let key = "", section = null;
@@ -3701,14 +3792,30 @@
     </div>`).join("");
   }
 
-  async function saveThemeAssetFile(file) {
+  function themeCropSpec(key) {
+    if (key.startsWith("theme:wallpaper:")) return { title: "裁剪预设壁纸", aspect: 440 / 920, ratioText: "取景框与首页竖屏壁纸显示比例一致 · 可拖动、缩放、旋转" };
+    const selector = key === GACHA_LEFT_THEME_KEY ? ".gacha-left" : ".gacha-art";
+    const el = document.querySelector(selector);
+    const measured = el && el.clientHeight ? el.clientWidth / el.clientHeight : 2;
+    return {
+      title: key === GACHA_LEFT_THEME_KEY ? "裁剪抽卡左模块背景" : "裁剪抽卡右模块背景",
+      aspect: measured,
+      ratioText: "取景框与抽卡模块实际显示比例一致 · 可拖动、缩放、旋转",
+    };
+  }
+
+  async function saveThemeAssetFile(file, cropKey = "", alreadyCropped = false) {
     if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能修改背景。"); return; }
-    const key = themeAssetPickKey;
-    themeAssetPickKey = "";
+    const key = cropKey || themeAssetPickKey;
+    if (!cropKey) themeAssetPickKey = "";
     if (!file || !key) return;
     const isImage = String(file.type || "").startsWith("image/") || /\.(png|jpe?g|webp|gif|avif)$/i.test(file.name || "");
     if (!isImage) { toast("请选择一张图片（PNG / JPG / WebP / GIF）。"); return; }
     if (file.size > 80 * 1024 * 1024) { toast("图片太大了，请控制在 80MB 以内。"); return; }
+    if (!alreadyCropped) {
+      startAssetCrop(file, { ...themeCropSpec(key), commit: (cropped) => saveThemeAssetFile(cropped, key, true) });
+      return;
+    }
     try {
       await mediaPut(key, { blob: file, name: file.name, type: file.type || "image/png", kind: "image" });
       const old = themeAssets.get(key);
