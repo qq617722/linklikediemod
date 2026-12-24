@@ -2955,7 +2955,8 @@
         const excerpt = (chapter.sections || []).map((section) => novelPlainText(section.bodyHtml).replace(/\s+/g, " ").trim()).join(" ").trim();
         const count = (chapter.sections || []).reduce((sum, section) => sum + novelPlainText(section.bodyHtml).replace(/\s+/g, "").length, 0);
         const chapterImage = novelAssetUrl(novelMediaKey("chapter", draft.id, chapter.id));
-        return `<button class="novel-outline-row" type="button" data-novel-chapter-open="${index}">
+        return `<div class="novel-outline-item">
+        <button class="novel-outline-row" type="button" data-novel-chapter-open="${index}">
           <span class="novel-outline-label">${index === chapters.length - 1 && chapters.length > 1 ? "终章" : `第${index + 1}章`}</span>
           <span class="novel-outline-node" aria-hidden="true"></span>
           <span class="novel-outline-card${chapterImage ? " has-image" : ""}">${chapterImage ? `<img class="novel-chapter-bg" src="${esc(chapterImage)}" alt="">` : ""}
@@ -2963,7 +2964,9 @@
             <span class="novel-outline-copy"><strong>${esc(chapter.title)}</strong><small>${excerpt ? esc(excerpt.slice(0, 46)) : "本章还没有正文，点开等待更新"}${excerpt ? "…" : ""}</small></span>
             <span class="novel-outline-side"><small>${(chapter.sections || []).length} 段 · ${count} 字</small><b aria-hidden="true">›</b></span>
           </span>
-        </button>`;
+        </button>
+        ${READ_ONLY_SHARE ? "" : `<button class="novel-card-image-btn" type="button" data-novel-image-pick="chapter" data-novel-chapter-index="${index}" title="替换这一章的卡片图片">${chapterImage ? "换图" : "＋图"}</button>`}
+        </div>`;
       }).join("")}</div>`;
     body.scrollTop = 0;
   }
@@ -2985,12 +2988,15 @@
       <div class="novel-subsection-grid">${(chapter.sections || []).map((section, si) => {
         const image = novelAssetUrl(novelMediaKey("section", draft.id, chapter.id, section.id));
         const count = novelPlainText(section.bodyHtml).replace(/\s+/g, "").length;
-        return `<button type="button" class="novel-subsection-card${image ? " has-image" : ""}" data-novel-section-open="${si}">
+        return `<div class="novel-subsection-item">
+          <button type="button" class="novel-subsection-card${image ? " has-image" : ""}" data-novel-section-open="${si}">
           ${image ? `<img src="${esc(image)}" alt="">` : ""}
           <span class="novel-subsection-code">${ci + 1}-${si + 1}</span>
           <strong>${esc(section.title)}</strong>
           <small>${count ? `${count} 字 · 点击阅读` : "点击查看正文"}</small>
-        </button>`;
+          </button>
+          ${READ_ONLY_SHARE ? "" : `<button class="novel-section-image-btn" type="button" data-novel-image-pick="section" data-novel-chapter-index="${ci}" data-novel-section-index="${si}" title="替换 ${ci + 1}-${si + 1} 的卡片图片">${image ? "换图" : "＋图"}</button>`}
+        </div>`;
       }).join("")}</div>`;
     body.scrollTop = 0;
   }
@@ -3363,7 +3369,8 @@
     const imagePick = event.target.closest("[data-novel-image-pick]");
     if (imagePick) {
       const imageChapterIndex = imagePick.dataset.novelChapterIndex !== undefined ? Number(imagePick.dataset.novelChapterIndex) : novelStudioState.chapterIndex;
-      novelImageTarget = { kind: imagePick.dataset.novelImagePick, chapterIndex: imageChapterIndex, sectionIndex: novelStudioState.sectionIndex };
+      const imageSectionIndex = imagePick.dataset.novelSectionIndex !== undefined ? Number(imagePick.dataset.novelSectionIndex) : novelStudioState.sectionIndex;
+      novelImageTarget = { kind: imagePick.dataset.novelImagePick, chapterIndex: imageChapterIndex, sectionIndex: imageSectionIndex };
       const input = $("#novelImageFileInput");
       input.value = "";
       input.click();
@@ -3502,7 +3509,7 @@
     if (target.kind === "cover") key = novelMediaKey("cover", draft.id);
     else if (target.kind === "chapter") key = novelMediaKey("chapter", draft.id, chapter.id);
     else {
-      section = chapter.sections[novelStudioState.sectionIndex];
+      section = chapter.sections[target.sectionIndex ?? novelStudioState.sectionIndex];
       key = novelMediaKey("section", draft.id, chapter.id, section.id);
     }
     try {

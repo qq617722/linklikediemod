@@ -1506,3 +1506,17 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Final overrides for the novel workspace: full-viewport game menu, not a centered dialog. */
+.layer.novel-studio-layer { padding: 0 !important; align-items: stretch !important; justify-content: center !important; background: rgba(27, 28, 56, .72) !important; }
+.layer.novel-studio-layer .editor-sheet.novel-studio-sheet { width: min(480px, 100vw) !important; max-width: 480px !important; height: 100vh !important; height: 100dvh !important; max-height: none !important; margin: 0 auto !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: linear-gradient(180deg, #f7faff 0%, #edf3fc 100%) !important; }
+.novel-studio-layer .novel-studio-sheet .editor-head { min-height: 76px; padding: 16px 22px 14px; border-radius: 0 0 24px 24px; }
+.novel-studio-layer .novel-studio-sheet .editor-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 13px 14px calc(24px + env(safe-area-inset-bottom)); background: transparent; }
+.novel-outline-item { position: relative; }
+.novel-card-image-btn { position: absolute; z-index: 4; right: 8px; top: -7px; padding: 3px 7px; border: 1px solid #c3d8ed; border-radius: 8px; background: #fff; color: #5d86ae; font-size: 8px; font-weight: 800; line-height: 1.3; box-shadow: 0 2px 5px rgba(60,84,119,.13); }
+.novel-outline-item:has(.novel-outline-card.has-image) .novel-card-image-btn { border-color: rgba(255,255,255,.7); background: rgba(48,62,91,.7); color: #fff; }
+.novel-subsection-item { position: relative; display: flex; min-width: 0; }
+.novel-subsection-item .novel-subsection-card { flex: 1 1 auto; width: 100%; min-width: 0; }
+.novel-section-image-btn { position: absolute; z-index: 4; right: 8px; top: 8px; padding: 4px 7px; border: 1px solid rgba(255,255,255,.55); border-radius: 8px; background: rgba(255,255,255,.76); color: #607ca4; font-size: 8px; font-weight: 800; line-height: 1.3; box-shadow: 0 2px 6px rgba(50,66,108,.14); backdrop-filter: blur(4px); }
+.novel-subsection-item:has(.novel-subsection-card.has-image) .novel-section-image-btn { background: rgba(29,40,69,.58); color: #fff; }
+.novel-subsection-grid { padding-bottom: 16px; }
