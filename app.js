@@ -2662,7 +2662,12 @@
         canvas.style.backgroundColor = "";
       }
     }
-    applyCropRotation(mover, crop);
+    if (draftWallpaperId === "asset-crop" && pendingAssetCrop && pendingAssetCrop.shape) {
+      mover.style.transform = "none";
+      applyCropRotation(canvas, crop);
+    } else {
+      applyCropRotation(mover, crop);
+    }
   }
 
   function cropOverflowAtZoom() {
@@ -2706,9 +2711,13 @@
       }
     }
     const isCommissionArt = id === "commission-art";
+    if (id !== "asset-crop") $("#wallpaperCropFrame").classList.remove("crop-shape-gacha-left", "crop-shape-gacha-right");
     $("#cropRotateBar").classList.toggle("hidden", isCommissionArt);
     $("#cropTransformHandle").classList.toggle("hidden", isCommissionArt);
     if (id === "asset-crop") {
+      const frame = $("#wallpaperCropFrame");
+      frame.classList.toggle("crop-shape-gacha-left", pendingAssetCrop.shape === "gacha-left");
+      frame.classList.toggle("crop-shape-gacha-right", pendingAssetCrop.shape === "gacha-right");
       $("#cropTitle").textContent = pendingAssetCrop.title || "裁剪图片";
       $("#cropRatioText").textContent = pendingAssetCrop.ratioText || "取景框与图片卡片的显示比例一致 · 拖动取景后再应用";
       $("#wallpaperCropFrame").style.aspectRatio = String(pendingAssetCrop.aspect || 1);
@@ -2758,7 +2767,7 @@
 
   function startAssetCrop(file, options) {
     if (pendingAssetCrop && pendingAssetCrop.url) { try { URL.revokeObjectURL(pendingAssetCrop.url); } catch (e) {} }
-    pendingAssetCrop = { file, url: URL.createObjectURL(file), title: options.title || "裁剪图片", aspect: options.aspect || 1, ratioText: options.ratioText || "", commit: options.commit };
+    pendingAssetCrop = { file, url: URL.createObjectURL(file), title: options.title || "裁剪图片", aspect: options.aspect || 1, ratioText: options.ratioText || "", commit: options.commit, shape: options.shape || "" };
     openCropLayer("asset-crop", true).catch(() => { toast("读取图片失败，请换一张图片试试。"); closeCropLayer(); });
   }
 
@@ -2790,7 +2799,45 @@
     ctx.translate(-outWidth / 2, -outHeight / 2);
     ctx.drawImage(image, left, top, drawWidth, drawHeight);
     ctx.restore();
-    const mime = /^image\/(png|gif|webp)$/i.test(pending.file.type || "") ? "image/png" : "image/jpeg";
+    const shaped = pending.shape === "gacha-left" || pending.shape === "gacha-right";
+    if (shaped) {
+      const w = outWidth, h = outHeight;
+      ctx.save();
+      ctx.globalCompositeOperation = "destination-in";
+      ctx.beginPath();
+      if (pending.shape === "gacha-left") {
+        ctx.moveTo(.14 * w, 0); ctx.lineTo(.86 * w, 0);
+        ctx.bezierCurveTo(.95 * w, 0, w, .035 * h, w, .09 * h);
+        ctx.lineTo(w, .49 * h);
+        ctx.bezierCurveTo(w, .53 * h, .975 * w, .55 * h, .93 * w, .56 * h);
+        ctx.lineTo(.68 * w, .56 * h);
+        ctx.bezierCurveTo(.64 * w, .563 * h, .62 * w, .588 * h, .62 * w, .62 * h);
+        ctx.lineTo(.62 * w, .9 * h);
+        ctx.bezierCurveTo(.62 * w, .955 * h, .58 * w, h, .52 * w, h);
+        ctx.lineTo(.12 * w, h);
+        ctx.bezierCurveTo(.05 * w, h, 0, .95 * h, 0, .88 * h);
+        ctx.lineTo(0, .1 * h);
+        ctx.bezierCurveTo(0, .04 * h, .05 * w, 0, .14 * w, 0);
+      } else {
+        ctx.moveTo(.12 * w, 0); ctx.lineTo(.86 * w, 0);
+        ctx.bezierCurveTo(.94 * w, 0, w, .045 * h, w, .12 * h);
+        ctx.lineTo(w, .9 * h);
+        ctx.bezierCurveTo(w, .95 * h, .96 * w, h, .9 * w, h);
+        ctx.lineTo(.46 * w, h);
+        ctx.bezierCurveTo(.4 * w, h, .37 * w, .955 * h, .37 * w, .9 * h);
+        ctx.lineTo(.37 * w, .62 * h);
+        ctx.bezierCurveTo(.37 * w, .582 * h, .345 * w, .56 * h, .31 * w, .56 * h);
+        ctx.lineTo(.08 * w, .56 * h);
+        ctx.bezierCurveTo(.03 * w, .552 * h, 0, .52 * h, 0, .47 * h);
+        ctx.lineTo(0, .09 * h);
+        ctx.bezierCurveTo(0, .04 * h, .04 * w, 0, .12 * w, 0);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "#000";
+      ctx.fill();
+      ctx.restore();
+    }
+    const mime = shaped || /^image\/(png|gif|webp)$/i.test(pending.file.type || "") ? "image/png" : "image/jpeg";
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, 0.93));
     if (!blob) throw Error("canvas export failed");
     const baseName = String(pending.file.name || "image").replace(/\.[^.]+$/, "") || "image";
@@ -3977,7 +4024,8 @@
     return {
       title: isLeft ? "裁剪游戏模式左按钮图片" : "裁剪游戏模式右按钮图片",
       aspect: cropAspect,
-      ratioText: `${isLeft ? "左侧宽扁舞台按钮" : "右侧横向角色按钮"}的图片显示比例（约 ${cropAspect.toFixed(2)} : 1）· 可拖动、缩放、旋转`,
+      ratioText: `${isLeft ? "左侧宽扁舞台按钮" : "右侧横向角色按钮"}的阶梯异形取景范围（约 ${cropAspect.toFixed(2)} : 1）· 可拖动、缩放、旋转`,
+      shape: isLeft ? "gacha-left" : "gacha-right",
     };
   }
 

@@ -2082,6 +2082,21 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .music-rename-form button { flex: 0 0 auto; padding: 6px 8px; border: 1px solid rgba(255,255,255,.28); border-radius: 8px; background: rgba(255,255,255,.13); color: #fff; font-size: 8.5px; font-weight: 800; }
 .music-rename-form button[type="submit"] { border-color: transparent; background: linear-gradient(100deg,#6bb6e7,#8e96e9); }
 
+/* Asset crop previews for the two stair-stepped game buttons use the same silhouette as the live tiles. */
+#wallpaperCropFrame.crop-shape-gacha-left,
+#wallpaperCropFrame.crop-shape-gacha-right {
+  overflow: visible;
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#wallpaperCropFrame.crop-shape-gacha-left .crop-mover { clip-path: url(#gachaClipLeft); filter: drop-shadow(0 5px 9px rgba(47,69,108,.24)); }
+#wallpaperCropFrame.crop-shape-gacha-right .crop-mover { clip-path: url(#gachaClipRight); filter: drop-shadow(0 5px 9px rgba(47,69,108,.24)); }
+#wallpaperCropFrame.crop-shape-gacha-left .crop-grid,
+#wallpaperCropFrame.crop-shape-gacha-right .crop-grid { display: none; }
+#wallpaperCropFrame.crop-shape-gacha-left .crop-transform-handle { right: 8px; bottom: 8px; background: linear-gradient(135deg,#5e9edb,#8d8fe9); }
+
 /* Menu opens as a complete overlay: background stays put, and the whole panel fits in one screen. */
 .subpage-menu-host { padding: 130px 0 0; justify-content: flex-start; }
 .subpage-menu-host .home-panel { overscroll-behavior: contain; }
