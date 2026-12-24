@@ -1,0 +1,4105 @@
+(() => {
+  "use strict";
+
+  const C = window.SITE_CONTENT;
+  if (!C) return;
+  const READ_ONLY_SHARE = window.__SITE_SHARE_READ_ONLY__ === true;
+
+  const $ = (selector) => document.querySelector(selector);
+  const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+  const STORAGE_KEY = "personal-site-home-v1";
+
+  const svg = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+  const ICONS = {
+    gear: svg('<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.1 1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.88.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.88v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/>'),
+    book: svg('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h7M8 11h5"/>'),
+    layers: svg('<path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>'),
+    note: svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/>'),
+    image: svg('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>'),
+    wrench: svg('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.1 2.1-2.4-.6-.6-2.4 2.1-2.1Z"/>'),
+    user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+    link: svg('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'),
+    bell: svg('<path d="M18 8A6 6 0 0 0 6 8c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'),
+    grid4: svg('<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>'),
+    sliders: svg('<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/>'),
+    edit: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="m15 5 4 4"/>'),
+    speaker: svg('<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>'),
+    home: svg('<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/>'),
+    star: svg('<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1Z"/>'),
+    gift: svg('<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8s-1.5-5-4.5-5A2.5 2.5 0 0 0 7.5 8M12 8s1.5-5 4.5-5A2.5 2.5 0 0 1 16.5 8"/>'),
+    cart: svg('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11L21 7H6"/>'),
+    clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    heart: svg('<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>'),
+    arrowRight: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+    folder: svg('<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>')
+  };
+
+  const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  const icon = (name) => ICONS[name] || ICONS.star;
+
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {}; } catch (e) { saved = {}; }
+  let settings = Object.assign({}, C.defaults || {}, saved);
+  const wallpaperIsAllowed = (id) => C.wallpapers.some((w) => w.id === id) || id === "custom" || id === "wallpaper-engine";
+  if (!wallpaperIsAllowed(settings.wallpaper)) settings.wallpaper = C.wallpapers[0].id;
+
+  const state = { section: null, tab: "", query: "", ready: false, menuOpen: false, loadingTimer: null, toastTimer: null, ocId: null, ocVariantId: null, ocListScrollTop: 0 };
+  const EDITOR_ACCENTS = [
+    ["mint", "薄荷绿"], ["lavender", "薰衣草"], ["aqua", "湖水蓝"],
+    ["sunset", "暖橘"], ["sky", "晴空蓝"], ["rose", "玫瑰粉"],
+  ];
+  const EDITOR_SECTION_ORDER = ["novels", "commissions", "gallery", "notes", "about", "links"];
+  const editorState = {
+    status: "closed", base: null, draft: null, revision: "", activeTab: "site",
+    sectionId: "notes", expandedCard: 0, saving: false, error: "", requestId: 0, conflict: false,
+  };
+  const OC_KEY = "personal-site-ocs-v1";
+  const OC_IMAGE_MAX_BYTES = 120 * 1024 * 1024;
+  const OC_CROP_DEFAULT_ZOOM = 100;
+  const OC_ART_SCALE_MIN = 1;
+  const OC_ART_SCALE_MAX = 400;
+  const OC_ART_POSITION_LIMIT = 150;
+  const OC_ACCENT_COLORS = {
+    mint: "#61c9ad", lavender: "#9b8ee3", aqua: "#62b8d7",
+    sunset: "#e2a071", sky: "#72b5dd", rose: "#e495b4",
+  };
+  const OC_DEFAULT_DETAIL_LABELS = ["生日", "身高", "兴趣", "特长", "喜欢的食物", "喜欢的句子", "喜欢的科目", "喜欢的动物"];
+  let ocProfiles = [];
+  let ocImageUrls = new Map();
+  let ocArtPlacement = null;
+  let ocArtDrag = null;
+  let publishGuestBusy = false;
+  const publishGuestState = { busy: false, result: null, error: "" };
+  window.__personalSitePublish = publishGuestState;
+  const ocEditorState = {
+    open: false, mode: "create", originalId: "", originalSlots: new Set(), draft: null,
+    images: new Map(), activeTab: "basic", targetSlot: "", saving: false, dirty: true,
+    error: "", pendingDelete: false,
+  };
+  let customWallpaper = null;
+  let customWallpaperUrl = "";
+  let wallpaperEngineUrl = "/cache/wallpaper-engine-loop.webp";
+  let wallpaperEngineVersion = 0;
+  let wallpaperEngineInfo = null;
+  let wallpaperToken = 0;
+  let commissionArt = null;
+  let commissionArtUrl = "";
+  let commissionArtToken = 0;
+  const CROP_MIN_ZOOM = 1;
+  const CROP_MAX_ZOOM = 400;
+  const CROP_DEFAULT_ZOOM = 120;
+  const CROP_ROTATION_LIMIT = 180;
+  let draftCrop = { zoom: CROP_DEFAULT_ZOOM, x: 50, y: 50, rotation: 0 };
+  let draftWallpaperId = "";
+  let cropDrag = null;
+  let cropTransformDrag = null;
+  let cropSourceSize = null;
+  const sourceSizeCache = new Map();
+  const COMMISSIONS_KEY = "personal-site-commissions-v1";
+  const COMMISSION_VIEW_KEY = "personal-site-commission-view-v1";
+  let commissionItems = [];
+  let commissionDraft = [];
+  let commissionView = "cards";
+  let commissionDetailId = null;
+  const MUSIC_KEY = "personal-site-music-v1";
+  const MUSIC_STATE_KEY = "personal-site-music-state-v1";
+  let musicTracks = [];
+  let musicFilter = "all";
+  let musicAutoplayArmed = false;
+  let musicState = { currentId: "", favorites: [], volume: 65, repeat: "one", repeatChosen: false, wantsPlay: false, autoSeason: true };
+  try {
+    const savedMusicState = JSON.parse(localStorage.getItem(MUSIC_STATE_KEY) || "{}") || {};
+    musicState.currentId = String(savedMusicState.currentId || "");
+    musicState.favorites = Array.isArray(savedMusicState.favorites) ? savedMusicState.favorites.map(String) : [];
+    const savedVolume = Number(savedMusicState.volume);
+    musicState.volume = Number.isFinite(savedVolume) ? Math.max(0, Math.min(100, savedVolume)) : 65;
+    musicState.repeatChosen = savedMusicState.repeatChosen === true;
+    musicState.repeat = savedMusicState.repeat === "all" && musicState.repeatChosen ? "all" : "one";
+    musicState.wantsPlay = savedMusicState.wantsPlay === true;
+    musicState.autoSeason = savedMusicState.autoSeason !== false;
+  } catch (e) {}
+  try {
+    const savedView = localStorage.getItem(COMMISSION_VIEW_KEY);
+    if (savedView === "cards" || savedView === "gallery") commissionView = savedView;
+  } catch (e) {}
+  if (!settings.wallpaperCrops || typeof settings.wallpaperCrops !== "object") settings.wallpaperCrops = {};
+
+  function toast(message) {
+    const el = $("#toast");
+    el.textContent = message;
+    el.classList.add("is-visible");
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => el.classList.remove("is-visible"), 2600);
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+    const time = `${hh}:${mm}`;
+    $("#sysTime").textContent = time;
+    $("#bigTime").textContent = time;
+    $("#bigDate").textContent = `${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${days[now.getDay()]}`;
+  }
+
+  function fitPhone() {
+    if (window.innerWidth <= 480) {
+      document.documentElement.style.removeProperty("--phone-scale");
+      return;
+    }
+    const scale = Math.min(1, (window.innerHeight - 36) / 920, (window.innerWidth - 36) / 440);
+    document.documentElement.style.setProperty("--phone-scale", String(Math.max(.5, scale)));
+  }
+
+  function openMediaDB() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open("personal-site-media-v1", 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains("files")) request.result.createObjectStore("files");
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function mediaGet(key) {
+    const db = await openMediaDB();
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction("files", "readonly");
+        const request = tx.objectStore("files").get(key);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error);
+      });
+    } finally { db.close(); }
+  }
+
+  async function mediaPut(key, value) {
+    const db = await openMediaDB();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("files", "readwrite");
+        tx.objectStore("files").put(value, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally { db.close(); }
+  }
+
+  async function mediaDelete(key) {
+    const db = await openMediaDB();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("files", "readwrite");
+        tx.objectStore("files").delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally { db.close(); }
+  }
+
+  function canPublishMediaKey(key) {
+    return key === "custom-wallpaper" || key === "commission-art"
+      || key.startsWith("commission:") || key.startsWith("oc:") || key.startsWith("music:");
+  }
+
+  async function readAllMediaRecords() {
+    const db = await openMediaDB();
+    try {
+      return await new Promise((resolve, reject) => {
+        const records = [];
+        const tx = db.transaction("files", "readonly");
+        const request = tx.objectStore("files").openCursor();
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) { resolve(records); return; }
+          records.push({ key: String(cursor.key), value: cursor.value });
+          cursor.continue();
+        };
+        request.onerror = () => reject(request.error);
+      });
+    } finally { db.close(); }
+  }
+
+  function buildGuestLocalData() {
+    const data = {};
+    for (const key of [OC_KEY, COMMISSIONS_KEY, COMMISSION_VIEW_KEY, MUSIC_KEY]) {
+      try {
+        const value = localStorage.getItem(key);
+        if (value !== null) data[key] = value;
+      } catch (e) {}
+    }
+    const home = JSON.parse(JSON.stringify(settings));
+    if (home.wallpaper === "custom" && !customWallpaperUrl) home.wallpaper = C.wallpapers[0].id;
+    if (home.wallpaper === "wallpaper-engine" && !(wallpaperEngineInfo && wallpaperEngineInfo.captured)) home.wallpaper = C.wallpapers[0].id;
+    data[STORAGE_KEY] = JSON.stringify(home);
+    data[COMMISSION_VIEW_KEY] = commissionView;
+    data[MUSIC_STATE_KEY] = JSON.stringify({ ...musicState, wantsPlay: false });
+    return data;
+  }
+
+  async function publishGuestSite() {
+    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能再次发布。"); return; }
+    if (publishGuestBusy) { toast("正在生成游客站，请稍候…"); return; }
+    publishGuestBusy = true;
+    publishGuestState.busy = true;
+    publishGuestState.result = null;
+    publishGuestState.error = "";
+    try {
+      closeLayers();
+      toast("正在整理游客站的资料与图片…");
+      const records = (await readAllMediaRecords()).filter((record) => record.value && record.value.blob instanceof Blob && canPublishMediaKey(record.key));
+      const localData = buildGuestLocalData();
+      const assets = records.map((record) => {
+        const blob = record.value.blob;
+        const meta = {};
+        for (const name of ["name", "type", "kind"]) {
+          if (record.value[name] !== undefined) meta[name] = String(record.value[name]);
+        }
+        return { key: record.key, name: String(record.value.name || record.key), type: blob.type || String(record.value.type || "application/octet-stream"), size: blob.size, meta };
+      });
+      let response = await fetch("/api/publish/start", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ localData, assets }),
+      });
+      let payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.ok) throw Error(payload.error || `HTTP ${response.status}`);
+      const id = payload.id;
+      let done = 0;
+      for (let index = 0; index < records.length; index++) {
+        const blob = records[index].value.blob;
+        response = await fetch(`/api/publish/asset?id=${encodeURIComponent(id)}&index=${index}`, {
+          method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: blob,
+        });
+        payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload.ok) throw Error(payload.error || `上传文件失败：HTTP ${response.status}`);
+        done += 1;
+        if (records.length > 8 && (done === records.length || done % 5 === 0)) toast(`正在打包游客站 ${done}/${records.length}…`);
+      }
+      response = await fetch("/api/publish/finish", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }),
+      });
+      payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.ok) throw Error(payload.error || `HTTP ${response.status}`);
+      publishGuestState.result = payload;
+      const summary = payload.summary || {};
+      toast(`游客站已生成：${summary.ocProfiles || 0} 位 OC、${summary.commissionItems || 0} 张稿件、${summary.mediaFiles || 0} 份本地文件；见 published/guest-site.zip`);
+    } catch (error) {
+      publishGuestState.error = String(error && error.message ? error.message : error);
+      toast("生成游客站失败：" + publishGuestState.error);
+      console.error("PUBLISH_GUEST_FAILED", error);
+    } finally {
+      publishGuestBusy = false;
+      publishGuestState.busy = false;
+    }
+  }
+
+  async function restoreCustomWallpaper() {
+    try {
+      const record = await mediaGet("custom-wallpaper");
+      if (record && record.blob) {
+        customWallpaper = record;
+        customWallpaperUrl = URL.createObjectURL(record.blob);
+      }
+    } catch (e) {}
+    try {
+      const art = await mediaGet("commission-art");
+      if (art && art.blob) {
+        commissionArt = art;
+        commissionArtUrl = URL.createObjectURL(art.blob);
+      }
+    } catch (e) {}
+    if (settings.wallpaper === "custom" && !customWallpaperUrl) {
+      settings.wallpaper = C.wallpapers[0].id;
+      persistSettings();
+    }
+    renderWallpaperOptions();
+    updateCommissionArtControls();
+  }
+
+  async function restoreCommissionItems() {
+    commissionItems = [];
+    let metas = [];
+    let titleChanged = false;
+    try { metas = JSON.parse(localStorage.getItem(COMMISSIONS_KEY) || "[]"); } catch (e) {}
+    if (!Array.isArray(metas)) metas = [];
+    for (const meta of metas) {
+      if (!meta || !meta.id) continue;
+      try {
+        const record = await mediaGet(`commission:${meta.id}`);
+        if (record && record.blob) {
+          const fileName = String(meta.fileName || "");
+          const rawTitle = String(meta.title || "").trim();
+          let title = rawTitle;
+          let titleCustom = meta.titleCustom === true;
+          if (rawTitle && rawTitle === commissionTitleFromFile(fileName) && !titleCustom) {
+            title = "";
+          } else if (title && !titleCustom) {
+            titleCustom = true;
+          }
+          if (!title) titleCustom = false;
+          if (title !== rawTitle) titleChanged = true;
+          commissionItems.push({
+            id: String(meta.id),
+            title,
+            titleCustom,
+            tags: Array.isArray(meta.tags) ? meta.tags.map(String) : [],
+            fileName,
+            createdAt: Number(meta.createdAt) || 0,
+            url: URL.createObjectURL(record.blob),
+          });
+        }
+      } catch (e) {}
+    }
+    if (titleChanged) persistCommissionMeta();
+  }
+
+  function persistCommissionMeta() {
+    try {
+      const metas = commissionItems.map((item) => ({
+        id: item.id,
+        title: item.title,
+        titleCustom: item.titleCustom === true,
+        tags: item.tags || [],
+        fileName: item.fileName || "",
+        createdAt: item.createdAt || 0,
+      }));
+      localStorage.setItem(COMMISSIONS_KEY, JSON.stringify(metas));
+    } catch (e) {}
+  }
+
+  function newOcId(prefix = "oc") {
+    return (window.crypto && typeof window.crypto.randomUUID === "function")
+      ? `${prefix}-${window.crypto.randomUUID()}`
+      : `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+  }
+
+  function newOcVariantId() {
+    return newOcId("ocv");
+  }
+
+  function normalizeOcColor(value, fallback = "#e2a071") {
+    let color = String(value || "").trim().toLowerCase();
+    if (/^#[0-9a-f]{3}$/.test(color)) color = "#" + color.slice(1).split("").map((ch) => ch + ch).join("");
+    return /^#[0-9a-f]{6}$/.test(color) ? color : normalizeOcColor(fallback, "#e2a071");
+  }
+
+  function ocColorForAccent(accent) {
+    return OC_ACCENT_COLORS[accent] || "#e2a071";
+  }
+
+  function defaultOcCrop() {
+    return { zoom: OC_CROP_DEFAULT_ZOOM, x: 50, y: 50, rotation: 0 };
+  }
+
+  function normalizeOcCrop(raw) {
+    const source = raw && typeof raw === "object" ? raw : {};
+    const number = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+    return {
+      zoom: Math.max(CROP_MIN_ZOOM, Math.min(CROP_MAX_ZOOM, number(source.zoom, OC_CROP_DEFAULT_ZOOM))),
+      x: Math.max(0, Math.min(100, number(source.x, 50))),
+      y: Math.max(0, Math.min(100, number(source.y, 50))),
+      rotation: normalizedCropRotation(source.rotation),
+    };
+  }
+
+  function defaultOcArtLayout() {
+    return { x: 0, y: 0, scale: 100 };
+  }
+
+  function normalizeOcArtLayout(raw) {
+    const source = raw && typeof raw === "object" ? raw : {};
+    const number = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    return {
+      x: Math.round(clamp(number(source.x, 0), -OC_ART_POSITION_LIMIT, OC_ART_POSITION_LIMIT) * 10) / 10,
+      y: Math.round(clamp(number(source.y, 0), -OC_ART_POSITION_LIMIT, OC_ART_POSITION_LIMIT) * 10) / 10,
+      scale: Math.round(clamp(number(source.scale, 100), OC_ART_SCALE_MIN, OC_ART_SCALE_MAX)),
+    };
+  }
+
+  function ocArtLayoutForVariant(variant) {
+    return normalizeOcArtLayout(variant && variant.layout);
+  }
+
+  function ocHexToRgb(color) {
+    const match = /^#([0-9a-f]{6})$/i.exec(String(color || ""));
+    if (!match) return null;
+    const number = parseInt(match[1], 16);
+    return [(number >> 16) & 255, (number >> 8) & 255, number & 255];
+  }
+
+  function ocReadableInk(color) {
+    const rgb = ocHexToRgb(normalizeOcColor(color));
+    const channels = rgb.map((part) => {
+      const value = part / 255;
+      return value <= .04045 ? value / 12.92 : Math.pow((value + .055) / 1.055, 2.4);
+    });
+    const luminance = .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
+    return luminance > .45 ? "#29435d" : "#ffffff";
+  }
+
+  function ocInitial(name) {
+    return Array.from(String(name || "?").trim())[0] || "?";
+  }
+
+  function ocDefaultDetails() {
+    return [{ label: "简介", value: "" }, ...OC_DEFAULT_DETAIL_LABELS.map((label) => ({ label, value: "" }))];
+  }
+
+  function ocImageKey(id, slot) {
+    return `oc:${id}:${slot}`;
+  }
+
+  function ocImageUrl(id, slot) {
+    return ocImageUrls.get(ocImageKey(id, slot)) || "";
+  }
+
+  function ocVariantSlot(variantId) {
+    return `variant:${variantId}`;
+  }
+
+  function normalizeOcProfile(raw, index = 0) {
+    const source = raw && typeof raw === "object" ? raw : {};
+    const usedVariantIds = new Set();
+    const variants = [];
+    (Array.isArray(source.variants) ? source.variants : []).forEach((rawVariant, variantIndex) => {
+      const item = rawVariant && typeof rawVariant === "object" ? rawVariant : {};
+      let variantId = String(item.id || "").trim();
+      if (!variantId || usedVariantIds.has(variantId)) variantId = newOcVariantId();
+      while (usedVariantIds.has(variantId)) variantId = newOcVariantId();
+      usedVariantIds.add(variantId);
+      variants.push({
+        id: variantId,
+        label: String(item.label || "").trim().slice(0, 24) || `立绘 ${variantIndex + 1}`,
+        imageName: String(item.imageName || ""),
+        layout: normalizeOcArtLayout(item.layout),
+      });
+    });
+    if (!variants.length) variants.push({ id: newOcVariantId(), label: "默认立绘", imageName: "", layout: defaultOcArtLayout() });
+    const details = Array.isArray(source.details)
+      ? source.details.map((row) => ({
+        label: String(row && row.label != null ? row.label : "").trim().slice(0, 24),
+        value: String(row && row.value != null ? row.value : "").trim().slice(0, 240),
+      }))
+      : ocDefaultDetails();
+    return {
+      id: String(source.id || "").trim() || newOcId("oc"),
+      name: String(source.name || "").trim().slice(0, 40) || `未命名角色 ${index + 1}`,
+      roman: String(source.roman || "").trim().slice(0, 80),
+      color: normalizeOcColor(source.color, ocColorForAccent(source.accent)),
+      cardImageName: String(source.cardImageName || ""),
+      introImageName: String(source.introImageName || ""),
+      cardCrop: normalizeOcCrop(source.cardCrop),
+      introCrop: normalizeOcCrop(source.introCrop),
+      details,
+      variants,
+    };
+  }
+
+  function ocSeedProfiles() {
+    const cards = C.sections && C.sections.oc && Array.isArray(C.sections.oc.cards) ? C.sections.oc.cards : [];
+    return cards.map((card, index) => normalizeOcProfile({
+      id: newOcId("oc"),
+      name: String(card.title || "").trim() || `未命名角色 ${index + 1}`,
+      roman: "",
+      color: ocColorForAccent(card.accent),
+      cardImageName: "",
+      introImageName: "",
+      details: [{ label: "简介", value: String(card.desc || "").trim() }, ...OC_DEFAULT_DETAIL_LABELS.map((label) => ({ label, value: "" }))],
+      variants: [{ id: newOcVariantId(), label: "默认立绘", imageName: "", layout: defaultOcArtLayout() }],
+    }, index));
+  }
+
+  function persistOcProfiles() {
+    localStorage.setItem(OC_KEY, JSON.stringify(ocProfiles));
+  }
+
+  async function restoreOcProfiles() {
+    let raw = null;
+    try { raw = localStorage.getItem(OC_KEY); } catch (e) {}
+    if (raw === null) {
+      ocProfiles = ocSeedProfiles();
+      try { persistOcProfiles(); } catch (e) {}
+    } else {
+      let parsed = [];
+      try { parsed = JSON.parse(raw); } catch (e) { parsed = []; }
+      if (!Array.isArray(parsed)) parsed = [];
+      ocProfiles = parsed.map((item, index) => normalizeOcProfile(item, index));
+    }
+    ocImageUrls.forEach((url) => { try { URL.revokeObjectURL(url); } catch (e) {} });
+    ocImageUrls = new Map();
+    const jobs = [];
+    ocProfiles.forEach((profile) => {
+      ocProfileSlots(profile).forEach((slot) => {
+        const key = ocImageKey(profile.id, slot);
+        jobs.push(mediaGet(key).then((record) => {
+          if (record && record.blob) ocImageUrls.set(key, URL.createObjectURL(record.blob));
+        }).catch(() => {}));
+      });
+    });
+    await Promise.all(jobs);
+    if (state.section === "oc") {
+      if (state.ocId) {
+        if (ocProfileById(state.ocId)) renderOcDetail();
+        else { state.ocId = null; state.ocVariantId = null; }
+      } else if (state.ready) renderOcMembers();
+    }
+  }
+
+  function ocProfileById(id) {
+    return ocProfiles.find((profile) => profile.id === id) || null;
+  }
+
+  function ocProfileSlots(profile) {
+    return ["card", "intro", ...profile.variants.map((variant) => ocVariantSlot(variant.id))];
+  }
+
+  function ocCardImageUrl(profile) {
+    if (!profile) return "";
+    const dedicated = ocImageUrl(profile.id, "card");
+    if (dedicated) return dedicated;
+    for (const variant of profile.variants) {
+      const url = ocImageUrl(profile.id, ocVariantSlot(variant.id));
+      if (url) return url;
+    }
+    return "";
+  }
+
+  function ocActiveVariant(profile) {
+    if (!profile || !profile.variants.length) return null;
+    return profile.variants.find((variant) => variant.id === state.ocVariantId) || profile.variants[0];
+  }
+
+  function ocMemberCardMarkup(profile) {
+    const color = normalizeOcColor(profile.color);
+    const imageUrl = ocCardImageUrl(profile);
+    const name = profile.name || "未命名角色";
+    const photo = imageUrl
+      ? `<span class="oc-crop-media oc-member-media"><img src="${esc(imageUrl)}" alt="" loading="lazy"></span>`
+      : `<span class="oc-member-fallback" aria-hidden="true">${esc(ocInitial(name))}</span>`;
+    return `<button class="oc-member-card" type="button" data-oc-open="${esc(profile.id)}" style="--oc-color:${color};--oc-ink:${ocReadableInk(color)}" aria-label="打开${esc(name)}的角色档案">
+      <span class="oc-member-photo">${photo}</span>
+      <span class="oc-member-label"><span class="oc-member-icon" aria-hidden="true"></span><span class="oc-member-name">${esc(name)}</span></span>
+    </button>`;
+  }
+
+  function renderOcMembers() {
+    if (state.section !== "oc" || state.ocId) return;
+    const container = $("#sectionCards");
+    state.ready = true;
+    container.className = "section-cards oc-member-grid";
+    $("#sectionCount").textContent = `${ocProfiles.length} 位`;
+    const head = `<div class="oc-members-head">
+      <div class="oc-members-copy"><span>MEMBERS</span><strong>成员 <small>${ocProfiles.length}</small></strong></div>
+      <button class="oc-add-btn" id="ocCreateBtn" type="button" data-oc-create>＋ 新建角色</button>
+    </div>`;
+    const cards = ocProfiles.map((profile) => ocMemberCardMarkup(profile)).join("");
+    const empty = ocProfiles.length ? "" : `<div class="oc-members-empty">
+      <div class="oc-members-empty-mark" aria-hidden="true">✎</div>
+      <strong>还没有 OC</strong>
+      <p>新建第一位角色，再给她上传成员卡头像、立绘和自我介绍图片。</p>
+      <button class="oc-add-btn" type="button" data-oc-create>＋ 新建第一位角色</button>
+    </div>`;
+    container.innerHTML = head + cards + empty;
+    if (ocProfiles.length) paintOcMemberCrops();
+  }
+
+  async function paintOcMemberCrops() {
+    const cards = Array.from(document.querySelectorAll("#sectionCards .oc-member-card"));
+    for (const card of cards) {
+      const media = card.querySelector(".oc-member-media");
+      if (!media) continue;
+      const profile = ocProfileById(card.dataset.ocOpen);
+      if (!profile) continue;
+      const url = ocCardImageUrl(profile);
+      if (!url) continue;
+      let size = null;
+      const cacheKey = `oc-member-crop:${url}`;
+      try {
+        if (sourceSizeCache.has(cacheKey)) size = sourceSizeCache.get(cacheKey);
+        else {
+          size = await loadImageSize(url);
+          sourceSizeCache.set(cacheKey, size);
+        }
+      } catch (e) { continue; }
+      if (!media.isConnected || !card.isConnected) continue;
+      const crop = normalizeOcCrop(profile.cardCrop);
+      if (paintVideoCrop(media.querySelector("img"), crop, size)) applyCropRotation(media, crop);
+    }
+  }
+
+  function openOcDetail(id) {
+    const profile = ocProfileById(id);
+    if (!profile) { toast("没有找到这个角色的档案。"); return; }
+    closeLayers();
+    state.ocListScrollTop = $("#content").scrollTop;
+    state.ocId = id;
+    state.ocVariantId = profile.variants[0] ? profile.variants[0].id : null;
+    $("#sectionView").classList.add("hidden");
+    $("#ocDetailView").classList.remove("hidden");
+    $("#content").scrollTop = 0;
+    renderOcDetail();
+  }
+
+  function closeOcDetail() {
+    cancelOcArtPlacement();
+    state.ocId = null;
+    state.ocVariantId = null;
+    $("#ocDetailView").classList.add("hidden");
+    $("#sectionView").classList.remove("hidden");
+    document.title = `${C.sections.oc.title || "OC 展示"}｜${C.site.name}`;
+    renderOcMembers();
+    $("#content").scrollTop = state.ocListScrollTop || 0;
+  }
+
+  function renderOcDetail() {
+    const profile = state.ocId ? ocProfileById(state.ocId) : null;
+    if (!profile) { closeOcDetail(); return; }
+    if (ocArtPlacement) cancelOcArtPlacement();
+    const activeVariant = ocActiveVariant(profile);
+    if (activeVariant) state.ocVariantId = activeVariant.id;
+    const color = normalizeOcColor(profile.color);
+    const stage = $("#ocDetailStage");
+    stage.style.setProperty("--oc-color", color);
+    stage.style.setProperty("--oc-ink", ocReadableInk(color));
+    const name = profile.name || "未命名角色";
+    document.title = `${name}｜${C.site.name}`;
+    setText("#ocDetailName", name);
+    const roman = $("#ocDetailRoman");
+    roman.textContent = profile.roman || "";
+    roman.classList.toggle("hidden", !profile.roman);
+    const variantUrl = activeVariant ? ocImageUrl(profile.id, ocVariantSlot(activeVariant.id)) : "";
+    const art = $("#ocDetailArt");
+    const artEmpty = $("#ocDetailArtEmpty");
+    const bg = $("#ocDetailBg");
+    if (variantUrl) {
+      art.src = variantUrl;
+      art.alt = `${name} 立绘`;
+      art.hidden = false;
+      art.classList.remove("hidden");
+      artEmpty.classList.add("hidden");
+      bg.style.backgroundImage = `url("${variantUrl}")`;
+      stage.classList.add("has-oc-art");
+    } else {
+      art.hidden = true;
+      art.classList.add("hidden");
+      art.removeAttribute("src");
+      artEmpty.classList.remove("hidden");
+      bg.style.backgroundImage = "none";
+      stage.classList.remove("has-oc-art");
+    }
+    const artEditBtn = $("#ocArtEditBtn");
+    artEditBtn.disabled = !variantUrl;
+    artEditBtn.title = variantUrl ? "自由摆放立绘的大小和位置" : "上传本版本的立绘后可自由摆放";
+    applyOcDetailArtLayout(ocArtLayoutForVariant(activeVariant));
+    const introUrl = ocImageUrl(profile.id, "intro");
+    const introImage = $("#ocIntroImage");
+    const introMedia = $("#ocIntroMedia");
+    const introCard = $("#ocIntroCard");
+    introCard.classList.toggle("has-image", !!introUrl);
+    introCard.setAttribute("aria-label", introUrl ? "更换自我介绍图片" : "上传自我介绍图片");
+    if (introUrl) {
+      introImage.src = introUrl;
+      introImage.alt = `${name} 的自我介绍图片`;
+      introImage.hidden = false;
+      introImage.classList.remove("hidden");
+      introMedia.hidden = false;
+      introMedia.classList.remove("hidden");
+      $("#ocIntroPlaceholder").classList.add("hidden");
+      paintOcIntroCrop(profile, introUrl);
+    } else {
+      introImage.hidden = true;
+      introImage.classList.add("hidden");
+      introImage.removeAttribute("src");
+      introMedia.hidden = true;
+      introMedia.classList.add("hidden");
+      introMedia.style.transform = "none";
+      introMedia.style.backgroundColor = "";
+      $("#ocIntroPlaceholder").classList.remove("hidden");
+    }
+    const infoRows = (profile.details || []).map((row) => ({
+      label: String(row.label || "").trim(),
+      value: String(row.value || "").trim(),
+    })).filter((row) => row.label && row.value);
+    $("#ocDetailInfo").innerHTML = infoRows.length
+      ? infoRows.map((row) => `<div class="oc-info-row"><span class="oc-info-label">${esc(row.label)}</span><span class="oc-info-value">${esc(row.value)}</span></div>`).join("")
+      : `<div class="oc-info-empty">还没有填写角色情报。点右上角「编辑角色」补充生日、兴趣等资料。</div>`;
+    const label = $("#ocVariantLabel");
+    label.textContent = activeVariant ? activeVariant.label : "默认立绘";
+    const menu = $("#ocVariantMenu");
+    menu.innerHTML = profile.variants.map((variant) => `<button class="oc-variant-option${activeVariant && variant.id === activeVariant.id ? " is-active" : ""}" type="button" role="option" aria-selected="${activeVariant && variant.id === activeVariant.id}" data-oc-variant="${esc(variant.id)}"><span class="oc-variant-dot" aria-hidden="true"></span><span>${esc(variant.label)}</span><span class="oc-variant-check" aria-hidden="true">✓</span></button>`).join("");
+    menu.classList.add("hidden");
+    const button = $("#ocVariantBtn");
+    button.setAttribute("aria-expanded", "false");
+    button.title = `切换立绘版本（当前：${label.textContent}）`;
+  }
+
+  async function paintOcIntroCrop(profile, url) {
+    let size = null;
+    const cacheKey = `oc-intro-crop:${url}`;
+    try {
+      if (sourceSizeCache.has(cacheKey)) size = sourceSizeCache.get(cacheKey);
+      else {
+        size = await loadImageSize(url);
+        sourceSizeCache.set(cacheKey, size);
+      }
+    } catch (e) { return; }
+    if (state.ocId !== profile.id || ocImageUrl(profile.id, "intro") !== url) return;
+    const media = $("#ocIntroMedia");
+    if (!media || !media.isConnected || media.hidden) return;
+    const image = media.querySelector("img");
+    if (!image) return;
+    const crop = normalizeOcCrop(profile.introCrop);
+    if (paintVideoCrop(image, crop, size)) applyCropRotation(media, crop);
+  }
+
+  function applyOcDetailArtLayout(layout) {
+    const normalized = normalizeOcArtLayout(layout);
+    const stage = $("#ocDetailStage");
+    const art = $("#ocDetailArt");
+    if (!stage || !art) return normalized;
+    const width = stage.clientWidth || 440;
+    const height = stage.clientHeight || 792;
+    art.style.setProperty("--oc-art-x", `${(normalized.x / 100 * width).toFixed(2)}px`);
+    art.style.setProperty("--oc-art-y", `${(normalized.y / 100 * height).toFixed(2)}px`);
+    art.style.setProperty("--oc-art-scale", String(normalized.scale / 100));
+    if (ocArtPlacement) {
+      const input = $("#ocArtScaleInput");
+      const output = $("#ocArtScaleValue");
+      if (input && input.value !== String(normalized.scale)) input.value = String(normalized.scale);
+      if (output) output.textContent = `${normalized.scale}%`;
+    }
+    return normalized;
+  }
+
+  function refreshOcDetailArtLayout() {
+    if (!state.ocId || !$("#ocDetailView") || $("#ocDetailView").classList.contains("hidden")) return;
+    if (ocArtPlacement) { applyOcDetailArtLayout(ocArtPlacement.layout); return; }
+    const profile = ocProfileById(state.ocId);
+    if (profile) applyOcDetailArtLayout(ocArtLayoutForVariant(ocActiveVariant(profile)));
+  }
+
+  function startOcArtPlacement() {
+    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能调整立绘。"); return; }
+    if (ocArtPlacement) return;
+    const profile = ocProfileById(state.ocId);
+    const variant = ocActiveVariant(profile);
+    const url = profile && variant ? ocImageUrl(profile.id, ocVariantSlot(variant.id)) : "";
+    if (!profile || !variant || !url) { toast("请先为这个立绘版本上传图片，再自由摆放。"); return; }
+    closeLayers();
+    const layout = ocArtLayoutForVariant(variant);
+    ocArtPlacement = { variantId: variant.id, layout, original: { ...layout } };
+    ocArtDrag = null;
+    const stage = $("#ocDetailStage");
+    stage.classList.add("is-art-editing");
+    stage.classList.remove("is-dragging-art");
+    $("#ocArtLayoutBar").classList.remove("hidden");
+    applyOcDetailArtLayout(ocArtPlacement.layout);
+  }
+
+  function endOcArtPlacementUI() {
+    ocArtDrag = null;
+    const stage = $("#ocDetailStage");
+    if (stage) stage.classList.remove("is-art-editing", "is-dragging-art");
+    const bar = $("#ocArtLayoutBar");
+    if (bar) bar.classList.add("hidden");
+  }
+
+  function cancelOcArtPlacement() {
+    if (!ocArtPlacement) return;
+    const placement = ocArtPlacement;
+    ocArtPlacement = null;
+    endOcArtPlacementUI();
+    const profile = ocProfileById(state.ocId);
+    const variant = profile && profile.variants.find((item) => item.id === placement.variantId);
+    applyOcDetailArtLayout(variant ? ocArtLayoutForVariant(variant) : placement.original);
+  }
+
+  function finishOcArtPlacement(save) {
+    if (!ocArtPlacement) return;
+    const placement = ocArtPlacement;
+    const profile = ocProfileById(state.ocId);
+    const variant = profile && profile.variants.find((item) => item.id === placement.variantId);
+    if (save && variant) {
+      const previous = variant.layout;
+      variant.layout = normalizeOcArtLayout(placement.layout);
+      try {
+        persistOcProfiles();
+      } catch (error) {
+        variant.layout = previous;
+        toast("固定立绘失败：" + (error && error.message ? error.message : String(error)));
+        return;
+      }
+      ocArtPlacement = null;
+      endOcArtPlacementUI();
+      applyOcDetailArtLayout(variant.layout);
+      toast("立绘大小和位置已固定。");
+      return;
+    }
+    cancelOcArtPlacement();
+  }
+
+  function updateOcArtScale(value) {
+    if (!ocArtPlacement) return;
+    ocArtPlacement.layout = normalizeOcArtLayout({ ...ocArtPlacement.layout, scale: value });
+    applyOcDetailArtLayout(ocArtPlacement.layout);
+  }
+
+  function handleOcArtPointerDown(event) {
+    if (!ocArtPlacement || event.button !== 0) return;
+    if (event.target.closest("#ocArtLayoutBar")) return;
+    const stage = $("#ocDetailStage");
+    if (!stage || !stage.contains(event.target)) return;
+    event.preventDefault();
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    ocArtDrag = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: ocArtPlacement.layout.x,
+      originY: ocArtPlacement.layout.y,
+      rect,
+    };
+    stage.classList.add("is-dragging-art");
+  }
+
+  function handleOcArtPointerMove(event) {
+    if (!ocArtDrag || !ocArtPlacement || event.pointerId !== ocArtDrag.pointerId) return;
+    const dx = (event.clientX - ocArtDrag.startX) / ocArtDrag.rect.width * 100;
+    const dy = (event.clientY - ocArtDrag.startY) / ocArtDrag.rect.height * 100;
+    ocArtPlacement.layout = normalizeOcArtLayout({
+      ...ocArtPlacement.layout,
+      x: ocArtDrag.originX + dx,
+      y: ocArtDrag.originY - dy,
+    });
+    applyOcDetailArtLayout(ocArtPlacement.layout);
+  }
+
+  function handleOcArtPointerUp(event) {
+    if (!ocArtDrag || event.pointerId !== ocArtDrag.pointerId) return;
+    ocArtDrag = null;
+    const stage = $("#ocDetailStage");
+    if (stage) stage.classList.remove("is-dragging-art");
+  }
+
+  function handleOcArtWheel(event) {
+    if (!ocArtPlacement || event.target.closest("#ocArtLayoutBar")) return;
+    event.preventDefault();
+    updateOcArtScale(ocArtPlacement.layout.scale + (event.deltaY < 0 ? 5 : -5));
+  }
+
+  function createNewOcDraft() {
+    return {
+      id: newOcId("oc"),
+      name: "新角色",
+      roman: "",
+      color: "#e2a071",
+      cardImageName: "",
+      introImageName: "",
+      cardCrop: defaultOcCrop(),
+      introCrop: defaultOcCrop(),
+      details: ocDefaultDetails(),
+      variants: [{ id: newOcVariantId(), label: "默认立绘", imageName: "", layout: defaultOcArtLayout() }],
+    };
+  }
+
+  function ocEditorReleasePreviews() {
+    ocEditorState.images.forEach((entry) => {
+      if (entry && entry.owned && entry.url) {
+        try { URL.revokeObjectURL(entry.url); } catch (e) {}
+      }
+    });
+    ocEditorState.images = new Map();
+  }
+
+  function closeOcEditorImmediately() {
+    ocEditorReleasePreviews();
+    ocEditorState.open = false;
+    ocEditorState.draft = null;
+    ocEditorState.originalId = "";
+    ocEditorState.originalSlots = new Set();
+    ocEditorState.activeTab = "basic";
+    ocEditorState.targetSlot = "";
+    ocEditorState.saving = false;
+    ocEditorState.dirty = false;
+    ocEditorState.error = "";
+    ocEditorState.pendingDelete = false;
+    const layer = $("#ocEditorLayer");
+    if (layer) layer.classList.add("hidden");
+    const input = $("#ocImageFileInput");
+    if (input) input.value = "";
+  }
+
+  function requestCloseOcEditor() {
+    if (!ocEditorState.open) return;
+    if (ocEditorState.saving) { toast("正在保存角色资料，请稍候。"); return; }
+    if (ocEditorState.dirty) {
+      toast("有未保存的角色修改：请先点「保存角色」，或点「取消」放弃修改。");
+      return;
+    }
+    closeOcEditorImmediately();
+  }
+
+  function openOcEditor(id = null, initialTab = "basic") {
+    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能编辑角色。"); return; }
+    if (ocArtPlacement) cancelOcArtPlacement();
+    if (ocEditorState.open) closeOcEditorImmediately();
+    const original = id ? ocProfileById(id) : null;
+    if (id && !original) { toast("没有找到要编辑的角色。"); return; }
+    closeLayers();
+    const draft = original ? deepCloneContent(original) : createNewOcDraft();
+    const slots = original ? ocProfileSlots(original) : [];
+    const images = new Map();
+    if (original) {
+      slots.forEach((slot) => {
+        const url = ocImageUrl(original.id, slot);
+        if (!url) return;
+        let name = "已上传图片";
+        if (slot === "card") name = original.cardImageName || name;
+        else if (slot === "intro") name = original.introImageName || name;
+        else {
+          const variant = original.variants.find((item) => ocVariantSlot(item.id) === slot);
+          if (variant && variant.imageName) name = variant.imageName;
+        }
+        images.set(slot, { file: null, name, url, owned: false, removed: false });
+      });
+    }
+    ocEditorState.open = true;
+    ocEditorState.mode = original ? "edit" : "create";
+    ocEditorState.originalId = original ? original.id : "";
+    ocEditorState.originalSlots = new Set(slots);
+    ocEditorState.draft = draft;
+    ocEditorState.images = images;
+    ocEditorState.activeTab = initialTab || "basic";
+    ocEditorState.targetSlot = "";
+    ocEditorState.saving = false;
+    ocEditorState.dirty = !original;
+    ocEditorState.error = "";
+    ocEditorState.pendingDelete = false;
+    $("#ocEditorLayer").classList.remove("hidden");
+    $("#ocEditorBody").scrollTop = 0;
+    renderOcEditor();
+  }
+
+  function ocEditorFieldMarkup(label, field, value, options = {}) {
+    const { maxLength = 80, placeholder = "", hint = "" } = options;
+    return `<label class="editor-field"><span>${esc(label)}</span><input data-oc-field="${esc(field)}" type="text" maxlength="${Number(maxLength)}" value="${esc(value ?? "")}" placeholder="${esc(placeholder)}" autocomplete="off" spellcheck="false">${hint ? `<small>${esc(hint)}</small>` : ""}</label>`;
+  }
+
+  function ocEditorThumbMarkup(kind, url) {
+    if (url && (kind === "card" || kind === "intro")) {
+      return `<div class="oc-image-thumb oc-image-thumb-${kind}"><span class="oc-crop-media oc-thumb-media" data-oc-thumb-crop="${kind}"><img src="${esc(url)}" alt=""></span></div>`;
+    }
+    return `<div class="oc-image-thumb oc-image-thumb-${kind}">${url ? `<img src="${esc(url)}" alt="">` : `<span aria-hidden="true">＋</span>`}</div>`;
+  }
+
+  async function paintOcEditorThumbCrops() {
+    const draft = ocEditorState.draft;
+    if (!draft) return;
+    for (const slot of ["card", "intro"]) {
+      const media = document.querySelector(`[data-oc-thumb-crop="${slot}"]`);
+      if (!media) continue;
+      const entry = ocEditorState.images.get(slot);
+      if (!entry || entry.removed || !entry.url) continue;
+      let size = null;
+      try { size = await getWallpaperSourceSize(slot === "card" ? "oc-card" : "oc-intro"); } catch (e) {}
+      if (!size || !ocEditorState.open || ocEditorState.draft !== draft || !media.isConnected) continue;
+      const crop = cropFor(slot === "card" ? "oc-card" : "oc-intro");
+      const image = media.querySelector("img");
+      if (image && paintVideoCrop(image, crop, size)) applyCropRotation(media, crop);
+    }
+  }
+
+  function ocEditorBasicMarkup(draft) {
+    const safeColor = normalizeOcColor(draft.color);
+    const ink = ocReadableInk(safeColor);
+    const displayName = String(draft.name || "").trim() || "未命名角色";
+    const displayRoman = String(draft.roman || "").trim() || "Romanized name";
+    const deleteArea = ocEditorState.mode === "edit"
+      ? `<div class="oc-editor-danger">
+          <button class="oc-editor-delete-btn${ocEditorState.pendingDelete ? " is-confirming" : ""}" id="ocEditorDeleteBtn" type="button" data-oc-editor-delete>${ocEditorState.pendingDelete ? "再点一次确认删除" : "删除这个角色"}</button>
+          <small>删除后会同时移除该角色的立绘、成员卡头像和自我介绍图片。</small>
+        </div>`
+      : "";
+    return `
+      <div class="oc-edit-preview" style="--oc-color:${safeColor};--oc-ink:${ink}">
+        <div class="oc-edit-preview-copy"><span>成员卡配色预览</span><strong data-oc-preview-name>${esc(displayName)}</strong><small data-oc-preview-roman>${esc(displayRoman)}</small></div>
+        <i class="oc-edit-preview-swatch" aria-hidden="true"></i>
+      </div>
+      <div class="editor-group">
+        <h3>名字与罗马音</h3>
+        ${ocEditorFieldMarkup("角色名字", "name", draft.name, { maxLength: 40, hint: "显示在成员卡、角色档案和右上角名牌。" })}
+        ${ocEditorFieldMarkup("名字罗马音", "roman", draft.roman, { maxLength: 80, placeholder: "例如 Hoshizora Aria", hint: "显示在右上角名字下方，可留空。" })}
+      </div>
+      <div class="editor-group">
+        <h3>代表色</h3>
+        <p class="editor-help">用于成员卡的彩色边框、名字底条，以及角色档案的整体配色。</p>
+        <div class="oc-color-editor">
+          <input id="ocColorPicker" type="color" value="${safeColor}" aria-label="选择代表色">
+          <input id="ocColorHex" data-oc-field="color" type="text" maxlength="7" value="${esc(draft.color)}" aria-label="代表色十六进制值" autocomplete="off" spellcheck="false">
+          <span class="oc-color-sample" id="ocColorSample" style="--oc-color:${safeColor};--oc-ink:${ink}">${esc(displayName)}</span>
+        </div>
+      </div>
+      ${deleteArea}`;
+  }
+
+  function ocEditorImagesMarkup(draft) {
+    const imageEntry = (slot) => ocEditorState.images.get(slot) || null;
+    const imageUrl = (slot) => {
+      const entry = imageEntry(slot);
+      return entry && !entry.removed && entry.url ? entry.url : "";
+    };
+    const cardUrl = imageUrl("card");
+    const introUrl = imageUrl("intro");
+    const variantMarkup = draft.variants.map((variant, index) => {
+      const slot = ocVariantSlot(variant.id);
+      const url = imageUrl(slot);
+      const entry = imageEntry(slot);
+      return `<div class="oc-variant-edit" data-oc-variant-index="${index}">
+        <div class="oc-variant-edit-head">
+          <span class="oc-variant-edit-num">${String(index + 1).padStart(2, "0")}</span>
+          <input data-oc-variant-label="${index}" type="text" maxlength="24" value="${esc(variant.label)}" placeholder="版本名字，例如 102期" aria-label="第 ${index + 1} 个立绘版本的名称" autocomplete="off">
+          <button type="button" data-oc-variant-move="-1" data-oc-variant-index="${index}" aria-label="上移立绘版本" title="上移"${index === 0 ? " disabled" : ""}>↑</button>
+          <button type="button" data-oc-variant-move="1" data-oc-variant-index="${index}" aria-label="下移立绘版本" title="下移"${index === draft.variants.length - 1 ? " disabled" : ""}>↓</button>
+          ${draft.variants.length > 1 ? `<button class="oc-variant-remove" type="button" data-oc-variant-remove="${index}" aria-label="删除这个立绘版本" title="删除版本">×</button>` : ""}
+        </div>
+        <div class="oc-variant-edit-body">
+          ${ocEditorThumbMarkup("variant", url)}
+          <div class="oc-image-actions">
+            <button class="oc-image-pick-btn" type="button" data-oc-image-pick="${esc(slot)}">${url ? "更换立绘" : "上传立绘"}</button>
+            ${url ? `<button class="oc-image-remove-btn" type="button" data-oc-image-remove="${esc(slot)}">移除图片</button>` : ""}
+            <small>${entry && entry.name ? `当前：${esc(entry.name)}` : "PNG 透明底立绘效果最好，最大 120MB"}</small>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+    return `
+      <div class="editor-group">
+        <h3>成员列表头像</h3>
+        <p class="editor-help">显示在 OC 成员卡的固定 79:100 图片区域；没有上传时会自动使用第一张有图片的立绘。支持放大缩小、拖动和旋转取景。</p>
+        <div class="oc-image-edit-row">
+          ${ocEditorThumbMarkup("card", cardUrl)}
+          <div class="oc-image-actions">
+            <button class="oc-image-pick-btn" type="button" data-oc-image-pick="card">${cardUrl ? "更换头像" : "上传头像"}</button>
+            ${cardUrl ? `<button class="oc-image-crop-btn" type="button" data-oc-image-crop="card" title="固定比例 · 放大缩小 / 拖动 / 旋转">调整取景</button>` : ""}
+            ${cardUrl ? `<button class="oc-image-remove-btn" type="button" data-oc-image-remove="card">移除图片</button>` : ""}
+            <small>${imageEntry("card") && imageEntry("card").name ? `当前：${esc(imageEntry("card").name)}` : "竖版头像效果最好，最大 120MB"}</small>
+          </div>
+        </div>
+      </div>
+      <div class="editor-group">
+        <h3>自我介绍图片</h3>
+        <p class="editor-help">显示在角色档案右侧的固定 115:56「SELF INTRO」卡片，替换原版的自我介绍动画。支持放大缩小、拖动和旋转取景。</p>
+        <div class="oc-image-edit-row">
+          ${ocEditorThumbMarkup("intro", introUrl)}
+          <div class="oc-image-actions">
+            <button class="oc-image-pick-btn" type="button" data-oc-image-pick="intro">${introUrl ? "更换图片" : "上传图片"}</button>
+            ${introUrl ? `<button class="oc-image-crop-btn" type="button" data-oc-image-crop="intro" title="固定比例 · 放大缩小 / 拖动 / 旋转">调整取景</button>` : ""}
+            ${introUrl ? `<button class="oc-image-remove-btn" type="button" data-oc-image-remove="intro">移除图片</button>` : ""}
+            <small>${imageEntry("intro") && imageEntry("intro").name ? `当前：${esc(imageEntry("intro").name)}` : "建议使用横向图片，显示为圆角卡片"}</small>
+          </div>
+        </div>
+      </div>
+      <div class="editor-group">
+        <div class="oc-edit-group-head">
+          <h3>立绘版本</h3>
+          <button class="oc-add-variant-btn" id="ocAddVariantBtn" type="button">＋ 添加立绘版本</button>
+        </div>
+        <p class="editor-help">这些版本会出现在角色档案右上角的下拉选择里；版本名称和对应立绘都可以自定义，例如「102期」「103期」。</p>
+        ${variantMarkup}
+      </div>`;
+  }
+
+  function ocEditorDetailsMarkup(draft) {
+    const rows = draft.details.map((row, index) => `<div class="oc-detail-edit-row" data-oc-detail-index="${index}">
+      <input data-oc-detail-field="label" type="text" maxlength="24" value="${esc(row.label)}" placeholder="项目" aria-label="第 ${index + 1} 条情报的项目名" autocomplete="off">
+      <input data-oc-detail-field="value" type="text" maxlength="240" value="${esc(row.value)}" placeholder="内容（留空不显示）" aria-label="第 ${index + 1} 条情报的内容" autocomplete="off">
+      <button type="button" data-oc-detail-remove="${index}" aria-label="删除第 ${index + 1} 条情报" title="删除这条情报">×</button>
+    </div>`).join("");
+    return `
+      <div class="editor-group">
+        <h3>角色情报卡</h3>
+        <p class="editor-help">这里的内容显示在角色档案底部的半透明信息卡。项目名和内容都可以自定义；内容留空的项目会保留在编辑草稿里，但不会显示在角色页。</p>
+        <div class="oc-detail-edit-list">${rows}</div>
+        <button class="oc-add-detail-btn" id="ocAddDetailBtn" type="button">＋ 添加一条情报</button>
+      </div>`;
+  }
+
+  function renderOcEditor() {
+    if (!ocEditorState.open || !ocEditorState.draft) return;
+    const body = $("#ocEditorBody");
+    const scrollTop = body.scrollTop;
+    $("#ocEditorHeading").textContent = ocEditorState.mode === "edit" ? "编辑角色" : "新建角色";
+    $$("#ocEditorTabs [data-oc-editor-tab]").forEach((button) => {
+      const active = button.dataset.ocEditorTab === ocEditorState.activeTab;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", String(active));
+      button.disabled = ocEditorState.saving;
+    });
+    if (ocEditorState.activeTab === "images") body.innerHTML = ocEditorImagesMarkup(ocEditorState.draft);
+    else if (ocEditorState.activeTab === "details") body.innerHTML = ocEditorDetailsMarkup(ocEditorState.draft);
+    else body.innerHTML = ocEditorBasicMarkup(ocEditorState.draft);
+    body.scrollTop = scrollTop;
+    if (ocEditorState.activeTab === "images") paintOcEditorThumbCrops();
+    updateOcEditorChrome();
+  }
+
+  function updateOcEditorChrome() {
+    if (!ocEditorState.open) return;
+    const saving = ocEditorState.saving;
+    const dirty = ocEditorState.dirty;
+    $("#ocEditorSaveBtn").disabled = saving || !dirty;
+    $("#ocEditorSaveBtn").textContent = saving ? "正在保存…" : "保存角色";
+    $("#ocEditorCancelBtn").disabled = saving;
+    $("#ocEditorCloseBtn").disabled = saving;
+    $$("#ocEditorTabs [data-oc-editor-tab]").forEach((button) => { button.disabled = saving; });
+    const stateText = $("#ocEditorStateText");
+    let text = "已保存，没有未保存的修改";
+    let stateClass = " is-saved";
+    if (saving) { text = "正在保存角色资料…"; stateClass = " is-dirty"; }
+    else if (dirty && ocEditorState.mode === "create") { text = "新角色尚未保存"; stateClass = " is-dirty"; }
+    else if (dirty) { text = "有未保存的修改"; stateClass = " is-dirty"; }
+    stateText.textContent = text;
+    stateText.className = "editor-state-text" + stateClass;
+    const message = $("#ocEditorMessage");
+    const showMessage = !!ocEditorState.error;
+    message.textContent = showMessage ? ocEditorState.error : "";
+    message.classList.toggle("hidden", !showMessage);
+  }
+
+  function ocEditorResetPendingDelete() {
+    if (!ocEditorState.pendingDelete) return;
+    ocEditorState.pendingDelete = false;
+    const button = $("#ocEditorDeleteBtn");
+    if (button) {
+      button.textContent = "删除这个角色";
+      button.classList.remove("is-confirming");
+    }
+  }
+
+  function markOcEditorDirty() {
+    ocEditorState.dirty = true;
+    ocEditorState.error = "";
+    ocEditorResetPendingDelete();
+    updateOcEditorChrome();
+  }
+
+  function ocEditorUpdateColorPreview(color) {
+    const safe = normalizeOcColor(color);
+    const ink = ocReadableInk(safe);
+    $$(".oc-edit-preview, #ocColorSample").forEach((element) => {
+      element.style.setProperty("--oc-color", safe);
+      element.style.setProperty("--oc-ink", ink);
+    });
+  }
+
+  function ocEditorUpdateNamePreview() {
+    const draft = ocEditorState.draft;
+    if (!draft) return;
+    const name = String(draft.name || "").trim() || "未命名角色";
+    const roman = String(draft.roman || "").trim() || "Romanized name";
+    $$("[data-oc-preview-name]").forEach((element) => { element.textContent = name; });
+    $$("[data-oc-preview-roman]").forEach((element) => { element.textContent = roman; });
+    const sample = $("#ocColorSample");
+    if (sample) sample.textContent = name;
+  }
+
+  function ocEditorSetStagedImageName(slot, name) {
+    if (!ocEditorState.draft) return;
+    if (slot === "card") ocEditorState.draft.cardImageName = name;
+    else if (slot === "intro") ocEditorState.draft.introImageName = name;
+    else {
+      const variant = ocEditorState.draft.variants.find((item) => ocVariantSlot(item.id) === slot);
+      if (variant) variant.imageName = name;
+    }
+  }
+
+  function handleOcEditorInput(event) {
+    if (!ocEditorState.open || ocEditorState.saving || !ocEditorState.draft) return;
+    const target = event.target;
+    const draft = ocEditorState.draft;
+    if (target.id === "ocColorPicker") {
+      const color = normalizeOcColor(target.value);
+      draft.color = color;
+      const hex = $("#ocColorHex");
+      if (hex) hex.value = color;
+      ocEditorUpdateColorPreview(color);
+      markOcEditorDirty();
+      return;
+    }
+    if (target.matches("[data-oc-field]")) {
+      const field = target.dataset.ocField;
+      if (field === "color") {
+        draft.color = String(target.value || "").trim().toLowerCase();
+        const normalized = normalizeOcColor(draft.color, "#e2a071");
+        if (/^#[0-9a-f]{6}$/.test(draft.color)) {
+          const picker = $("#ocColorPicker");
+          if (picker) picker.value = normalized;
+        }
+        ocEditorUpdateColorPreview(normalized);
+      } else if (field === "name" || field === "roman") {
+        draft[field] = target.value;
+        ocEditorUpdateNamePreview();
+      }
+      markOcEditorDirty();
+      return;
+    }
+    if (target.matches("[data-oc-variant-label]")) {
+      const variant = draft.variants[Number(target.dataset.ocVariantLabel)];
+      if (!variant) return;
+      variant.label = target.value;
+      markOcEditorDirty();
+      return;
+    }
+    if (target.matches("[data-oc-detail-field]")) {
+      const rowElement = target.closest("[data-oc-detail-index]");
+      const row = rowElement ? draft.details[Number(rowElement.dataset.ocDetailIndex)] : null;
+      if (!row) return;
+      row[target.dataset.ocDetailField] = target.value;
+      markOcEditorDirty();
+    }
+  }
+
+  function ocEditorRemoveImage(slot) {
+    if (!ocEditorState.draft || !slot) return;
+    const entry = ocEditorState.images.get(slot);
+    if (entry && entry.owned && entry.url) {
+      try { URL.revokeObjectURL(entry.url); } catch (e) {}
+    }
+    ocEditorState.images.set(slot, { file: null, name: "", url: "", owned: false, removed: true });
+    ocEditorSetStagedImageName(slot, "");
+    markOcEditorDirty();
+    renderOcEditor();
+  }
+
+  function setOcEditorImage(slot, file) {
+    if (!ocEditorState.open || !ocEditorState.draft || !slot || !file) return;
+    const isImage = String(file.type || "").startsWith("image/") || /\.(png|jpe?g|webp|gif|avif|bmp)$/i.test(file.name || "");
+    if (!isImage) { toast("请选择图片文件（PNG、JPG、WebP、GIF 或 AVIF）。"); return; }
+    if (file.size > OC_IMAGE_MAX_BYTES) { toast("图片太大了，请控制在 120MB 以内。"); return; }
+    if (slot.startsWith("variant:")) {
+      const variantId = slot.slice("variant:".length);
+      if (!ocEditorState.draft.variants.some((variant) => variant.id === variantId)) { toast("这个立绘版本已经不存在。"); return; }
+    }
+    const old = ocEditorState.images.get(slot);
+    if (old && old.owned && old.url) {
+      try { URL.revokeObjectURL(old.url); } catch (e) {}
+    }
+    const url = URL.createObjectURL(file);
+    ocEditorState.images.set(slot, { file, name: file.name || "图片", url, owned: true, removed: false });
+    ocEditorSetStagedImageName(slot, file.name || "图片");
+    markOcEditorDirty();
+    renderOcEditor();
+    if (slot === "card" || slot === "intro") openCropLayer(slot === "card" ? "oc-card" : "oc-intro", true);
+  }
+
+  function handleOcImageFileChange(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (file && ocEditorState.targetSlot) setOcEditorImage(ocEditorState.targetSlot, file);
+  }
+
+  function handleOcEditorBodyClick(event) {
+    if (!ocEditorState.open || ocEditorState.saving || !ocEditorState.draft) return;
+    const target = event.target;
+    const pick = target.closest("[data-oc-image-pick]");
+    if (pick) {
+      ocEditorState.targetSlot = pick.dataset.ocImagePick || "";
+      const input = $("#ocImageFileInput");
+      input.value = "";
+      input.click();
+      return;
+    }
+    const cropImage = target.closest("[data-oc-image-crop]");
+    if (cropImage) {
+      const slot = cropImage.dataset.ocImageCrop === "intro" ? "intro" : "card";
+      const entry = ocEditorState.images.get(slot);
+      if (entry && entry.url && !entry.removed) openCropLayer(slot === "card" ? "oc-card" : "oc-intro");
+      return;
+    }
+    const removeImage = target.closest("[data-oc-image-remove]");
+    if (removeImage) { ocEditorRemoveImage(removeImage.dataset.ocImageRemove); return; }
+    if (target.closest("#ocAddVariantBtn")) {
+      if (ocEditorState.draft.variants.length >= 12) { toast("最多设置 12 个立绘版本。"); return; }
+      const used = new Set(ocEditorState.draft.variants.map((variant) => variant.label.trim().toLowerCase()));
+      let number = ocEditorState.draft.variants.length + 1;
+      while (used.has(`立绘 ${number}`.toLowerCase())) number++;
+      ocEditorState.draft.variants.push({ id: newOcVariantId(), label: `立绘 ${number}`, imageName: "", layout: defaultOcArtLayout() });
+      markOcEditorDirty();
+      renderOcEditor();
+      const cards = $$(".oc-variant-edit");
+      if (cards.length) cards[cards.length - 1].scrollIntoView({ block: "nearest" });
+      return;
+    }
+    const moveVariant = target.closest("[data-oc-variant-move]");
+    if (moveVariant) {
+      const index = Number(moveVariant.dataset.ocVariantIndex);
+      const to = index + Number(moveVariant.dataset.ocVariantMove);
+      const variants = ocEditorState.draft.variants;
+      if (index < 0 || index >= variants.length || to < 0 || to >= variants.length) return;
+      const moved = variants.splice(index, 1)[0];
+      variants.splice(to, 0, moved);
+      markOcEditorDirty();
+      renderOcEditor();
+      return;
+    }
+    const removeVariant = target.closest("[data-oc-variant-remove]");
+    if (removeVariant) {
+      const variants = ocEditorState.draft.variants;
+      const index = Number(removeVariant.dataset.ocVariantRemove);
+      if (variants.length <= 1 || index < 0 || index >= variants.length) return;
+      const removed = variants.splice(index, 1)[0];
+      const slot = ocVariantSlot(removed.id);
+      const entry = ocEditorState.images.get(slot);
+      if (entry && entry.owned && entry.url) {
+        try { URL.revokeObjectURL(entry.url); } catch (e) {}
+      }
+      ocEditorState.images.delete(slot);
+      markOcEditorDirty();
+      renderOcEditor();
+      return;
+    }
+    if (target.closest("#ocAddDetailBtn")) {
+      if (ocEditorState.draft.details.length >= 24) { toast("最多设置 24 条角色情报。"); return; }
+      ocEditorState.draft.details.push({ label: "", value: "" });
+      markOcEditorDirty();
+      renderOcEditor();
+      const rows = $$(".oc-detail-edit-row");
+      if (rows.length) rows[rows.length - 1].scrollIntoView({ block: "nearest" });
+      return;
+    }
+    const removeDetail = target.closest("[data-oc-detail-remove]");
+    if (removeDetail) {
+      const index = Number(removeDetail.dataset.ocDetailRemove);
+      if (index < 0 || index >= ocEditorState.draft.details.length) return;
+      ocEditorState.draft.details.splice(index, 1);
+      markOcEditorDirty();
+      renderOcEditor();
+      return;
+    }
+    if (target.closest("[data-oc-editor-delete]")) { handleOcDelete(); }
+  }
+
+  function buildOcEditorCandidate(draft) {
+    const name = String(draft.name || "").trim();
+    if (!name) return { error: "请填写角色名字。" };
+    if (Array.from(name).length > 40) return { error: "角色名字最多 40 个字。" };
+    const roman = String(draft.roman || "").trim();
+    if (Array.from(roman).length > 80) return { error: "罗马音最多 80 个字符。" };
+    const color = String(draft.color || "").trim().toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(color)) return { error: "代表色请填写 #RRGGBB 格式，例如 #E2A071。" };
+    if (!draft.variants.length) return { error: "至少需要保留一个立绘版本。" };
+    const variants = [];
+    const labels = new Set();
+    for (let index = 0; index < draft.variants.length; index++) {
+      const variant = draft.variants[index];
+      const label = String(variant.label || "").trim();
+      if (!label) return { error: `第 ${index + 1} 个立绘版本缺少名字。` };
+      if (Array.from(label).length > 24) return { error: `第 ${index + 1} 个立绘版本名字最多 24 个字。` };
+      const labelKey = label.toLowerCase();
+      if (labels.has(labelKey)) return { error: `立绘版本名字「${label}」重复了，请换一个。` };
+      labels.add(labelKey);
+      variants.push({ id: variant.id, label, imageName: String(variant.imageName || ""), layout: normalizeOcArtLayout(variant.layout) });
+    }
+    const details = [];
+    for (let index = 0; index < draft.details.length; index++) {
+      const row = draft.details[index];
+      const label = String(row.label || "").trim();
+      const value = String(row.value || "").trim();
+      if (!label && !value) continue;
+      if (!label) return { error: `第 ${index + 1} 条角色情报缺少项目名。` };
+      if (Array.from(label).length > 24) return { error: `第 ${index + 1} 条角色情报的项目名最多 24 个字。` };
+      if (Array.from(value).length > 240) return { error: `「${label}」的内容最多 240 个字。` };
+      details.push({ label, value });
+    }
+    return {
+      profile: {
+        id: draft.id,
+        name,
+        roman,
+        color,
+        cardImageName: String(draft.cardImageName || ""),
+        introImageName: String(draft.introImageName || ""),
+        cardCrop: normalizeOcCrop(draft.cardCrop),
+        introCrop: normalizeOcCrop(draft.introCrop),
+        details,
+        variants,
+      },
+    };
+  }
+
+  async function saveOcEditor() {
+    if (!ocEditorState.open || ocEditorState.saving || !ocEditorState.dirty) return;
+    const built = buildOcEditorCandidate(ocEditorState.draft);
+    if (built.error) {
+      ocEditorState.error = built.error;
+      updateOcEditorChrome();
+      toast("请检查：" + built.error);
+      return;
+    }
+    const candidate = built.profile;
+    const mode = ocEditorState.mode;
+    const originalId = ocEditorState.originalId;
+    const originalSlots = new Set(ocEditorState.originalSlots);
+    const images = new Map(ocEditorState.images);
+    ocEditorState.saving = true;
+    ocEditorState.error = "";
+    updateOcEditorChrome();
+    try {
+      const currentSlots = ocProfileSlots(candidate);
+      for (const slot of currentSlots) {
+        const key = ocImageKey(candidate.id, slot);
+        const entry = images.get(slot);
+        if (entry && entry.file) {
+          await mediaPut(key, { blob: entry.file, name: entry.name || "图片", type: entry.file.type });
+          const old = ocImageUrls.get(key);
+          if (old) { try { URL.revokeObjectURL(old); } catch (e) {} }
+          ocImageUrls.set(key, URL.createObjectURL(entry.file));
+        } else if (entry && entry.removed) {
+          await mediaDelete(key);
+          const old = ocImageUrls.get(key);
+          if (old) { try { URL.revokeObjectURL(old); } catch (e) {} ocImageUrls.delete(key); }
+        }
+      }
+      for (const slot of originalSlots) {
+        if (currentSlots.includes(slot)) continue;
+        const key = ocImageKey(candidate.id, slot);
+        await mediaDelete(key);
+        const old = ocImageUrls.get(key);
+        if (old) { try { URL.revokeObjectURL(old); } catch (e) {} ocImageUrls.delete(key); }
+      }
+      if (mode === "create") ocProfiles.push(candidate);
+      else {
+        const index = ocProfiles.findIndex((profile) => profile.id === originalId);
+        if (index < 0) throw Error("要编辑的角色已经不存在。");
+        ocProfiles[index] = candidate;
+      }
+      persistOcProfiles();
+      ocEditorState.saving = false;
+      ocEditorState.dirty = false;
+      const wasCreate = mode === "create";
+      closeOcEditorImmediately();
+      if (state.ocId && state.ocId === candidate.id) renderOcDetail();
+      else if (state.section === "oc") renderOcMembers();
+      toast(wasCreate ? "新角色已保存。" : "角色资料已保存。");
+    } catch (error) {
+      ocEditorState.saving = false;
+      ocEditorState.error = "保存失败：" + (error && error.message ? error.message : String(error));
+      updateOcEditorChrome();
+      toast(ocEditorState.error);
+    }
+  }
+
+  async function handleOcDelete() {
+    if (ocEditorState.mode !== "edit" || ocEditorState.saving || !ocEditorState.open) return;
+    if (!ocEditorState.pendingDelete) {
+      ocEditorState.pendingDelete = true;
+      const button = $("#ocEditorDeleteBtn");
+      if (button) {
+        button.textContent = "再点一次确认删除";
+        button.classList.add("is-confirming");
+      }
+      return;
+    }
+    const id = ocEditorState.originalId;
+    const slots = Array.from(ocEditorState.originalSlots);
+    ocEditorState.saving = true;
+    ocEditorState.error = "";
+    updateOcEditorChrome();
+    try {
+      for (const slot of slots) {
+        const key = ocImageKey(id, slot);
+        await mediaDelete(key);
+        const old = ocImageUrls.get(key);
+        if (old) { try { URL.revokeObjectURL(old); } catch (e) {} ocImageUrls.delete(key); }
+      }
+      ocProfiles = ocProfiles.filter((profile) => profile.id !== id);
+      persistOcProfiles();
+      ocEditorState.saving = false;
+      const wasDetail = state.ocId === id;
+      closeOcEditorImmediately();
+      if (wasDetail) {
+        state.ocId = null;
+        state.ocVariantId = null;
+        $("#ocDetailView").classList.add("hidden");
+        $("#sectionView").classList.remove("hidden");
+      }
+      if (state.section === "oc") {
+        document.title = `${C.sections.oc.title || "OC 展示"}｜${C.site.name}`;
+        renderOcMembers();
+        if (wasDetail) $("#content").scrollTop = state.ocListScrollTop || 0;
+      }
+      toast("角色已删除。");
+    } catch (error) {
+      ocEditorState.saving = false;
+      ocEditorState.error = "删除失败：" + (error && error.message ? error.message : String(error));
+      updateOcEditorChrome();
+      toast(ocEditorState.error);
+    }
+  }
+
+  function newMusicId() {
+    return (window.crypto && typeof window.crypto.randomUUID === "function")
+      ? window.crypto.randomUUID()
+      : `music-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  function musicTitleFromFile(name) {
+    return String(name || "未命名音乐").replace(/\.[^.]+$/, "").replace(/_+/g, " ").trim().slice(0, 120) || "未命名音乐";
+  }
+
+  function musicIsAudioFile(file) {
+    return !!file && (String(file.type || "").toLowerCase().startsWith("audio/") || /\.(mp3|wav|ogg|m4a|flac|aac|opus|wma)$/i.test(file.name || ""));
+  }
+
+  function musicTrackById(id) {
+    return musicTracks.find((track) => track.id === id) || null;
+  }
+
+  function persistMusicMeta() {
+    try {
+      const uploaded = musicTracks.filter((track) => !track.builtin).map((track) => ({
+        id: track.id,
+        title: track.title,
+        category: track.category || "LOCAL / 本地音乐",
+        fileName: track.fileName || "",
+        createdAt: track.createdAt || 0,
+      }));
+      localStorage.setItem(MUSIC_KEY, JSON.stringify(uploaded));
+    } catch (e) {}
+  }
+
+  function persistMusicState() {
+    try {
+      localStorage.setItem(MUSIC_STATE_KEY, JSON.stringify({
+        currentId: musicState.currentId,
+        favorites: musicState.favorites,
+        volume: musicState.volume,
+        repeat: musicState.repeat,
+        repeatChosen: musicState.repeatChosen,
+        wantsPlay: musicState.wantsPlay,
+        autoSeason: musicState.autoSeason,
+      }));
+    } catch (e) {}
+  }
+
+  function musicArtCss(seed) {
+    const palettes = [
+      ["#f2a6c0", "#ffd7e7", "#fff0c8"],
+      ["#a98ae8", "#d9c3f5", "#fce0f3"],
+      ["#6bc8a5", "#b5ebcf", "#f4f6b3"],
+      ["#95bd68", "#d9e8a4", "#f0f7c8"],
+      ["#eeae62", "#f8dba0", "#ffe8b8"],
+      ["#e58173", "#f2ad94", "#ffd8ae"],
+      ["#6fbce1", "#a4dff0", "#e5f8ff"],
+      ["#7c77c8", "#b6a2ea", "#e4d6ff"],
+    ];
+    let hash = 0;
+    for (const ch of String(seed || "")) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+    const palette = palettes[hash % palettes.length];
+    return `radial-gradient(circle at 72% 25%, ${palette[2]} 0 16%, transparent 17%), linear-gradient(135deg, ${palette[0]} 0%, ${palette[1]} 100%)`;
+  }
+
+  function formatMusicTime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+    const whole = Math.floor(seconds);
+    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+  }
+
+  function updateMusicTabs() {
+    $$("[data-music-filter]").forEach((button) => {
+      const selected = button.dataset.musicFilter === musicFilter;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-selected", String(selected));
+    });
+  }
+
+  function musicSeasonKey(date = new Date()) {
+    const month = date.getMonth() + 1;
+    const season = month >= 3 && month <= 5 ? "春"
+      : month >= 6 && month <= 8 ? "夏"
+        : month >= 9 && month <= 11 ? "秋" : "冬";
+    const hour = date.getHours();
+    return `${season}·${hour >= 6 && hour < 18 ? "昼" : "夜"}`;
+  }
+
+  function seasonalMusicTrack(date = new Date()) {
+    const key = musicSeasonKey(date).replace(/\s+/g, "");
+    return musicTracks.find((track) => String(track.category || "").replace(/\s+/g, "") === key) || null;
+  }
+
+  function updateMusicAutoButton() {
+    const button = $("#musicAutoBtn");
+    if (!button) return;
+    button.classList.toggle("is-active", musicState.autoSeason);
+    button.setAttribute("aria-pressed", String(musicState.autoSeason));
+    button.textContent = musicState.autoSeason ? "季节·昼夜" : "手动选曲";
+    button.title = musicState.autoSeason
+      ? `按本地季节和昼夜自动选曲（当前 ${musicSeasonKey()}）`
+      : "当前手动选曲；点一下恢复按季节·昼夜自动选曲";
+  }
+
+  function renderMusicList() {
+    const list = $("#musicList");
+    const scrollTop = list.scrollTop;
+    const visible = musicFilter === "favorites"
+      ? musicTracks.filter((track) => musicState.favorites.includes(track.id))
+      : musicTracks;
+    if (!visible.length) {
+      const favoritesEmpty = musicFilter === "favorites" && musicTracks.length > 0;
+      list.innerHTML = `<div class="music-empty">
+        <div class="music-empty-icon" aria-hidden="true">♪</div>
+        <strong>${favoritesEmpty ? "还没有收藏音乐" : "还没有音乐"}</strong>
+        <p>${favoritesEmpty ? "点歌曲右侧的 ☆，就能把喜欢的音乐收进这里。" : "点「＋ 添加音乐」选择本地音频文件，可以一次选多首。文件只保存在本浏览器，不会上传网络。"}</p>
+        ${favoritesEmpty ? "" : '<button type="button" data-music-add>选择本地音乐</button>'}
+      </div>`;
+      return;
+    }
+    list.innerHTML = visible.map((track) => {
+      const fav = musicState.favorites.includes(track.id);
+      return `<div class="music-row${musicState.currentId === track.id ? " is-current" : ""}" data-music-row="${esc(track.id)}">
+        <button class="music-row-main" type="button" data-music-play="${esc(track.id)}">
+          <span class="music-art" style="background:${musicArtCss(track.id + track.title)}" aria-hidden="true">♪</span>
+          <span class="music-row-copy">
+            <small class="music-row-cat">${esc(track.category || "LOCAL / 本地音乐")}</small>
+            <strong class="music-row-title">${esc(track.title)}</strong>
+          </span>
+        </button>
+        <button class="music-fav-btn${fav ? " is-fav" : ""}" type="button" data-music-fav="${esc(track.id)}" aria-label="${fav ? "取消收藏" : "收藏"}：${esc(track.title)}" aria-pressed="${fav}">${fav ? "★" : "☆"}</button>
+      </div>`;
+    }).join("");
+    list.scrollTop = scrollTop;
+  }
+
+  function shouldLoopCurrentMusic() {
+    return musicState.repeat === "one" || (musicState.autoSeason && !musicState.repeatChosen);
+  }
+
+  function updateMusicPlayButton() {
+    const audio = $("#musicAudio");
+    audio.loop = shouldLoopCurrentMusic();
+    const playing = !!musicTrackById(musicState.currentId) && !audio.paused && !audio.ended;
+    $("#musicPlayBtn").textContent = playing ? "⏸" : "▶";
+    $("#musicPlayBtn").setAttribute("aria-label", playing ? "暂停" : "播放");
+    $("#musicBtn").classList.toggle("is-playing", playing);
+  }
+
+  function updateMusicProgress() {
+    const audio = $("#musicAudio");
+    const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+    const current = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+    $("#musicCurrentTime").textContent = formatMusicTime(current);
+    $("#musicDuration").textContent = formatMusicTime(duration);
+    if (document.activeElement !== $("#musicSeek")) {
+      $("#musicSeek").value = duration ? Math.min(1000, Math.round(current / duration * 1000)) : 0;
+    }
+  }
+
+  function updateMusicDock() {
+    const track = musicTrackById(musicState.currentId);
+    const hasTrack = !!track;
+    const art = $("#musicNowArt");
+    if (hasTrack) {
+      art.style.background = musicArtCss(track.id + track.title);
+      art.textContent = "♪";
+      $("#musicNowCategory").textContent = track.category || "LOCAL / 本地音乐";
+      $("#musicNowTitle").textContent = track.title;
+    } else {
+      art.style.background = "linear-gradient(135deg, #c8d4e8, #edf1f8)";
+      art.textContent = "♪";
+      $("#musicNowCategory").textContent = "LOCAL BGM";
+      $("#musicNowTitle").textContent = "还没有音乐";
+    }
+    ["#musicNowFav", "#musicSeek", "#musicPrevBtn", "#musicPlayBtn", "#musicNextBtn", "#musicRepeatBtn"].forEach((selector) => {
+      $(selector).disabled = !hasTrack;
+    });
+    const fav = hasTrack && musicState.favorites.includes(track.id);
+    $("#musicNowFav").textContent = fav ? "★" : "☆";
+    $("#musicNowFav").classList.toggle("is-fav", fav);
+    $("#musicNowFav").setAttribute("aria-pressed", String(fav));
+    $("#musicNowFav").setAttribute("aria-label", fav ? "取消收藏当前音乐" : "收藏当前音乐");
+    $("#musicRepeatBtn").dataset.mode = musicState.repeat;
+    const repeatLabel = musicState.repeat === "one" ? "单曲循环" : "列表循环";
+    $("#musicRepeatBtn").setAttribute("aria-label", `循环模式：${repeatLabel}`);
+    $("#musicRepeatBtn").title = repeatLabel;
+    $("#musicVolume").value = musicState.volume;
+    $("#musicAudio").volume = musicState.volume / 100;
+    updateMusicAutoButton();
+    updateMusicPlayButton();
+    updateMusicProgress();
+  }
+
+  function setMusicFilter(filter) {
+    musicFilter = filter === "favorites" ? "favorites" : "all";
+    updateMusicTabs();
+    renderMusicList();
+  }
+
+  function toggleMusicFavorite(id) {
+    const track = musicTrackById(id);
+    if (!track) return;
+    const index = musicState.favorites.indexOf(id);
+    if (index >= 0) musicState.favorites.splice(index, 1);
+    else musicState.favorites.push(id);
+    persistMusicState();
+    renderMusicList();
+    updateMusicDock();
+  }
+
+  function setMusicVolume(percent) {
+    const value = Math.max(0, Math.min(100, Number(percent)));
+    musicState.volume = Number.isFinite(value) ? value : 65;
+    $("#musicAudio").volume = musicState.volume / 100;
+    persistMusicState();
+  }
+
+  async function loadBuiltinMusic() {
+    try {
+      const response = await fetch("assets/bgm/manifest.json", { cache: "no-store" });
+      if (!response.ok) return [];
+      const rows = await response.json();
+      if (!Array.isArray(rows)) return [];
+      return rows
+        .filter((row) => row && row.id && row.src)
+        .map((row) => ({
+          id: String(row.id),
+          title: String(row.title || ""),
+          category: String(row.category || "Link! Like! BGM"),
+          fileName: "",
+          createdAt: 0,
+          order: Number(row.order) || 0,
+          durationMs: Number(row.durationMs) || 0,
+          url: String(row.src),
+          builtin: true,
+        }))
+        .sort((a, b) => a.order - b.order);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  async function restoreMusic() {
+    let metas = [];
+    try { metas = JSON.parse(localStorage.getItem(MUSIC_KEY) || "[]"); } catch (e) {}
+    if (!Array.isArray(metas)) metas = [];
+    const builtinTracks = await loadBuiltinMusic();
+    const uploadedTracks = [];
+    for (const meta of metas) {
+      if (!meta || !meta.id) continue;
+      try {
+        const record = await mediaGet(`music:${meta.id}`);
+        if (record && record.blob) {
+          uploadedTracks.push({
+            id: String(meta.id),
+            title: String(meta.title || musicTitleFromFile(meta.fileName || "")),
+            category: String(meta.category || "LOCAL / 本地音乐"),
+            fileName: String(meta.fileName || ""),
+            createdAt: Number(meta.createdAt) || 0,
+            url: URL.createObjectURL(record.blob),
+          });
+        }
+      } catch (e) {}
+    }
+    musicTracks = [...builtinTracks, ...uploadedTracks];
+    const ids = new Set(musicTracks.map((track) => track.id));
+    musicState.favorites = musicState.favorites.filter((id) => ids.has(id));
+    const hadValidCurrent = !!musicState.currentId && ids.has(musicState.currentId);
+    if (musicTracks.length) {
+      const seasonal = seasonalMusicTrack();
+      if (seasonal) {
+        musicState.currentId = seasonal.id;
+        musicState.autoSeason = true;
+        if (!hadValidCurrent) musicState.wantsPlay = true;
+      } else if (!hadValidCurrent) {
+        musicState.currentId = musicTracks[0].id;
+        musicState.wantsPlay = true;
+      }
+    } else {
+      musicState.currentId = "";
+      musicState.wantsPlay = false;
+    }
+    const audio = $("#musicAudio");
+    const current = musicTrackById(musicState.currentId);
+    if (current) {
+      audio.src = current.url;
+      audio.dataset.trackId = current.id;
+    } else {
+      audio.removeAttribute("src");
+      audio.removeAttribute("data-track-id");
+    }
+    audio.volume = musicState.volume / 100;
+    persistMusicState();
+    updateMusicTabs();
+    renderMusicList();
+    updateMusicDock();
+    if (current && musicState.wantsPlay) attemptMusicAutoplay();
+  }
+
+  function armMusicAutoplay() {
+    if (musicAutoplayArmed) return;
+    musicAutoplayArmed = true;
+    const resume = () => {
+      musicAutoplayArmed = false;
+      document.removeEventListener("pointerdown", resume, true);
+      document.removeEventListener("keydown", resume, true);
+      document.removeEventListener("click", resume, true);
+      if (musicState.wantsPlay && musicState.currentId) {
+        const audio = $("#musicAudio");
+        if (audio.paused) audio.play().catch(() => {});
+      }
+    };
+    document.addEventListener("pointerdown", resume, true);
+    document.addEventListener("keydown", resume, true);
+    document.addEventListener("click", resume, true);
+  }
+
+  function attemptMusicAutoplay() {
+    if (!musicState.wantsPlay || !musicState.currentId) return;
+    const audio = $("#musicAudio");
+    if (!audio.src) return;
+    audio.play().catch(() => armMusicAutoplay());
+  }
+
+  function selectMusicTrack(id, autoplay = true) {
+    const track = musicTrackById(id);
+    if (!track) return;
+    const audio = $("#musicAudio");
+    const same = audio.dataset.trackId === id;
+    musicState.currentId = id;
+    if (!same) {
+      audio.src = track.url;
+      audio.dataset.trackId = id;
+      audio.load();
+    }
+    audio.volume = musicState.volume / 100;
+    if (autoplay) {
+      musicState.wantsPlay = true;
+      if (same && audio.ended) audio.currentTime = 0;
+      const promise = audio.play();
+      if (promise && promise.catch) promise.catch(() => armMusicAutoplay());
+    }
+    persistMusicState();
+    renderMusicList();
+    updateMusicDock();
+  }
+
+  function toggleMusicPlayback() {
+    const audio = $("#musicAudio");
+    if (!musicState.currentId) {
+      if (!musicTracks.length) { toast("还没有音乐，先点「＋ 添加音乐」选择本地音频。"); return; }
+      selectMusicTrack(musicTracks[0].id, true);
+      return;
+    }
+    if (audio.paused) {
+      musicState.wantsPlay = true;
+      if (audio.ended) audio.currentTime = 0;
+      audio.play().catch(() => armMusicAutoplay());
+    } else {
+      musicState.wantsPlay = false;
+      audio.pause();
+    }
+    persistMusicState();
+    updateMusicPlayButton();
+  }
+
+  function moveMusic(direction, manual = true) {
+    if (!musicTracks.length) return;
+    if (manual) musicState.autoSeason = false;
+    let index = musicTracks.findIndex((track) => track.id === musicState.currentId);
+    if (index < 0) index = 0;
+    else index = (index + direction + musicTracks.length) % musicTracks.length;
+    const target = musicTracks[index];
+    if (target.id === musicState.currentId) {
+      const audio = $("#musicAudio");
+      audio.currentTime = 0;
+    }
+    selectMusicTrack(target.id, true);
+  }
+
+  function handleMusicEnded() {
+    const audio = $("#musicAudio");
+    if (!musicTracks.length) return;
+    if (shouldLoopCurrentMusic()) {
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+      return;
+    }
+    moveMusic(1, false);
+  }
+
+  async function addMusicFiles(fileList) {
+    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能添加音乐。"); return; }
+    const files = Array.from(fileList || []);
+    const added = [];
+    let skipped = 0;
+    for (const file of files) {
+      if (!musicIsAudioFile(file) || file.size > 80 * 1024 * 1024) { skipped += 1; continue; }
+      try {
+        const id = newMusicId();
+        await mediaPut(`music:${id}`, { blob: file, name: file.name, type: file.type });
+        added.push({
+          id,
+          title: musicTitleFromFile(file.name),
+          category: "LOCAL / 本地音乐",
+          fileName: file.name,
+          createdAt: Date.now(),
+          url: URL.createObjectURL(file),
+        });
+      } catch (e) {
+        skipped += 1;
+      }
+    }
+    if (added.length) {
+      const hadCurrent = !!musicTrackById(musicState.currentId);
+      musicTracks.push(...added);
+      persistMusicMeta();
+      musicFilter = "all";
+      updateMusicTabs();
+      if (!hadCurrent) {
+        musicState.currentId = added[0].id;
+        selectMusicTrack(added[0].id, true);
+      } else {
+        renderMusicList();
+        updateMusicDock();
+      }
+      toast(`已添加 ${added.length} 首音乐。`);
+    }
+    if (skipped) toast(`已忽略 ${skipped} 个不支持或超过 80MB 的文件。`);
+  }
+
+  function openMusicPlayer() {
+    closeLayers();
+    renderMusicList();
+    updateMusicTabs();
+    updateMusicDock();
+    $("#musicLayer").classList.remove("hidden");
+  }
+
+  function closeMusicPlayer() {
+    $("#musicLayer").classList.add("hidden");
+  }
+
+  function stopWallpaperVideo() {
+    const video = $("#wallpaperVideo");
+    const layer = $("#wallpaperVideoLayer");
+    if (!video || !layer || layer.classList.contains("hidden")) return;
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    layer.classList.add("hidden");
+    layer.style.transform = "none";
+    layer.style.transformOrigin = "center center";
+  }
+
+  function isOcCropTarget(id) {
+    return id === "oc-card" || id === "oc-intro";
+  }
+
+  function ocCropSlot(id) {
+    return id === "oc-intro" ? "intro" : "card";
+  }
+
+  function ocCropField(id) {
+    return id === "oc-intro" ? "introCrop" : "cardCrop";
+  }
+
+  function cropDefaultFor(id) {
+    return isOcCropTarget(id)
+      ? defaultOcCrop()
+      : { zoom: CROP_DEFAULT_ZOOM, x: 50, y: 50, rotation: 0 };
+  }
+
+  function cropFor(id) {
+    if (isOcCropTarget(id)) {
+      return normalizeOcCrop(ocEditorState.draft && ocEditorState.draft[ocCropField(id)]);
+    }
+    const raw = (settings.wallpaperCrops && settings.wallpaperCrops[id]) || {};
+    const number = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+    return {
+      zoom: Math.max(CROP_MIN_ZOOM, Math.min(CROP_MAX_ZOOM, number(raw.zoom, CROP_DEFAULT_ZOOM))),
+      x: Math.max(0, Math.min(100, number(raw.x, 50))),
+      y: Math.max(0, Math.min(100, number(raw.y, 50))),
+      rotation: normalizedCropRotation(raw.rotation),
+    };
+  }
+
+  function normalizedCropRotation(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return 0;
+    return Math.max(-CROP_ROTATION_LIMIT, Math.min(CROP_ROTATION_LIMIT, Math.round(number)));
+  }
+
+  function loadImageSize(url) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight });
+      image.onerror = () => reject(Error("image size load failed"));
+      image.src = url;
+    });
+  }
+
+  function loadVideoSize(url) {
+    return new Promise((resolve, reject) => {
+      const video = document.createElement("video");
+      video.preload = "metadata";
+      video.muted = true;
+      video.onloadedmetadata = () => resolve({ width: video.videoWidth, height: video.videoHeight });
+      video.onerror = () => reject(Error("video size load failed"));
+      video.src = url;
+    });
+  }
+
+  async function getWallpaperSourceSize(id) {
+    if (id === "custom") {
+      if (!customWallpaperUrl || !customWallpaper) return null;
+      const key = `custom:${customWallpaperUrl}`;
+      if (sourceSizeCache.has(key)) return sourceSizeCache.get(key);
+      const size = customWallpaper.kind === "video" ? await loadVideoSize(customWallpaperUrl) : await loadImageSize(customWallpaperUrl);
+      sourceSizeCache.set(key, size);
+      return size;
+    }
+    if (id === "wallpaper-engine") {
+      const captured = wallpaperEngineInfo && wallpaperEngineInfo.captured;
+      if (captured && captured.width > 0 && captured.height > 0) {
+        return { width: captured.width, height: captured.height };
+      }
+      const url = `${wallpaperEngineUrl}${wallpaperEngineVersion ? `?v=${wallpaperEngineVersion}` : ""}`;
+      const key = `engine:${url}`;
+      if (sourceSizeCache.has(key)) return sourceSizeCache.get(key);
+      try {
+        const size = await loadImageSize(url);
+        sourceSizeCache.set(key, size);
+        return size;
+      } catch (e) {
+        return null;
+      }
+    }
+    if (id === "commission-art") {
+      if (!commissionArtUrl) return null;
+      const key = `commission:${commissionArtUrl}`;
+      if (sourceSizeCache.has(key)) return sourceSizeCache.get(key);
+      try {
+        const size = await loadImageSize(commissionArtUrl);
+        sourceSizeCache.set(key, size);
+        return size;
+      } catch (e) {
+        return null;
+      }
+    }
+    if (isOcCropTarget(id)) {
+      const entry = ocEditorState.images.get(ocCropSlot(id));
+      const url = entry && !entry.removed ? entry.url : "";
+      if (!url) return null;
+      const key = `oc-editor-crop:${url}`;
+      if (sourceSizeCache.has(key)) return sourceSizeCache.get(key);
+      try {
+        const size = await loadImageSize(url);
+        sourceSizeCache.set(key, size);
+        return size;
+      } catch (e) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  async function drawCommissionArt() {
+    const token = ++commissionArtToken;
+    const el = document.querySelector(".promo-art");
+    if (!el) return;
+    if (!commissionArtUrl) {
+      el.style.backgroundImage = "none";
+      el.classList.remove("has-custom-art");
+      return;
+    }
+    el.style.backgroundImage = `url("${commissionArtUrl}")`;
+    el.classList.add("has-custom-art");
+    let size = null;
+    try { size = await getWallpaperSourceSize("commission-art"); } catch (e) {}
+    if (token !== commissionArtToken) return;
+    if (!paintImageCrop(el, cropFor("commission-art"), size)) {
+      el.style.backgroundSize = "cover";
+      el.style.backgroundPosition = "center";
+    }
+  }
+
+  function paintImageCrop(el, crop, size) {
+    const width = el.clientWidth;
+    const height = el.clientHeight;
+    if (!width || !height || !size || !size.width || !size.height) return false;
+    const cover = Math.max(width / size.width, height / size.height);
+    const displayWidth = size.width * cover * crop.zoom / 100;
+    const displayHeight = size.height * cover * crop.zoom / 100;
+    el.style.backgroundSize = `${(displayWidth / width * 100).toFixed(4)}% ${(displayHeight / height * 100).toFixed(4)}%`;
+    el.style.backgroundPosition = `${crop.x}% ${crop.y}%`;
+    el.style.backgroundRepeat = "no-repeat";
+    el.style.backgroundColor = crop.zoom < 100 ? "#dfe8ee" : "";
+    el.style.transform = "none";
+    el.style.transformOrigin = "center center";
+    return true;
+  }
+
+  function paintVideoCrop(video, crop, size) {
+    const frame = video.parentElement;
+    const width = frame ? frame.clientWidth : 0;
+    const height = frame ? frame.clientHeight : 0;
+    if (!width || !height || !size || !size.width || !size.height) return false;
+    const cover = Math.max(width / size.width, height / size.height);
+    const displayWidth = size.width * cover * crop.zoom / 100;
+    const displayHeight = size.height * cover * crop.zoom / 100;
+    const widthRatio = displayWidth / width;
+    const heightRatio = displayHeight / height;
+    video.style.width = `${(widthRatio * 100).toFixed(4)}%`;
+    video.style.height = `${(heightRatio * 100).toFixed(4)}%`;
+    video.style.left = `${(-(widthRatio - 1) * crop.x).toFixed(4)}%`;
+    video.style.top = `${(-(heightRatio - 1) * crop.y).toFixed(4)}%`;
+    video.style.right = "auto";
+    video.style.bottom = "auto";
+    video.style.objectFit = "fill";
+    video.style.objectPosition = "center";
+    video.style.transform = "none";
+    video.style.transformOrigin = "center center";
+    frame.style.backgroundColor = crop.zoom < 100 ? "#dfe8ee" : "";
+    return true;
+  }
+
+  function cropRotationScale(width, height, rotation) {
+    const value = normalizedCropRotation(rotation);
+    if (!value || !width || !height) return 1;
+    const radians = value * Math.PI / 180;
+    const cos = Math.abs(Math.cos(radians));
+    const sin = Math.abs(Math.sin(radians));
+    return Math.max((width * cos + height * sin) / width, (width * sin + height * cos) / height);
+  }
+
+  function applyCropRotation(el, crop) {
+    if (!el) return;
+    const rotation = normalizedCropRotation(crop.rotation);
+    const width = el.clientWidth;
+    const height = el.clientHeight;
+    el.style.transformOrigin = "center center";
+    if (!rotation || !width || !height) {
+      el.style.transform = "none";
+      return;
+    }
+    const scale = cropRotationScale(width, height, rotation);
+    el.style.transform = `rotate(${rotation}deg) scale(${scale.toFixed(5)})`;
+  }
+
+  function drawBuiltInWallpaper(wall) {
+    stopWallpaperVideo();
+    const el = $("#wallpaper");
+    if (wall.image) {
+      el.style.backgroundImage = `url("${wall.image}")`;
+      el.style.backgroundSize = "auto 86%";
+      el.style.backgroundPosition = "right -20px bottom 62px";
+    } else {
+      el.style.backgroundImage = wall.gradient || "none";
+      el.style.backgroundSize = "cover";
+      el.style.backgroundPosition = "center";
+    }
+    el.style.backgroundRepeat = "no-repeat";
+    el.style.transform = "none";
+    el.style.transformOrigin = "center center";
+    el.style.backgroundColor = "";
+    if (wall.tone) document.documentElement.style.setProperty("--tone", wall.tone);
+  }
+
+  function drawImageBackground(url, id, size) {
+    stopWallpaperVideo();
+    const el = $("#wallpaper");
+    const crop = cropFor(id);
+    el.style.backgroundImage = `url("${url}")`;
+    el.style.backgroundSize = "cover";
+    el.style.backgroundPosition = "center";
+    el.style.backgroundRepeat = "no-repeat";
+    if (!paintImageCrop(el, crop, size)) {
+      el.style.transform = "none";
+      el.style.transformOrigin = "center center";
+      el.style.backgroundColor = "";
+    } else {
+      applyCropRotation(el, crop);
+    }
+  }
+
+  async function drawWallpaper(id) {
+    const token = ++wallpaperToken;
+    const el = $("#wallpaper");
+    const video = $("#wallpaperVideo");
+    const videoLayer = $("#wallpaperVideoLayer");
+
+    if (id === "custom") {
+      if (!customWallpaperUrl || !customWallpaper) {
+        drawBuiltInWallpaper(C.wallpapers[0]);
+        return false;
+      }
+      let size = null;
+      try { size = await getWallpaperSourceSize("custom"); } catch (e) {}
+      if (token !== wallpaperToken) return false;
+      if (customWallpaper.kind === "video") {
+        const crop = cropFor("custom");
+        el.style.backgroundImage = "none";
+        el.style.transform = "none";
+        el.style.backgroundColor = "";
+        video.src = customWallpaperUrl;
+        videoLayer.classList.remove("hidden");
+        if (!paintVideoCrop(video, crop, size)) {
+          video.style.transform = "none";
+          video.style.inset = "0";
+          video.style.width = "100%";
+          video.style.height = "100%";
+          video.style.objectFit = "cover";
+        }
+        applyCropRotation(videoLayer, crop);
+        video.play().catch(() => {});
+        return true;
+      }
+      drawImageBackground(customWallpaperUrl, "custom", size);
+      return true;
+    }
+
+    if (id === "wallpaper-engine") {
+      const url = `${wallpaperEngineUrl}${wallpaperEngineVersion ? `?v=${wallpaperEngineVersion}` : ""}`;
+      try {
+        const probe = await fetch(url, { method: "HEAD", cache: "no-store" });
+        if (!probe.ok) throw Error("no local Wallpaper Engine loop yet");
+      } catch (e) {
+        if (token === wallpaperToken) {
+          drawBuiltInWallpaper(C.wallpapers[0]);
+          toast("还没有从 Wallpaper Engine 抓取壁纸，请在设置里点一下抓取按钮。");
+        }
+        return false;
+      }
+      if (token !== wallpaperToken) return false;
+      let size = null;
+      try { size = await getWallpaperSourceSize("wallpaper-engine"); } catch (e) {}
+      if (token !== wallpaperToken) return false;
+      drawImageBackground(url, "wallpaper-engine", size);
+      return true;
+    }
+
+    const wall = C.wallpapers.find((w) => w.id === id) || C.wallpapers[0];
+    drawBuiltInWallpaper(wall);
+    return true;
+  }
+
+  function applySettings() {
+    drawWallpaper(settings.wallpaper);
+    $("#app").classList.toggle("clock-off", !settings.showClock);
+    $("#app").classList.toggle("bio-off", !settings.showGreeting);
+    $("#siteBio").classList.toggle("is-hidden", !settings.showGreeting);
+  }
+
+  function persistSettings() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (e) {}
+  }
+
+  function setText(selector, value) { $(selector).textContent = value || ""; }
+
+  function renderStatic() {
+    const site = C.site;
+    document.documentElement.lang = C.meta.lang || "zh-CN";
+    document.title = C.meta.title || site.name;
+    const metaDescription = document.querySelector('meta[name="description"]');
+    if (metaDescription) metaDescription.content = C.meta.description || "";
+
+    setText("#rankLabel", site.homeBadge);
+    setText("#rankValue", site.homeNumber);
+    setText("#siteNameTop", site.name);
+    setText("#siteCounter", site.counter);
+    setText("#siteBio", site.bio);
+
+    setText("#primaryKicker", C.hero.primary.kicker);
+    setText("#primaryTitle", C.hero.primary.title);
+    setText("#primaryHint", C.hero.primary.hint);
+    setText("#secondaryKicker", C.hero.secondary.kicker);
+    setText("#secondaryTitle", C.hero.secondary.title);
+    setText("#secondaryHint", C.hero.secondary.hint);
+    $("#primaryCard").dataset.section = C.hero.primary.section;
+    $("#secondaryCard").dataset.section = C.hero.secondary.section;
+    $("#primaryCard").setAttribute("aria-label", `打开${C.hero.primary.title}`);
+    $("#secondaryCard").setAttribute("aria-label", `打开${C.hero.secondary.title}`);
+
+    $("#bannerRow").innerHTML = C.promos.map((p) => {
+      if (p.layout === "gacha") {
+        const stamina = C.stamina || {};
+        const fill = Math.max(0, Math.min(100, Number(stamina.percent ?? 100)));
+        const action = p.placeholder
+          ? `data-placeholder-promo="${esc(p.placeholderText || p.title + "还没有内容。")}" aria-disabled="true"`
+          : `data-section="${esc(p.section)}"`;
+        return `<button class="promo-card promo-gacha theme-${esc(p.theme || "sunset")}" type="button" ${action} aria-label="${esc(p.title)}：${esc(p.text)}">
+          <span class="gacha-ribbon">${esc(p.ribbon || p.title)}</span>
+          <span class="gacha-module" aria-hidden="true">
+            <span class="gacha-piece gacha-left">
+              <span class="gacha-copy">
+                <strong class="gacha-title">${esc(p.title)}</strong>
+              </span>
+            </span>
+            <span class="gacha-piece gacha-right">
+              <span class="gacha-art" data-default-art="${esc(p.art || "")}"></span>
+              <span class="gacha-art-label">${esc(p.artLabel || "YOUR ART")}</span>
+            </span>
+            <span class="gacha-stamina"><span>${esc(stamina.label || "PLAY Pt.")} <b>${esc(stamina.value || "120 / 120")}</b></span><i><em style="width:${fill}%"></em></i></span>
+          </span>
+        </button>`;
+      }
+      return `<button class="promo-card${p.layout === "commission" ? " promo-commission" : ""} theme-${esc(p.theme)}" type="button" data-section="${esc(p.section)}" aria-label="${esc(p.title)}">
+        <span class="promo-bg" aria-hidden="true"><span class="promo-art"></span></span>
+        <span class="promo-badge">${esc(p.badge || p.eyebrow || "FEATURED")}</span>
+        <span class="promo-copy">
+          <strong class="promo-title">${esc(p.title)}</strong>
+          <span class="promo-text">${esc(p.text)}</span>
+        </span>
+      </button>`;
+    }).join("");
+    const gachaArt = document.querySelector(".gacha-art");
+    if (gachaArt && gachaArt.dataset.defaultArt) gachaArt.style.backgroundImage = `url("${gachaArt.dataset.defaultArt}")`;
+
+    $("#quickGrid").innerHTML = C.shortcuts.map((item) => {
+      const attr = item.section ? `data-section="${esc(item.section)}"` : `data-action="${esc(item.action)}"`;
+      const glyph = item.icon === "grid4"
+        ? `<span class="mini-grid" aria-hidden="true">${icon("sliders")}${icon("speaker")}${icon("book")}${icon("note")}</span>`
+        : icon(item.icon);
+      return `<button class="quick-btn${item.icon === "grid4" ? " is-more" : ""}" type="button" ${attr} aria-label="${esc(item.label)}">${glyph}<span class="quick-label">${esc(item.label)}</span>${item.dot ? '<span class="quick-dot" aria-hidden="true"></span>' : ""}</button>`;
+    }).join("");
+
+    const quickItems = C.quickPanel.filter((item) => !READ_ONLY_SHARE || item.action !== "editor");
+    const publishButton = READ_ONLY_SHARE ? "" : `<button class="quick-panel-btn" type="button" data-action="share-export" title="把当前浏览器里的 OC、稿件、图片等真实资料打包成只读游客网站">${icon("folder")}<span>发布游客站</span></button>`;
+    $("#quickPanelGrid").innerHTML = quickItems.map((item) => {
+      const attr = item.section ? `data-section="${esc(item.section)}"` : `data-action="${esc(item.action)}"`;
+      return `<button class="quick-panel-btn" type="button" ${attr}>${icon(item.icon)}<span>${esc(item.label)}</span></button>`;
+    }).join("") + publishButton;
+
+    renderWallpaperOptions();
+    drawCommissionArt();
+  }
+
+  function renderWallpaperOptions() {
+    const select = $("#wallpaperSelect");
+    const current = select.value || settings.wallpaper;
+    const builtIn = C.wallpapers.map((w) => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join("");
+    const customLabel = customWallpaper ? `我的上传 · ${customWallpaper.name}` : "我的上传（先选择文件）";
+    select.innerHTML = builtIn
+      + `<option value="custom">${esc(customLabel)}</option>`
+      + '<option value="wallpaper-engine">Wallpaper Engine 当前壁纸（短循环）</option>';
+    if ([...select.options].some((o) => o.value === current)) select.value = current;
+  }
+
+  function cropIsAdjustable(id) { return id === "custom" || id === "wallpaper-engine" || id === "commission-art" || isOcCropTarget(id); }
+
+  function updateRecropButton() {
+    const id = $("#wallpaperSelect").value;
+    const engineReady = !!(wallpaperEngineInfo && wallpaperEngineInfo.captured);
+    const canCrop = (id === "wallpaper-engine" && engineReady) || (id === "custom" && !!customWallpaperUrl);
+    $("#wallpaperCropBtn").classList.toggle("hidden", !canCrop);
+    $("#wallpaperCropBtn").textContent = id === "custom" ? "重新裁剪这张上传壁纸" : "重新裁剪小红车当前壁纸";
+  }
+
+  function updateCropView() {
+    const canvas = $("#wallpaperCropCanvas");
+    const previewVideo = $("#wallpaperCropVideo");
+    const mover = $("#wallpaperCropMover");
+    const crop = draftCrop;
+    let imageUrl = "";
+    let isVideo = false;
+    if (draftWallpaperId === "custom" && customWallpaper) {
+      if (customWallpaper.kind === "video") isVideo = true;
+      else imageUrl = customWallpaperUrl;
+    } else if (draftWallpaperId === "wallpaper-engine") {
+      imageUrl = `${wallpaperEngineUrl}${wallpaperEngineVersion ? `?v=${wallpaperEngineVersion}` : ""}`;
+    } else if (draftWallpaperId === "commission-art") {
+      imageUrl = commissionArtUrl;
+    } else if (isOcCropTarget(draftWallpaperId)) {
+      const entry = ocEditorState.images.get(ocCropSlot(draftWallpaperId));
+      imageUrl = entry && !entry.removed ? entry.url : "";
+    }
+    $("#cropZoomValue").textContent = `${crop.zoom}%`;
+    const rotation = normalizedCropRotation(crop.rotation);
+    $("#cropRotationInput").value = rotation;
+    $("#cropRotationValue").textContent = `${rotation}°`;
+    if (isVideo) {
+      canvas.classList.add("hidden");
+      previewVideo.classList.remove("hidden");
+      if (previewVideo.getAttribute("src") !== customWallpaperUrl) previewVideo.src = customWallpaperUrl;
+      if (!paintVideoCrop(previewVideo, crop, cropSourceSize)) {
+        previewVideo.style.inset = "0";
+        previewVideo.style.width = "100%";
+        previewVideo.style.height = "100%";
+        previewVideo.style.objectFit = "cover";
+        previewVideo.style.transform = "none";
+      }
+      previewVideo.play().catch(() => {});
+    } else {
+      previewVideo.classList.add("hidden");
+      previewVideo.pause();
+      previewVideo.removeAttribute("src");
+      previewVideo.load();
+      canvas.classList.remove("hidden");
+      if (imageUrl) {
+        canvas.style.backgroundImage = `url("${imageUrl}")`;
+        if (!paintImageCrop(canvas, crop, cropSourceSize)) {
+          canvas.style.backgroundSize = "cover";
+          canvas.style.backgroundPosition = "center";
+          canvas.style.transform = "none";
+          canvas.style.backgroundColor = "";
+        }
+      } else {
+        canvas.style.backgroundImage = "linear-gradient(135deg,#cbd9e3,#eef4f7)";
+        canvas.style.transform = "none";
+        canvas.style.backgroundColor = "";
+      }
+    }
+    applyCropRotation(mover, crop);
+  }
+
+  function cropOverflowAtZoom() {
+    const frame = $("#wallpaperCropFrame");
+    const frameWidth = frame.clientWidth;
+    const frameHeight = frame.clientHeight;
+    if (!frameWidth || !frameHeight || !cropSourceSize || !cropSourceSize.width || !cropSourceSize.height) return null;
+    const frameAspect = frameWidth / frameHeight;
+    const sourceAspect = cropSourceSize.width / cropSourceSize.height;
+    const zoom = draftCrop.zoom / 100;
+    let widthFactor = zoom;
+    let heightFactor = zoom;
+    if (sourceAspect >= frameAspect) widthFactor = sourceAspect / frameAspect * zoom;
+    else heightFactor = frameAspect / sourceAspect * zoom;
+    return { width: widthFactor - 1, height: heightFactor - 1 };
+  }
+
+  function syncDraftWallpaper(id) {
+    draftWallpaperId = id;
+    draftCrop = cropFor(id);
+    cropSourceSize = null;
+    updateRecropButton();
+    updateCropView();
+    if (cropIsAdjustable(id)) {
+      getWallpaperSourceSize(id).then((size) => {
+        if (draftWallpaperId === id) { cropSourceSize = size; updateCropView(); }
+      }).catch(() => {});
+    }
+  }
+
+  async function openCropLayer(id, resetCrop = false) {
+    if (id === "custom" && !customWallpaperUrl) { toast("请先选择一张本地图片或视频。"); return; }
+    if (id === "wallpaper-engine" && !(wallpaperEngineInfo && wallpaperEngineInfo.captured)) { toast("请先抓取小红车当前壁纸。"); return; }
+    if (id === "commission-art" && !commissionArtUrl) { toast("请先上传约稿按钮背景图。"); return; }
+    if (isOcCropTarget(id)) {
+      const entry = ocEditorState.images.get(ocCropSlot(id));
+      if (!ocEditorState.open || !ocEditorState.draft || !entry || entry.removed || !entry.url) {
+        toast("请先为这个位置上传一张图片。");
+        return;
+      }
+    }
+    const isCommissionArt = id === "commission-art";
+    $("#cropRotateBar").classList.toggle("hidden", isCommissionArt);
+    $("#cropTransformHandle").classList.toggle("hidden", isCommissionArt);
+    if (id === "oc-card") {
+      $("#cropTitle").textContent = "裁剪成员卡头像";
+      $("#cropRatioText").textContent = "取景框与成员卡头像为同一比例（79 : 100）";
+      $("#wallpaperCropFrame").style.aspectRatio = "79 / 100";
+      $("#wallpaperCropFrame").setAttribute("aria-label", "成员卡头像的固定比例裁剪区域");
+    } else if (id === "oc-intro") {
+      $("#cropTitle").textContent = "裁剪自我介绍图片";
+      $("#cropRatioText").textContent = "取景框与自我介绍图片为同一比例（115 : 56）";
+      $("#wallpaperCropFrame").style.aspectRatio = "115 / 56";
+      $("#wallpaperCropFrame").setAttribute("aria-label", "自我介绍图片的固定比例裁剪区域");
+    } else if (isCommissionArt) {
+      $("#cropTitle").textContent = "裁剪约稿按钮背景图";
+      $("#cropRatioText").textContent = "取景框与约稿展示大横幅为同一比例";
+      $("#wallpaperCropFrame").style.aspectRatio = "85 / 22";
+      $("#wallpaperCropFrame").setAttribute("aria-label", "约稿按钮背景图的固定比例裁剪区域");
+    } else {
+      $("#cropTitle").textContent = "裁剪壁纸";
+      $("#cropRatioText").textContent = "取景框与首页壁纸为同一比例（440 : 920）";
+      $("#wallpaperCropFrame").style.aspectRatio = "440 / 920";
+      $("#wallpaperCropFrame").setAttribute("aria-label", "固定比例的壁纸裁剪区域");
+    }
+    draftWallpaperId = id;
+    draftCrop = resetCrop ? cropDefaultFor(id) : cropFor(id);
+    try { cropSourceSize = await getWallpaperSourceSize(id); } catch (e) { cropSourceSize = null; }
+    if (draftWallpaperId !== id) return;
+    updateRecropButton();
+    $("#cropLayer").classList.remove("hidden");
+    updateCropView();
+  }
+
+  function closeCropLayer() {
+    $("#cropLayer").classList.add("hidden");
+    const previewVideo = $("#wallpaperCropVideo");
+    previewVideo.pause();
+    previewVideo.removeAttribute("src");
+    previewVideo.load();
+    $("#wallpaperCropVideo").classList.add("hidden");
+  }
+
+  function applyCropLayer() {
+    if (!cropIsAdjustable(draftWallpaperId)) return;
+    if (isOcCropTarget(draftWallpaperId)) {
+      if (!ocEditorState.open || !ocEditorState.draft) { closeCropLayer(); return; }
+      ocEditorState.draft[ocCropField(draftWallpaperId)] = normalizeOcCrop(draftCrop);
+      markOcEditorDirty();
+      closeCropLayer();
+      renderOcEditor();
+      toast("取景已更新到角色草稿，点「保存角色」后生效。");
+      return;
+    }
+    if (draftWallpaperId === "commission-art") {
+      settings.wallpaperCrops["commission-art"] = { zoom: draftCrop.zoom, x: draftCrop.x, y: draftCrop.y, rotation: 0 };
+      persistSettings();
+      drawCommissionArt();
+      closeCropLayer();
+      toast("约稿按钮背景图取景已保存。");
+      return;
+    }
+    settings.wallpaper = draftWallpaperId;
+    settings.wallpaperCrops[draftWallpaperId] = { ...draftCrop };
+    if (!$("#settingsLayer").classList.contains("hidden")) {
+      settings.showClock = $("#showClockInput").checked;
+      settings.showGreeting = $("#showGreetingInput").checked;
+    }
+    persistSettings();
+    applySettings();
+    closeCropLayer();
+    closeLayers();
+    toast("壁纸取景已保存。");
+  }
+
+  function tabsForSection(id) {
+    if (id === "commissions") {
+      if (!commissionItems.length) return ["全部"];
+      const tags = [];
+      commissionItems.forEach((item) => (item.tags || []).forEach((tag) => {
+        if (!tags.includes(tag)) tags.push(tag);
+      }));
+      return ["全部", ...tags];
+    }
+    const section = C.sections[id];
+    return section && section.tabs && section.tabs.length ? section.tabs : ["全部"];
+  }
+
+  function renderTabs(section) {
+    const tabs = tabsForSection(state.section);
+    if (!tabs.includes(state.tab)) state.tab = tabs[0];
+    const bar = $("#sectionTabs");
+    bar.classList.toggle("hidden", tabs.length <= 1);
+    bar.innerHTML = tabs.length > 1
+      ? tabs.map((tab) => `<button class="section-tab${tab === state.tab ? " is-active" : ""}" type="button" role="tab" aria-selected="${tab === state.tab}" data-tab="${esc(tab)}">${esc(tab)}</button>`).join("")
+      : "";
+  }
+
+  function filteredCards(section) {
+    const dynamicCommission = state.section === "commissions" && commissionItems.length > 0;
+    let cards = dynamicCommission ? commissionItems.slice() : (Array.isArray(section.cards) ? section.cards.slice() : []);
+    if (state.tab && state.tab !== "全部") {
+      cards = dynamicCommission
+        ? cards.filter((c) => (c.tags || []).includes(state.tab))
+        : cards.filter((c) => c.category === state.tab);
+    }
+    const q = state.query.trim().toLowerCase();
+    if (q) {
+      cards = cards.filter((c) => [c.title, c.desc, c.meta, c.status, ...(c.tags || [])].join(" ").toLowerCase().includes(q));
+    }
+    return cards;
+  }
+
+  function commissionCardMarkup(item) {
+    const title = String(item.title || "").trim();
+    const tags = (item.tags || []).map((tag) => `<span>${esc(tag)}</span>`).join("");
+    const body = title || tags
+      ? `<span class="commission-body">${title ? `<span class="commission-title">${esc(title)}</span>` : ""}${tags ? `<span class="tag-list">${tags}</span>` : ""}</span>`
+      : "";
+    return `<button class="commission-card" type="button" data-commission-open="${esc(item.id)}" data-commission-id="${esc(item.id)}" aria-label="${esc(title || "约稿图片")}">
+      <span class="commission-photo"><img src="${esc(item.url)}" alt="${esc(title || "约稿图片")}" loading="lazy"></span>
+      ${body}
+    </button>`;
+  }
+
+  function cardMarkup(card) {
+    const tags = (card.tags || []).map((tag) => `<span>${esc(tag)}</span>`).join("");
+    const inner = `
+      <div class="card-art"><span>${esc(card.status || "NOTE")}</span></div>
+      <div class="card-body">
+        <span class="card-status">${esc(card.status || "NOTE")}</span>
+        <h2 class="card-title">${esc(card.title)}</h2>
+        <p class="card-desc">${esc(card.desc)}</p>
+        ${tags ? `<div class="tag-list">${tags}</div>` : ""}
+        <span class="card-meta">${esc(card.meta || "")}</span>
+      </div>`;
+    const cls = `content-card accent-${esc(card.accent || "mint")}${card.href ? " is-link" : ""}`;
+    if (card.href) {
+      const safeHref = /^(https?:|mailto:|#|\/|\.\/|\.\.\/)/.test(String(card.href)) ? card.href : "#";
+      return `<a class="${cls}" href="${esc(safeHref)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+    }
+    return `<button class="${cls}" type="button" data-placeholder="${esc(card.title)}">${inner}</button>`;
+  }
+
+  function renderCards() {
+    if (!state.section) return;
+    if (state.section === "oc") { renderOcMembers(); return; }
+    const section = C.sections[state.section];
+    const cards = filteredCards(section);
+    const dynamicCommission = state.section === "commissions" && commissionItems.length > 0;
+    $("#sectionCount").textContent = dynamicCommission ? `${cards.length} 张` : `${cards.length} 条`;
+    const container = $("#sectionCards");
+    container.className = "section-cards" + (dynamicCommission ? ` commission-masonry commission-view-${commissionView}` : "");
+    container.innerHTML = cards.length
+      ? (dynamicCommission ? cards.map(commissionCardMarkup).join("") : cards.map(cardMarkup).join(""))
+      : `<div class="empty-state"><div class="loading-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span>没有找到匹配的内容</span></div>`;
+    state.ready = true;
+  }
+
+  function updateCommissionControls() {
+    const active = state.section === "commissions";
+    $("#commissionControls").classList.toggle("hidden", !active);
+    $("#commissionViewToggle").classList.toggle("hidden", !commissionItems.length);
+    $$("#commissionViewToggle [data-commission-view]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.commissionView === commissionView));
+    });
+  }
+
+  function loadingMarkup() {
+    return `<div class="loading-state"><div class="loading-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span>Now Loading…</span></div>`;
+  }
+
+  function openSection(id) {
+    const section = C.sections && C.sections[id];
+    if (!section) { toast("这个入口还没有接上内容。"); return; }
+    cancelOcArtPlacement();
+    closeLayers();
+    setMainMenuState(false);
+    state.section = id;
+    state.ocId = null;
+    state.ocVariantId = null;
+    state.ocListScrollTop = 0;
+    state.tab = tabsForSection(id)[0] || "全部";
+    state.query = "";
+    state.ready = false;
+    clearTimeout(state.loadingTimer);
+    $("#homeView").classList.add("hidden");
+    $("#ocDetailView").classList.add("hidden");
+    const view = $("#sectionView");
+    view.classList.remove("hidden");
+    view.classList.toggle("oc-members-mode", id === "oc");
+    view.style.animation = "none";
+    void view.offsetWidth;
+    view.style.animation = "";
+    setText("#sectionEyebrow", section.eyebrow);
+    setText("#sectionTitle", section.title);
+    setText("#sectionSubtitle", section.subtitle);
+    $("#sectionSearch").value = "";
+    $("#sectionSearch").placeholder = `搜索${section.title || "当前页面"}…`;
+    $("#sectionCount").textContent = "正在加载…";
+    $("#sectionCards").className = "section-cards";
+    $("#sectionCards").innerHTML = loadingMarkup();
+    renderTabs(section);
+    updateCommissionControls();
+    $("#content").scrollTop = 0;
+    document.title = `${section.title || "页面"}｜${C.site.name}`;
+    state.loadingTimer = setTimeout(() => {
+      if (state.section === id) renderCards();
+    }, 420);
+  }
+
+  function layerIsOpen() {
+    return !$("#quickPanelLayer").classList.contains("hidden") || !$("#settingsLayer").classList.contains("hidden") || !$("#commissionUploadLayer").classList.contains("hidden") || !$("#commissionDetailLayer").classList.contains("hidden") || !$("#musicLayer").classList.contains("hidden") || !$("#contentEditorLayer").classList.contains("hidden") || !$("#ocEditorLayer").classList.contains("hidden");
+  }
+
+  function closeLayers() {
+    const hadSettings = !$("#settingsLayer").classList.contains("hidden");
+    if (!$("#contentEditorLayer").classList.contains("hidden")) closeContentEditorImmediately();
+    if (!$("#ocEditorLayer").classList.contains("hidden")) closeOcEditorImmediately();
+    $("#quickPanelLayer").classList.add("hidden");
+    $("#settingsLayer").classList.add("hidden");
+    if (!$("#commissionUploadLayer").classList.contains("hidden")) closeCommissionUpload();
+    if (!$("#commissionDetailLayer").classList.contains("hidden")) closeCommissionDetail();
+    if (!$("#musicLayer").classList.contains("hidden")) closeMusicPlayer();
+    if (hadSettings) drawWallpaper(settings.wallpaper);
+  }
+
+  function setMainMenuState(open) {
+    const shouldOpen = !!open;
+    const menu = $("#homeMenu");
+    const host = $("#subpageMenuHost");
+    const overSubpage = shouldOpen && !!state.section && !!host;
+    if (overSubpage) {
+      if (menu.parentElement !== host) host.appendChild(menu);
+      host.classList.remove("hidden");
+    } else if (host) {
+      host.classList.add("hidden");
+      if (menu.parentElement !== $("#homeView")) $("#homeView").appendChild(menu);
+    }
+    state.menuOpen = shouldOpen;
+    $("#app").classList.toggle("menu-over-subpage", overSubpage);
+    $("#app").classList.toggle("menu-open", shouldOpen);
+    $("#menuScrim").classList.toggle("hidden", !shouldOpen);
+    const button = $("#navMenu");
+    const nav = $("#bottomNav");
+    nav.classList.toggle("menu-open", shouldOpen);
+    button.setAttribute("aria-expanded", String(shouldOpen));
+    button.setAttribute("aria-label", shouldOpen ? "关闭主菜单" : "打开主菜单");
+    button.title = shouldOpen ? "关闭主菜单" : "主菜单";
+    if (shouldOpen) drawCommissionArt();
+  }
+
+  function goHome() {
+    cancelOcArtPlacement();
+    closeLayers();
+    setMainMenuState(false);
+    clearTimeout(state.loadingTimer);
+    state.section = null;
+    state.ocId = null;
+    state.ocVariantId = null;
+    state.ocListScrollTop = 0;
+    state.ready = false;
+    $("#sectionView").classList.add("hidden");
+    $("#sectionView").classList.remove("oc-members-mode");
+    $("#ocDetailView").classList.add("hidden");
+    $("#homeView").classList.remove("hidden");
+    $("#content").scrollTop = 0;
+    document.title = C.meta.title || C.site.name;
+  }
+
+  function goBack() {
+    if (ocArtPlacement) { cancelOcArtPlacement(); return; }
+    if (!$("#ocEditorLayer").classList.contains("hidden")) { requestCloseOcEditor(); return; }
+    if (!$("#contentEditorLayer").classList.contains("hidden")) { requestCloseEditor(); return; }
+    if (layerIsOpen()) { closeLayers(); return; }
+    if (state.menuOpen) { setMainMenuState(false); return; }
+    if (state.ocId) { closeOcDetail(); return; }
+    if (state.section) { goHome(); return; }
+    toast("已经回到主页啦。");
+  }
+
+  function openQuickPanel() {
+    closeLayers();
+    $("#quickPanelLayer").classList.remove("hidden");
+  }
+
+  function toggleMainMenu() {
+    if (ocArtPlacement) cancelOcArtPlacement();
+    if (state.menuOpen) {
+      closeLayers();
+      setMainMenuState(false);
+      return;
+    }
+    closeLayers();
+    setMainMenuState(true);
+    if (!state.section) $("#content").scrollTop = 0;
+  }
+
+  function openSettings() {
+    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能修改站点设置。"); return; }
+    closeLayers();
+    $("#wallpaperSelect").value = settings.wallpaper;
+    syncDraftWallpaper(settings.wallpaper);
+    $("#showClockInput").checked = !!settings.showClock;
+    $("#showGreetingInput").checked = !!settings.showGreeting;
+    updateCommissionArtControls();
+    $("#wallpaperEngineStatus").textContent = "正在检查 Wallpaper Engine…";
+    refreshWallpaperEngineInfo();
+    $("#settingsLayer").classList.remove("hidden");
+  }
+
+  function deepCloneContent(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function editorPathSet(root, path, value) {
+    const parts = String(path || "").split(".");
+    if (!parts.length) return;
+    let target = root;
+    for (let index = 0; index < parts.length - 1; index++) {
+      const key = parts[index];
+      if (target[key] == null || typeof target[key] !== "object") target[key] = /^\d+$/.test(parts[index + 1]) ? [] : {};
+      target = target[key];
+    }
+    target[parts[parts.length - 1]] = value;
+  }
+
+  function editorIsDirty() {
+    return !!(editorState.base && editorState.draft && JSON.stringify(editorState.base) !== JSON.stringify(editorState.draft));
+  }
+
+  function editorUsesCategory(sectionId) {
+    return sectionId !== "oc" && sectionId !== "commissions";
+  }
+
+  function editorSectionIds(draft) {
+    const ids = EDITOR_SECTION_ORDER.filter((id) => draft.sections && draft.sections[id] && id !== "oc");
+    Object.keys((draft && draft.sections) || {}).forEach((id) => { if (id !== "oc" && !ids.includes(id)) ids.push(id); });
+    return ids;
+  }
+
+  function editorField(label, path, value, options = {}) {
+    const {
+      hint = "", maxLength = 100, multiline = false, rows = 2, placeholder = "",
+      kind = "", min, max, step, list = "",
+    } = options;
+    const attrs = [`data-editor-path="${esc(path)}"`];
+    if (kind) attrs.push(`data-editor-kind="${esc(kind)}"`);
+    if (maxLength) attrs.push(`maxlength="${Number(maxLength)}"`);
+    if (placeholder) attrs.push(`placeholder="${esc(placeholder)}"`);
+    if (min !== undefined) attrs.push(`min="${esc(min)}"`);
+    if (max !== undefined) attrs.push(`max="${esc(max)}"`);
+    if (step !== undefined) attrs.push(`step="${esc(step)}"`);
+    if (list) attrs.push(`list="${esc(list)}"`);
+    const display = kind === "tags" ? (Array.isArray(value) ? value.join(", ") : "") : (value ?? "");
+    let control;
+    if (multiline) {
+      control = `<textarea ${attrs.join(" ")} rows="${Number(rows)}" spellcheck="false">${esc(display)}</textarea>`;
+    } else {
+      const inputType = kind === "number" ? "number" : "text";
+      control = `<input ${attrs.join(" ")} type="${inputType}" value="${esc(display)}" autocomplete="off" spellcheck="false">`;
+    }
+    return `<label class="editor-field"><span>${esc(label)}</span>${control}${hint ? `<small>${esc(hint)}</small>` : ""}</label>`;
+  }
+
+  function editorAccentField(path, value) {
+    const options = EDITOR_ACCENTS.map(([key, label]) => `<option value="${esc(key)}"${key === value ? " selected" : ""}>${esc(label)}</option>`).join("");
+    return `<label class="editor-field"><span>卡片配色</span><select data-editor-path="${esc(path)}">${options}</select></label>`;
+  }
+
+  function editorSiteMarkup(draft) {
+    return `
+      <div class="editor-group">
+        <h3>浏览器标题</h3>
+        ${editorField("网页标题", "meta.title", draft.meta.title, { maxLength: 100, hint: "显示在浏览器标签页和搜索结果标题里。" })}
+        ${editorField("站点描述", "meta.description", draft.meta.description, { multiline: true, rows: 2, maxLength: 240, hint: "给浏览器和分享卡片用的简介。" })}
+      </div>
+      <div class="editor-group">
+        <h3>站点标识</h3>
+        ${editorField("顶部站名", "site.name", draft.site.name, { maxLength: 20 })}
+        <div class="editor-grid">
+          ${editorField("左上角标签", "site.homeBadge", draft.site.homeBadge, { maxLength: 12 })}
+          ${editorField("左上角编号", "site.homeNumber", draft.site.homeNumber, { maxLength: 6 })}
+          ${editorField("右上角计数", "site.counter", draft.site.counter, { maxLength: 8 })}
+        </div>
+        ${editorField("首页简介", "site.bio", draft.site.bio, { multiline: true, rows: 2, maxLength: 100, hint: "显示在首页主面板底部；可在外观设置里隐藏。" })}
+      </div>
+      <p class="editor-scope-note">这里只改 site、meta 中会显示在页面上的文案。保存后会立刻重新渲染当前页面，原有的壁纸、BGM、稿件、时钟等设置不受影响。</p>`;
+  }
+
+  function editorHomeMarkup(draft) {
+    const primary = draft.hero.primary;
+    const secondary = draft.hero.secondary;
+    const commissionIndex = draft.promos.findIndex((promo) => promo.layout === "commission");
+    const gachaIndex = draft.promos.findIndex((promo) => promo.layout === "gacha");
+    const commission = commissionIndex >= 0 ? draft.promos[commissionIndex] : null;
+    const gacha = gachaIndex >= 0 ? draft.promos[gachaIndex] : null;
+    const stamina = draft.stamina || {};
+    const heroFields = (prefix, item) => `
+      ${editorField("英文小标题", `${prefix}.kicker`, item.kicker, { maxLength: 36 })}
+      ${editorField("入口标题", `${prefix}.title`, item.title, { maxLength: 18 })}
+      ${editorField("入口说明", `${prefix}.hint`, item.hint, { maxLength: 48 })}`;
+    const shortcutFields = draft.shortcuts.map((item, index) => editorField(`宫格 ${index + 1}`, `shortcuts.${index}.label`, item.label, { maxLength: 16 })).join("");
+    const quickFields = draft.quickPanel.map((item, index) => editorField(`快捷 ${index + 1}`, `quickPanel.${index}.label`, item.label, { maxLength: 16 })).join("");
+    return `
+      <div class="editor-group">
+        <h3>绿色主入口</h3>
+        ${heroFields("hero.primary", primary)}
+      </div>
+      <div class="editor-group">
+        <h3>橙色小说入口</h3>
+        ${heroFields("hero.secondary", secondary)}
+      </div>
+      ${commission ? `<div class="editor-group">
+        <h3>约稿展示大横幅</h3>
+        <div class="editor-grid">
+          ${editorField("英文眉题", `promos.${commissionIndex}.eyebrow`, commission.eyebrow, { maxLength: 40 })}
+          ${editorField("角标", `promos.${commissionIndex}.badge`, commission.badge, { maxLength: 24 })}
+        </div>
+        ${editorField("横幅标题", `promos.${commissionIndex}.title`, commission.title, { maxLength: 20 })}
+        ${editorField("横幅说明", `promos.${commissionIndex}.text`, commission.text, { maxLength: 80 })}
+      </div>` : ""}
+      ${gacha ? `<div class="editor-group">
+        <h3>抽卡占位模块</h3>
+        <div class="editor-grid">
+          ${editorField("抽卡标题", `promos.${gachaIndex}.title`, gacha.title, { maxLength: 12 })}
+          ${editorField("丝带文字", `promos.${gachaIndex}.ribbon`, gacha.ribbon, { maxLength: 32 })}
+          ${editorField("右侧图角标", `promos.${gachaIndex}.artLabel`, gacha.artLabel, { maxLength: 24 })}
+          ${editorField("体力标签", "stamina.label", stamina.label, { maxLength: 20 })}
+        </div>
+        <div class="editor-grid">
+          ${editorField("体力数值文字", "stamina.value", stamina.value, { maxLength: 24 })}
+          ${editorField("体力百分比", "stamina.percent", stamina.percent, { kind: "number", min: 0, max: 100, step: 1 })}
+        </div>
+        ${editorField("点击占位提示", `promos.${gachaIndex}.placeholderText`, gacha.placeholderText, { maxLength: 100 })}
+      </div>` : ""}
+      <div class="editor-group">
+        <h3>八宫格按钮文字</h3>
+        <div class="editor-grid editor-label-grid">${shortcutFields}</div>
+      </div>
+      <div class="editor-group">
+        <h3>更多快捷面板</h3>
+        <div class="editor-grid">${quickFields}</div>
+        <p class="editor-help">只改显示文字；入口指向、图标和位置保持不变，避免误改导航结构。</p>
+      </div>`;
+  }
+
+  function editorCardMarkup(card, index, sectionId) {
+    const prefix = `sections.${sectionId}.cards.${index}`;
+    const open = editorState.expandedCard === index;
+    const usesCategory = editorUsesCategory(sectionId);
+    const statusField = editorField("状态角标", `${prefix}.status`, card.status, { maxLength: 16, hint: "例如 NEW、SAMPLE、连载中。" });
+    const categoryField = usesCategory
+      ? editorField("所属分类", `${prefix}.category`, card.category, { maxLength: 24, list: "editorCategoryOptions", hint: "改名或新增会自动整理顶部分类标签。" })
+      : "";
+    return `<div class="editor-card${open ? " is-open" : ""}" data-editor-card-index="${index}">
+      <div class="editor-card-head">
+        <button class="editor-card-toggle" type="button" data-editor-card-toggle="${index}" aria-expanded="${open}">
+          <span class="editor-card-num">${String(index + 1).padStart(2, "0")}</span>
+          <span class="editor-card-title">${esc(card.title || "未命名卡片")}</span>
+          <span class="editor-card-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="editor-card-tools">
+          <button type="button" data-editor-card-move="-1" data-editor-card-index="${index}" aria-label="上移卡片" title="上移"${index === 0 ? " disabled" : ""}>↑</button>
+          <button type="button" data-editor-card-move="1" data-editor-card-index="${index}" aria-label="下移卡片" title="下移"${index === editorState.draft.sections[sectionId].cards.length - 1 ? " disabled" : ""}>↓</button>
+          <button class="editor-card-remove" type="button" data-editor-card-remove="${index}" aria-label="删除卡片" title="从草稿移除">×</button>
+        </div>
+      </div>
+      ${open ? `<div class="editor-card-body">
+        ${editorField("卡片标题", `${prefix}.title`, card.title, { maxLength: 50 })}
+        ${editorField("简介 / 摘要", `${prefix}.desc`, card.desc, { multiline: true, rows: 3, maxLength: 300 })}
+        ${usesCategory ? `<div class="editor-grid">${categoryField}${statusField}</div>` : statusField}
+        <div class="editor-grid">
+          ${editorAccentField(`${prefix}.accent`, card.accent)}
+          ${editorField("底部小字", `${prefix}.meta`, card.meta, { maxLength: 60, hint: "例如日期、章节或占位标识。" })}
+        </div>
+        ${editorField("标签", `${prefix}.tags`, card.tags, { kind: "tags", maxLength: 180, hint: "用中文或英文逗号分隔；会显示在卡片底部并用在搜索里。" })}
+        ${editorField("卡片链接", `${prefix}.href`, card.href, { maxLength: 500, placeholder: "留空则显示占位提示", hint: "支持 http(s)://、mailto: 或站内相对路径；留空时点击卡片只弹出占位提示。" })}
+      </div>` : ""}
+    </div>`;
+  }
+
+  function editorSectionsMarkup(draft) {
+    const ids = editorSectionIds(draft);
+    if (!ids.length) return `<div class="editor-placeholder is-error"><strong>没有可编辑的页面配置</strong></div>`;
+    if (!ids.includes(editorState.sectionId)) editorState.sectionId = ids[0];
+    const sectionId = editorState.sectionId;
+    const section = draft.sections[sectionId];
+    const cards = Array.isArray(section.cards) ? section.cards : [];
+    if (editorState.expandedCard != null && (editorState.expandedCard < 0 || editorState.expandedCard >= cards.length)) {
+      editorState.expandedCard = cards.length ? 0 : null;
+    }
+    const usesCategory = editorUsesCategory(sectionId);
+    const categoryOptions = (section.tabs || []).filter((tab) => tab !== "全部")
+      .map((tab) => `<option value="${esc(tab)}"></option>`).join("");
+    const pills = ids.map((id) => {
+      const item = draft.sections[id] || {};
+      return `<button type="button" class="${id === sectionId ? "is-active" : ""}" data-editor-section="${esc(id)}" aria-pressed="${id === sectionId}">${esc(item.title || id)}</button>`;
+    }).join("");
+    const tabsSummary = usesCategory
+      ? `<p class="editor-help">顶部分类会按卡片自动整理。当前：${esc((section.tabs || []).join(" / ") || "无")}</p>`
+      : `<p class="editor-help">这个页面的顶部分类由固定逻辑或上传稿件动态生成；在这里增删卡片不会改动展示模板。</p>`;
+    return `
+      <div class="editor-section-pills" role="group" aria-label="选择要编辑的页面">${pills}</div>
+      <div class="editor-group">
+        <h3>${esc(section.title || sectionId)} · 页头文案</h3>
+        <div class="editor-grid">
+          ${editorField("英文眉题", `sections.${sectionId}.eyebrow`, section.eyebrow, { maxLength: 40 })}
+          ${editorField("页面标题", `sections.${sectionId}.title`, section.title, { maxLength: 24 })}
+        </div>
+        ${editorField("页面说明", `sections.${sectionId}.subtitle`, section.subtitle, { multiline: true, rows: 2, maxLength: 120 })}
+      </div>
+      <div class="editor-cards-head">
+        <div><strong>卡片</strong><small>共 ${cards.length} 张 · 改动先留在草稿里，保存后才写入站点</small></div>
+        <button class="editor-add-card" id="editorAddCard" type="button">＋ 添加卡片</button>
+      </div>
+      <datalist id="editorCategoryOptions">${categoryOptions}</datalist>
+      ${tabsSummary}
+      <div class="editor-card-list">
+        ${cards.length ? cards.map((card, index) => editorCardMarkup(card, index, sectionId)).join("") : `<div class="editor-cards-empty">这个页面还没有卡片。点右上角「添加卡片」开始写第一张。</div>`}
+      </div>`;
+  }
+
+  function updateEditorChrome() {
+    const ready = editorState.status === "ready";
+    const dirty = ready && editorIsDirty();
+    const saving = editorState.saving;
+    $$("#editorTabs [data-editor-tab]").forEach((button) => {
+      const active = button.dataset.editorTab === editorState.activeTab;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", String(active));
+      button.disabled = !ready || saving;
+    });
+    $("#editorTabs").classList.toggle("is-disabled", !ready || saving);
+    $("#editorSaveBtn").disabled = !ready || !dirty || saving;
+    $("#editorSaveBtn").textContent = saving ? "正在保存…" : "保存到站点";
+    $("#editorDiscardBtn").disabled = !ready || !dirty || saving;
+    const stateText = $("#editorStateText");
+    let text = "已是最新版本";
+    let stateClass = " is-saved";
+    if (editorState.status === "loading") { text = "正在读取本地内容…"; stateClass = ""; }
+    else if (editorState.status === "error") { text = "暂时无法编辑"; stateClass = " is-error"; }
+    else if (saving) { text = "正在保存到 content.js…"; stateClass = " is-dirty"; }
+    else if (dirty) { text = "有未保存的修改"; stateClass = " is-dirty"; }
+    stateText.textContent = text;
+    stateText.className = "editor-state-text" + stateClass;
+    const message = $("#editorMessage");
+    const showMessage = ready && !!editorState.error;
+    message.textContent = showMessage ? editorState.error : "";
+    message.classList.toggle("hidden", !showMessage);
+  }
+
+  function renderEditor() {
+    const body = $("#editorBody");
+    if (editorState.status === "loading") {
+      body.innerHTML = `<div class="editor-placeholder"><div class="editor-loading-mark">…</div><strong>正在读取本地 content.js…</strong><p>只读取文案与卡片，不会动图片、壁纸和音乐。</p></div>`;
+    } else if (editorState.status === "error") {
+      body.innerHTML = `<div class="editor-placeholder is-error"><div class="editor-placeholder-icon">!</div><strong>暂时不能编辑站内内容</strong><p>${esc(editorState.error || "没有读取到内容。")}</p><p class="editor-error-tip">请确认已在站点目录运行本地服务 server.py，并通过 http://127.0.0.1:7888/ 打开。直接双击 index.html 可以浏览，但不能把修改写回 content.js。</p><button id="editorRetryBtn" type="button">重新读取</button></div>`;
+    } else if (editorState.activeTab === "home") {
+      body.innerHTML = editorHomeMarkup(editorState.draft);
+    } else if (editorState.activeTab === "sections") {
+      body.innerHTML = editorSectionsMarkup(editorState.draft);
+    } else {
+      body.innerHTML = editorSiteMarkup(editorState.draft);
+    }
+    updateEditorChrome();
+  }
+
+  function applyContentToSite(nextContent) {
+    const fresh = deepCloneContent(nextContent);
+    Object.keys(C).forEach((key) => { delete C[key]; });
+    Object.assign(C, fresh);
+    renderStatic();
+    if (state.ocId) { renderOcDetail(); return; }
+    if (state.section && C.sections && C.sections[state.section]) {
+      const section = C.sections[state.section];
+      setText("#sectionEyebrow", section.eyebrow);
+      setText("#sectionTitle", section.title);
+      setText("#sectionSubtitle", section.subtitle);
+      $("#sectionSearch").placeholder = `搜索${section.title || "当前页面"}…`;
+      renderTabs(section);
+      if (state.ready) renderCards();
+      updateCommissionControls();
+      document.title = `${section.title || "页面"}｜${C.site.name}`;
+    } else {
+      document.title = C.meta.title || C.site.name;
+    }
+  }
+
+  async function openContentEditor() {
+    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能修改站点。"); return; }
+    closeLayers();
+    const requestId = ++editorState.requestId;
+    editorState.status = "loading";
+    editorState.base = null;
+    editorState.draft = null;
+    editorState.revision = "";
+    editorState.activeTab = "site";
+    editorState.sectionId = "notes";
+    editorState.expandedCard = 0;
+    editorState.saving = false;
+    editorState.error = "";
+    editorState.conflict = false;
+    $("#contentEditorLayer").classList.remove("hidden");
+    $("#editorBody").scrollTop = 0;
+    renderEditor();
+    try {
+      const res = await fetch("/api/content", { cache: "no-store" });
+      let data = {};
+      try { data = await res.json(); } catch (e) {}
+      if (!res.ok || !data.ok || !data.content) throw Error(data.error || `HTTP ${res.status}`);
+      if (requestId !== editorState.requestId) return;
+      const fresh = deepCloneContent(data.content);
+      editorState.base = deepCloneContent(fresh);
+      editorState.draft = deepCloneContent(fresh);
+      editorState.revision = String(data.revision || "");
+      editorState.status = "ready";
+      applyContentToSite(fresh);
+    } catch (error) {
+      if (requestId !== editorState.requestId) return;
+      editorState.status = "error";
+      editorState.error = `没能读取本地 content.js。${error && error.message ? ` ${error.message}` : ""}`;
+    }
+    renderEditor();
+  }
+
+  function closeContentEditorImmediately() {
+    editorState.requestId++;
+    editorState.status = "closed";
+    editorState.base = null;
+    editorState.draft = null;
+    editorState.revision = "";
+    editorState.saving = false;
+    editorState.error = "";
+    editorState.conflict = false;
+    $("#contentEditorLayer").classList.add("hidden");
+    $("#editorMessage").classList.add("hidden");
+  }
+
+  function requestCloseEditor() {
+    if (editorState.saving) { toast("正在保存，请稍候。"); return; }
+    if (editorState.status === "ready" && editorIsDirty()) {
+      toast("有未保存的修改：请先点「保存到站点」，或点「还原更改」放弃修改。");
+      return;
+    }
+    closeContentEditorImmediately();
+  }
+
+  async function discardEditorChanges() {
+    if (editorState.status !== "ready" || editorState.saving || !editorState.base) return;
+    if (editorState.conflict) {
+      await openContentEditor();
+      toast("已重新载入最新的 content.js。");
+      return;
+    }
+    editorState.draft = deepCloneContent(editorState.base);
+    editorState.error = "";
+    renderEditor();
+    toast("已还原到上次保存的内容。");
+  }
+
+  function normalizeEditorTabs(draft) {
+    Object.keys(draft.sections || {}).forEach((sectionId) => {
+      if (!editorUsesCategory(sectionId)) return;
+      const section = draft.sections[sectionId];
+      const existing = Array.isArray(section.tabs) ? section.tabs : [];
+      const categories = [];
+      (section.cards || []).forEach((card) => {
+        const category = String(card.category || "").trim();
+        if (category && category !== "全部" && !categories.includes(category)) categories.push(category);
+      });
+      const kept = existing.filter((tab) => tab !== "全部" && categories.includes(tab));
+      const added = categories.filter((category) => !kept.includes(category));
+      section.tabs = ["全部", ...kept, ...added];
+    });
+  }
+
+  async function saveEditorContent() {
+    if (editorState.status !== "ready" || editorState.saving || !editorIsDirty()) return;
+    const requestId = editorState.requestId;
+    normalizeEditorTabs(editorState.draft);
+    editorState.saving = true;
+    editorState.error = "";
+    updateEditorChrome();
+    try {
+      const res = await fetch("/api/content", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ revision: editorState.revision, content: editorState.draft }),
+      });
+      let data = {};
+      try { data = await res.json(); } catch (e) {}
+      if (!res.ok || !data.ok) {
+        editorState.conflict = res.status === 409;
+        throw Error(data.error || `HTTP ${res.status}`);
+      }
+      if (requestId !== editorState.requestId) return;
+      const fresh = deepCloneContent(data.content);
+      editorState.base = deepCloneContent(fresh);
+      editorState.draft = deepCloneContent(fresh);
+      editorState.revision = String(data.revision || "");
+      editorState.saving = false;
+      editorState.status = "ready";
+      editorState.error = "";
+      editorState.conflict = false;
+      applyContentToSite(fresh);
+      toast("内容已保存到 content.js，并已在当前页面生效。");
+    } catch (error) {
+      if (requestId !== editorState.requestId) return;
+      editorState.saving = false;
+      editorState.error = error && error.message ? error.message : String(error);
+      toast("保存失败：" + editorState.error);
+    }
+    if (requestId === editorState.requestId) renderEditor();
+  }
+
+  function handleEditorInput(event) {
+    if (editorState.status !== "ready" || editorState.saving || !editorState.draft) return;
+    const input = event.target.closest("[data-editor-path]");
+    if (!input || !$("#editorBody").contains(input)) return;
+    const kind = input.dataset.editorKind || "";
+    let value = input.value;
+    if (kind === "number") {
+      const number = Number(value);
+      value = Number.isFinite(number) ? number : 0;
+    } else if (kind === "tags") {
+      value = parseCommissionTags(value);
+    }
+    editorPathSet(editorState.draft, input.dataset.editorPath, value);
+    if (kind !== "tags" && kind !== "number" && input.closest(".editor-card") && input.dataset.editorPath.endsWith(".title")) {
+      const titleEl = input.closest(".editor-card").querySelector(".editor-card-title");
+      if (titleEl) titleEl.textContent = value || "未命名卡片";
+    }
+    editorState.error = "";
+    updateEditorChrome();
+  }
+
+  function handleEditorBodyClick(event) {
+    if (event.target.closest("#editorRetryBtn")) { openContentEditor(); return; }
+    if (editorState.status !== "ready" || !editorState.draft) return;
+    if (editorState.saving) return;
+    const sectionButton = event.target.closest("[data-editor-section]");
+    if (sectionButton) {
+      editorState.sectionId = sectionButton.dataset.editorSection;
+      editorState.expandedCard = 0;
+      editorState.error = "";
+      renderEditor();
+      $("#editorBody").scrollTop = 0;
+      return;
+    }
+    const section = editorState.draft.sections[editorState.sectionId];
+    if (!section || !Array.isArray(section.cards)) return;
+    if (event.target.closest("#editorAddCard")) {
+      if (section.cards.length >= 100) { toast("每个页面最多编辑 100 张卡片。"); return; }
+      const card = {};
+      if (editorUsesCategory(editorState.sectionId)) {
+        card.category = (section.tabs || []).find((tab) => tab !== "全部") || "全部";
+      }
+      Object.assign(card, {
+        title: "新卡片", desc: "在这里写卡片简介。", meta: "新内容", tags: [], status: "NEW",
+        accent: EDITOR_ACCENTS[section.cards.length % EDITOR_ACCENTS.length][0], href: "",
+      });
+      section.cards.push(card);
+      editorState.expandedCard = section.cards.length - 1;
+      renderEditor();
+      const newNode = $(`.editor-card[data-editor-card-index="${editorState.expandedCard}"]`);
+      if (newNode && newNode.scrollIntoView) newNode.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    const toggle = event.target.closest("[data-editor-card-toggle]");
+    if (toggle) {
+      const index = Number(toggle.dataset.editorCardToggle);
+      editorState.expandedCard = editorState.expandedCard === index ? null : index;
+      renderEditor();
+      return;
+    }
+    const move = event.target.closest("[data-editor-card-move]");
+    if (move) {
+      const index = Number(move.dataset.editorCardIndex);
+      const target = index + Number(move.dataset.editorCardMove);
+      if (index < 0 || index >= section.cards.length || target < 0 || target >= section.cards.length) return;
+      const moved = section.cards.splice(index, 1)[0];
+      section.cards.splice(target, 0, moved);
+      editorState.expandedCard = target;
+      renderEditor();
+      return;
+    }
+    const remove = event.target.closest("[data-editor-card-remove]");
+    if (remove) {
+      const index = Number(remove.dataset.editorCardRemove);
+      if (!Number.isInteger(index) || index < 0 || index >= section.cards.length) return;
+      section.cards.splice(index, 1);
+      if (editorState.expandedCard === index) editorState.expandedCard = section.cards.length ? Math.min(index, section.cards.length - 1) : null;
+      else if (editorState.expandedCard != null && editorState.expandedCard > index) editorState.expandedCard--;
+      renderEditor();
+      toast("已从草稿移除卡片；保存前可点「还原更改」恢复。");
+    }
+  }
+
+  function updateWallpaperEngineStatus() {
+    const el = $("#wallpaperEngineStatus");
+    if (!wallpaperEngineInfo) { el.textContent = "正在检查 Wallpaper Engine…"; return; }
+    if (!wallpaperEngineInfo.available) {
+      el.textContent = "未检测到正在运行的小红车（Wallpaper Engine）。请先打开 Wallpaper Engine。";
+      return;
+    }
+    const title = String(wallpaperEngineInfo.title || "当前壁纸");
+    let message = `检测到：${title.length > 40 ? title.slice(0, 40) + "…" : title} · ${wallpaperEngineInfo.type || "unknown"}`;
+    if (wallpaperEngineInfo.captured) message += wallpaperEngineInfo.captured.isStale ? " · 已变化，可重新抓取" : " · 已有本地短循环";
+    else message += " · 尚未抓取";
+    el.textContent = message;
+  }
+
+  async function refreshWallpaperEngineInfo() {
+    try {
+      const res = await fetch("/api/wallpaper-engine/info", { cache: "no-store" });
+      if (!res.ok) throw Error(`HTTP ${res.status}`);
+      wallpaperEngineInfo = await res.json();
+    } catch (e) {
+      wallpaperEngineInfo = { available: false, error: true };
+    }
+    updateWallpaperEngineStatus();
+    updateRecropButton();
+  }
+
+  async function captureWallpaperEngine() {
+    const button = $("#wallpaperEngineBtn");
+    if (button.disabled) return;
+    const original = button.textContent;
+    button.disabled = true;
+    button.textContent = "正在抓取小红车壁纸…（约 15 秒）";
+    try {
+      const res = await fetch("/api/wallpaper-engine/capture", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      let data = {};
+      try { data = await res.json(); } catch (e) {}
+      if (!res.ok || !data.success) throw Error(data.error || `HTTP ${res.status}`);
+      wallpaperEngineVersion = Date.now();
+      wallpaperEngineInfo = {
+        available: true,
+        title: data.title,
+        type: data.type,
+        captured: {
+          url: data.url || "/cache/wallpaper-engine-loop.webp",
+          title: data.title,
+          type: data.type,
+          capturedAt: data.capturedAt || "",
+          width: data.width || 0,
+          height: data.height || 0,
+          isStale: false,
+        },
+      };
+      updateWallpaperEngineStatus();
+      $("#wallpaperSelect").value = "wallpaper-engine";
+      openCropLayer("wallpaper-engine", true);
+    } catch (e) {
+      toast("抓取小红车壁纸失败：" + (e.message || e));
+    } finally {
+      button.disabled = false;
+      button.textContent = original;
+    }
+  }
+
+  async function saveWallpaperFile(file) {
+    if (!file) return;
+    const isVideo = file.type.startsWith("video/") || /\.(mp4|webm|mov)$/i.test(file.name);
+    const isImage = file.type.startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(file.name);
+    if (!isVideo && !isImage) { toast("请选择图片、GIF、MP4 或 WebM 文件。"); return; }
+    if (file.size > 80 * 1024 * 1024) { toast("文件太大了，请控制在 80MB 以内。"); return; }
+    const kind = isVideo ? "video" : "image";
+    try {
+      const record = { blob: file, name: file.name, kind, type: file.type };
+      await mediaPut("custom-wallpaper", record);
+      if (customWallpaperUrl) URL.revokeObjectURL(customWallpaperUrl);
+      customWallpaper = record;
+      customWallpaperUrl = URL.createObjectURL(file);
+      settings.wallpaperCrops.custom = { zoom: CROP_DEFAULT_ZOOM, x: 50, y: 50, rotation: 0 };
+      persistSettings();
+      renderWallpaperOptions();
+      $("#wallpaperSelect").value = "custom";
+      openCropLayer("custom", true);
+    } catch (e) {
+      toast("保存壁纸失败：" + (e.message || e));
+    }
+  }
+
+  function updateCommissionArtControls() {
+    const hasArt = !!commissionArtUrl;
+    $("#commissionArtCropBtn").classList.toggle("hidden", !hasArt);
+    $("#commissionArtUploadBtn").textContent = hasArt ? "更换约稿图" : "上传 / 更换约稿图";
+    $("#commissionArtStatus").textContent = hasArt
+      ? `当前：${commissionArt && commissionArt.name ? commissionArt.name : "已上传的约稿图"}（只保存在本浏览器）`
+      : "当前使用示例占位图。";
+  }
+
+  async function saveCommissionArtFile(file) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { toast("约稿按钮背景图请选择图片文件。"); return; }
+    if (file.size > 80 * 1024 * 1024) { toast("文件太大了，请控制在 80MB 以内。"); return; }
+    try {
+      const record = { blob: file, name: file.name, kind: "image", type: file.type };
+      await mediaPut("commission-art", record);
+      if (commissionArtUrl) URL.revokeObjectURL(commissionArtUrl);
+      commissionArt = record;
+      commissionArtUrl = URL.createObjectURL(file);
+      settings.wallpaperCrops["commission-art"] = { zoom: CROP_DEFAULT_ZOOM, x: 50, y: 50, rotation: 0 };
+      persistSettings();
+      updateCommissionArtControls();
+      drawCommissionArt();
+      await openCropLayer("commission-art", true);
+    } catch (e) {
+      toast("保存约稿按钮背景图失败：" + (e.message || e));
+    }
+  }
+
+  function parseCommissionTags(value) {
+    return [...new Set(String(value || "").split(/[,，]/).map((tag) => tag.trim().replace(/^#+/, "")).filter(Boolean))].slice(0, 14);
+  }
+
+  function newCommissionId() {
+    return (window.crypto && typeof window.crypto.randomUUID === "function")
+      ? window.crypto.randomUUID()
+      : `commission-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  function commissionTitleFromFile(name) {
+    return String(name || "未命名稿件").replace(/\.[^.]+$/, "").trim().slice(0, 80) || "未命名稿件";
+  }
+
+  function commissionFileIsImage(file) {
+    return !!file && (String(file.type || "").toLowerCase().startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(file.name || ""));
+  }
+
+  function syncCommissionDraftFields() {
+    $$(".commission-draft").forEach((row) => {
+      const index = Number(row.dataset.draftIndex);
+      const draft = commissionDraft[index];
+      if (!draft) return;
+      const titleInput = row.querySelector(".commission-draft-title");
+      const tagsInput = row.querySelector(".commission-draft-tags");
+      if (titleInput) draft.title = titleInput.value;
+      if (tagsInput) draft.tags = parseCommissionTags(tagsInput.value);
+    });
+  }
+
+  function renderCommissionDrafts() {
+    const list = $("#commissionDraftList");
+    const count = commissionDraft.length;
+    $("#commissionUploadCount").textContent = count ? `已选择 ${count} 张图片` : "还没选择图片";
+    const saveBtn = $("#commissionUploadSaveBtn");
+    saveBtn.disabled = count === 0;
+    saveBtn.textContent = count ? `保存 ${count} 张稿件` : "保存稿件";
+    if (!count) {
+      list.innerHTML = '<div class="commission-draft-empty">还没有选择图片。点上面的「选择图片」可以一次选多张。</div>';
+      return;
+    }
+    list.innerHTML = commissionDraft.map((draft, index) => `
+      <div class="commission-draft" data-draft-index="${index}">
+        <img src="${esc(draft.url)}" alt="">
+        <div class="commission-draft-fields">
+          <input class="commission-draft-title" type="text" maxlength="80" value="${esc(draft.title)}" placeholder="稿件名字（可留空，不显示）" aria-label="第 ${index + 1} 张的标题">
+          <input class="commission-draft-tags" type="text" value="${esc((draft.tags || []).join(", "))}" placeholder="自定义标签，逗号分隔（如：原创, 全身）" aria-label="第 ${index + 1} 张的标签">
+          <span class="commission-draft-file">${esc(draft.file.name)} · ${(draft.file.size / 1048576).toFixed(1)} MB</span>
+        </div>
+        <button class="commission-draft-remove" type="button" data-draft-remove="${index}" aria-label="移除第 ${index + 1} 张">×</button>
+      </div>`).join("");
+  }
+
+  function openCommissionUpload() {
+    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能上传稿件。"); return; }
+    commissionDraft = [];
+    $("#commissionBulkTags").value = "";
+    $("#commissionFilesInput").value = "";
+    renderCommissionDrafts();
+    $("#commissionUploadLayer").classList.remove("hidden");
+  }
+
+  function closeCommissionUpload() {
+    commissionDraft.forEach((draft) => { if (draft.url) URL.revokeObjectURL(draft.url); });
+    commissionDraft = [];
+    $("#commissionDraftList").innerHTML = "";
+    $("#commissionBulkTags").value = "";
+    $("#commissionFilesInput").value = "";
+    $("#commissionUploadLayer").classList.add("hidden");
+  }
+
+  function addCommissionDrafts(files) {
+    let skipped = 0;
+    Array.from(files || []).forEach((file) => {
+      if (!commissionFileIsImage(file) || file.size > 80 * 1024 * 1024) { skipped += 1; return; }
+      commissionDraft.push({
+        id: newCommissionId(),
+        file,
+        url: URL.createObjectURL(file),
+        title: "",
+        tags: [],
+      });
+    });
+    renderCommissionDrafts();
+    if (skipped) toast(`已忽略 ${skipped} 个不支持或超过 80MB 的文件。`);
+  }
+
+  function applyCommissionBulkTags() {
+    if (!commissionDraft.length) { toast("先选择要上传的稿件图片。"); return; }
+    const tags = parseCommissionTags($("#commissionBulkTags").value);
+    if (!tags.length) { toast("先在左边填一个要统一添加的标签。"); return; }
+    syncCommissionDraftFields();
+    commissionDraft.forEach((draft) => {
+      draft.tags = parseCommissionTags([...(draft.tags || []), ...tags].join(","));
+    });
+    renderCommissionDrafts();
+    $("#commissionBulkTags").value = "";
+    toast(`已把标签加到这批 ${commissionDraft.length} 张稿件。`);
+  }
+
+  async function saveCommissionDrafts() {
+    if (!commissionDraft.length) return;
+    syncCommissionDraftFields();
+    const button = $("#commissionUploadSaveBtn");
+    if (button.disabled) return;
+    const drafts = commissionDraft.slice();
+    button.disabled = true;
+    button.textContent = "正在保存…";
+    try {
+      const saved = [];
+      for (const draft of drafts) {
+        await mediaPut(`commission:${draft.id}`, { blob: draft.file, name: draft.file.name, type: draft.file.type });
+        saved.push({
+          id: draft.id,
+          title: String(draft.title || "").trim().slice(0, 80),
+          titleCustom: !!String(draft.title || "").trim(),
+          tags: parseCommissionTags((draft.tags || []).join(",")),
+          fileName: draft.file.name,
+          createdAt: Date.now(),
+          url: draft.url,
+        });
+      }
+      commissionItems = [...saved, ...commissionItems];
+      persistCommissionMeta();
+      commissionDraft = [];
+      $("#commissionDraftList").innerHTML = "";
+      $("#commissionBulkTags").value = "";
+      $("#commissionUploadLayer").classList.add("hidden");
+      state.tab = "全部";
+      if (state.section === "commissions") {
+        renderTabs(C.sections.commissions);
+        renderCards();
+      }
+      updateCommissionControls();
+      toast(`已上传 ${saved.length} 张稿件。`);
+    } catch (e) {
+      toast("保存稿件失败：" + (e.message || e));
+      button.disabled = false;
+      button.textContent = `保存 ${commissionDraft.length} 张稿件`;
+    }
+  }
+
+  function activeCommissionItem() {
+    return commissionItems.find((item) => item.id === commissionDetailId) || null;
+  }
+
+  function openCommissionDetail(id) {
+    const item = commissionItems.find((entry) => entry.id === id);
+    if (!item) return;
+    commissionDetailId = item.id;
+    const image = $("#commissionDetailImage");
+    image.src = item.url;
+    image.alt = item.title || "约稿图片";
+    $("#commissionDetailTitle").value = item.title || "";
+    $("#commissionDetailTags").value = (item.tags || []).join(", ");
+    $("#commissionDetailTitle").readOnly = READ_ONLY_SHARE;
+    $("#commissionDetailTags").readOnly = READ_ONLY_SHARE;
+    $("#commissionDetailLayer").classList.remove("hidden");
+  }
+
+  function closeCommissionDetail() {
+    commissionDetailId = null;
+    $("#commissionDetailImage").removeAttribute("src");
+    $("#commissionDetailImage").alt = "";
+    $("#commissionReplaceInput").value = "";
+    $("#commissionDetailLayer").classList.add("hidden");
+  }
+
+  function refreshCommissionView() {
+    if (state.section === "commissions" && state.ready) {
+      renderTabs(C.sections.commissions);
+      renderCards();
+    }
+    updateCommissionControls();
+  }
+
+  function saveCommissionDetail() {
+    const item = activeCommissionItem();
+    if (!item) return;
+    item.title = String($("#commissionDetailTitle").value || "").trim().slice(0, 80);
+    item.titleCustom = !!item.title;
+    item.tags = parseCommissionTags($("#commissionDetailTags").value);
+    persistCommissionMeta();
+    closeCommissionDetail();
+    refreshCommissionView();
+    toast("稿件信息已保存。");
+  }
+
+  async function replaceCommissionDetailImage(file) {
+    const item = activeCommissionItem();
+    if (!item || !file) return;
+    if (!commissionFileIsImage(file)) { toast("替换图源请选择图片文件。"); return; }
+    if (file.size > 80 * 1024 * 1024) { toast("文件太大了，请控制在 80MB 以内。"); return; }
+    try {
+      await mediaPut(`commission:${item.id}`, { blob: file, name: file.name, type: file.type });
+      const oldUrl = item.url;
+      item.url = URL.createObjectURL(file);
+      item.fileName = file.name;
+      persistCommissionMeta();
+      const image = $("#commissionDetailImage");
+      image.src = item.url;
+      image.alt = item.title || "约稿图片";
+      if (oldUrl) URL.revokeObjectURL(oldUrl);
+      refreshCommissionView();
+      toast("已替换这张稿件的图源。");
+    } catch (e) {
+      toast("替换图源失败：" + (e.message || e));
+    }
+  }
+
+  async function commissionItemFile(item) {
+    const response = await fetch(item.url);
+    if (!response.ok) throw Error("无法读取这张稿件图片。");
+    const blob = await response.blob();
+    const fileName = item.fileName || `commission-${item.id.slice(0, 8)}.png`;
+    return new File([blob], fileName, { type: blob.type || "image/png" });
+  }
+
+  async function setCommissionAsWallpaper() {
+    const item = activeCommissionItem();
+    if (!item) return;
+    try {
+      const file = await commissionItemFile(item);
+      await saveWallpaperFile(file);
+    } catch (e) {
+      toast("设为主页壁纸失败：" + (e.message || e));
+    }
+  }
+
+  async function setCommissionAsButtonArt() {
+    const item = activeCommissionItem();
+    if (!item) return;
+    try {
+      const file = await commissionItemFile(item);
+      await saveCommissionArtFile(file);
+    } catch (e) {
+      toast("设为约稿按钮背景图失败：" + (e.message || e));
+    }
+  }
+
+  async function saveSettingsFromForm(event) {
+    event.preventDefault();
+    const candidate = $("#wallpaperSelect").value;
+    if (candidate === "custom" && !customWallpaperUrl) { toast("请先选择一张本地图片或视频。"); return; }
+    if (candidate === "wallpaper-engine") {
+      const ok = await drawWallpaper("wallpaper-engine");
+      if (!ok) { toast("请先点一下“抓取小红车当前壁纸”。"); return; }
+    }
+    settings.wallpaper = candidate;
+    settings.showClock = $("#showClockInput").checked;
+    settings.showGreeting = $("#showGreetingInput").checked;
+    if (!wallpaperIsAllowed(settings.wallpaper)) settings.wallpaper = C.wallpapers[0].id;
+    if (cropIsAdjustable(candidate) && draftWallpaperId === candidate) {
+      settings.wallpaperCrops[candidate] = { ...draftCrop };
+    }
+    persistSettings();
+    applySettings();
+    closeLayers();
+    toast("首页设置已保存。");
+  }
+
+  function resetSettings() {
+    settings = Object.assign({}, C.defaults || {});
+    settings.wallpaperCrops = {};
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    renderWallpaperOptions();
+    applySettings();
+    drawCommissionArt();
+    updateCommissionArtControls();
+    closeLayers();
+    toast("已恢复默认外观。");
+  }
+
+  function handleAction(el) {
+    if (el.dataset.section) { openSection(el.dataset.section); return; }
+    if (el.dataset.action === "quick-panel") { openQuickPanel(); return; }
+    if (el.dataset.action === "editor") { openContentEditor(); return; }
+    if (el.dataset.action === "share-export") { publishGuestSite(); return; }
+    if (el.dataset.action === "settings") { openSettings(); return; }
+    if (el.dataset.action === "home") { goHome(); return; }
+  }
+
+  function bindEvents() {
+    $("#settingsBtn").addEventListener("click", openSettings);
+    $("#musicBtn").addEventListener("click", openMusicPlayer);
+    $("#editorCloseBtn").addEventListener("click", requestCloseEditor);
+    $("#contentEditorLayer").addEventListener("click", (event) => { if (event.target === event.currentTarget) requestCloseEditor(); });
+    $("#editorDiscardBtn").addEventListener("click", discardEditorChanges);
+    $("#editorSaveBtn").addEventListener("click", saveEditorContent);
+    $("#editorTabs").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-editor-tab]");
+      if (!button || editorState.status !== "ready" || editorState.saving) return;
+      editorState.activeTab = button.dataset.editorTab || "site";
+      editorState.error = "";
+      renderEditor();
+      $("#editorBody").scrollTop = 0;
+    });
+    $("#editorBody").addEventListener("input", handleEditorInput);
+    $("#editorBody").addEventListener("change", handleEditorInput);
+    $("#editorBody").addEventListener("click", handleEditorBodyClick);
+    $("#ocEditBtn").addEventListener("click", () => { if (state.ocId) openOcEditor(state.ocId); });
+    $("#ocIntroCard").addEventListener("click", () => { if (state.ocId) openOcEditor(state.ocId, "images"); });
+    $("#ocArtEditBtn").addEventListener("click", startOcArtPlacement);
+    $("#ocArtScaleOutBtn").addEventListener("click", () => updateOcArtScale((ocArtPlacement ? ocArtPlacement.layout.scale : 100) - 10));
+    $("#ocArtScaleInBtn").addEventListener("click", () => updateOcArtScale((ocArtPlacement ? ocArtPlacement.layout.scale : 100) + 10));
+    $("#ocArtScaleInput").addEventListener("input", (event) => updateOcArtScale(Number(event.target.value)));
+    $("#ocArtResetBtn").addEventListener("click", () => {
+      if (!ocArtPlacement) return;
+      ocArtPlacement.layout = defaultOcArtLayout();
+      applyOcDetailArtLayout(ocArtPlacement.layout);
+    });
+    $("#ocArtCancelBtn").addEventListener("click", cancelOcArtPlacement);
+    $("#ocArtSaveBtn").addEventListener("click", () => finishOcArtPlacement(true));
+    $("#ocDetailStage").addEventListener("pointerdown", handleOcArtPointerDown);
+    window.addEventListener("pointermove", handleOcArtPointerMove);
+    window.addEventListener("pointerup", handleOcArtPointerUp);
+    window.addEventListener("pointercancel", handleOcArtPointerUp);
+    $("#ocDetailStage").addEventListener("wheel", handleOcArtWheel, { passive: false });
+    $("#ocVariantBtn").addEventListener("click", (event) => {
+      event.stopPropagation();
+      const menu = $("#ocVariantMenu");
+      const show = menu.classList.contains("hidden");
+      menu.classList.toggle("hidden", !show);
+      $("#ocVariantBtn").setAttribute("aria-expanded", String(show));
+    });
+    $("#ocVariantMenu").addEventListener("click", (event) => {
+      const option = event.target.closest("[data-oc-variant]");
+      if (!option) return;
+      state.ocVariantId = option.dataset.ocVariant;
+      renderOcDetail();
+    });
+    document.addEventListener("click", (event) => {
+      if (event.target.closest(".oc-variant-picker")) return;
+      const menu = $("#ocVariantMenu");
+      if (menu) menu.classList.add("hidden");
+      const button = $("#ocVariantBtn");
+      if (button) button.setAttribute("aria-expanded", "false");
+    });
+    $("#ocDetailView").addEventListener("click", (event) => {
+      const action = event.target.closest("[data-oc-action]");
+      if (action) toast(`「${action.dataset.ocAction}」是占位按钮，暂时没有接入实际内容。`);
+    });
+    $("#ocEditorCloseBtn").addEventListener("click", requestCloseOcEditor);
+    $("#ocEditorCancelBtn").addEventListener("click", closeOcEditorImmediately);
+    $("#ocEditorSaveBtn").addEventListener("click", saveOcEditor);
+    $("#ocEditorLayer").addEventListener("click", (event) => { if (event.target === event.currentTarget) requestCloseOcEditor(); });
+    $("#ocEditorTabs").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-oc-editor-tab]");
+      if (!button || !ocEditorState.open || ocEditorState.saving) return;
+      ocEditorState.activeTab = button.dataset.ocEditorTab || "basic";
+      ocEditorState.error = "";
+      ocEditorResetPendingDelete();
+      renderOcEditor();
+      $("#ocEditorBody").scrollTop = 0;
+    });
+    $("#ocEditorBody").addEventListener("input", handleOcEditorInput);
+    $("#ocEditorBody").addEventListener("click", handleOcEditorBodyClick);
+    $("#ocImageFileInput").addEventListener("change", handleOcImageFileChange);
+    $("#musicCloseBtn").addEventListener("click", closeMusicPlayer);
+    $("#musicAutoBtn").addEventListener("click", () => {
+      if (musicState.autoSeason) {
+        musicState.autoSeason = false;
+        persistMusicState();
+        updateMusicDock();
+        toast("已切换为手动选曲。");
+        return;
+      }
+      musicState.autoSeason = true;
+      const target = seasonalMusicTrack();
+      if (target) {
+        selectMusicTrack(target.id, true);
+        toast(`已开启季节·昼夜自动选曲：${musicSeasonKey()}。`);
+      } else {
+        persistMusicState();
+        updateMusicDock();
+        toast(`没有找到「${musicSeasonKey()}」对应的曲目。`);
+      }
+    });
+    $$("[data-music-filter]").forEach((button) => button.addEventListener("click", () => setMusicFilter(button.dataset.musicFilter)));
+    $("#musicAddBtn").addEventListener("click", () => $("#musicFilesInput").click());
+    $("#musicFilesInput").addEventListener("change", (event) => {
+      const files = Array.from(event.target.files || []);
+      event.target.value = "";
+      if (files.length) addMusicFiles(files);
+    });
+    $("#musicList").addEventListener("click", (event) => {
+      if (event.target.closest("[data-music-add]")) { $("#musicFilesInput").click(); return; }
+      const fav = event.target.closest("[data-music-fav]");
+      if (fav) { toggleMusicFavorite(fav.dataset.musicFav); return; }
+      const play = event.target.closest("[data-music-play]");
+      if (play) {
+        if (musicState.currentId === play.dataset.musicPlay) toggleMusicPlayback();
+        else {
+          musicState.autoSeason = false;
+          selectMusicTrack(play.dataset.musicPlay, true);
+        }
+      }
+    });
+    $("#musicNowFav").addEventListener("click", () => { if (musicState.currentId) toggleMusicFavorite(musicState.currentId); });
+    $("#musicPlayBtn").addEventListener("click", toggleMusicPlayback);
+    $("#musicPrevBtn").addEventListener("click", () => moveMusic(-1));
+    $("#musicNextBtn").addEventListener("click", () => moveMusic(1));
+    $("#musicRepeatBtn").addEventListener("click", () => {
+      musicState.repeat = musicState.repeat === "one" ? "all" : "one";
+      musicState.repeatChosen = true;
+      persistMusicState();
+      updateMusicDock();
+      toast(musicState.repeat === "one" ? "已切换为单曲循环。" : "已切换为列表循环。");
+    });
+    $("#musicVolume").addEventListener("input", (event) => setMusicVolume(event.target.value));
+    $("#musicSeek").addEventListener("input", (event) => {
+      const audio = $("#musicAudio");
+      if (Number.isFinite(audio.duration) && audio.duration > 0) audio.currentTime = audio.duration * Number(event.target.value) / 1000;
+    });
+    const musicAudio = $("#musicAudio");
+    musicAudio.addEventListener("play", () => { updateMusicPlayButton(); updateMusicProgress(); });
+    musicAudio.addEventListener("pause", updateMusicPlayButton);
+    musicAudio.addEventListener("timeupdate", updateMusicProgress);
+    musicAudio.addEventListener("loadedmetadata", updateMusicProgress);
+    musicAudio.addEventListener("ended", handleMusicEnded);
+
+    [$("#primaryCard"), $("#secondaryCard")].forEach((button) => {
+      button.addEventListener("click", () => openSection(button.dataset.section));
+    });
+
+    $("#bannerRow").addEventListener("click", (event) => {
+      const pending = event.target.closest("[data-placeholder-promo]");
+      if (pending) { toast(pending.dataset.placeholderPromo); return; }
+      const button = event.target.closest("[data-section]");
+      if (button) openSection(button.dataset.section);
+    });
+
+    $("#quickGrid").addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (button) handleAction(button);
+    });
+
+    $("#quickPanelGrid").addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.dataset.action === "settings") { openSettings(); return; }
+      handleAction(button);
+    });
+
+    $("#quickPanelClose").addEventListener("click", closeLayers);
+    $("#quickPanelLayer").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeLayers(); });
+    $("#menuScrim").addEventListener("click", () => { if (state.menuOpen) setMainMenuState(false); });
+    $("#settingsLayer").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeLayers(); });
+    $("#settingsCancel").addEventListener("click", closeLayers);
+    $("#settingsForm").addEventListener("submit", saveSettingsFromForm);
+    $("#settingsReset").addEventListener("click", resetSettings);
+    $("#wallpaperUploadBtn").addEventListener("click", () => $("#wallpaperFile").click());
+    $("#wallpaperFile").addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = "";
+      if (file) saveWallpaperFile(file);
+    });
+    $("#wallpaperEngineBtn").addEventListener("click", captureWallpaperEngine);
+    $("#wallpaperSelect").addEventListener("change", (event) => syncDraftWallpaper(event.target.value));
+    $("#wallpaperCropBtn").addEventListener("click", () => openCropLayer($("#wallpaperSelect").value));
+    $("#commissionArtUploadBtn").addEventListener("click", () => $("#commissionArtFile").click());
+    $("#commissionArtFile").addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = "";
+      if (file) saveCommissionArtFile(file);
+    });
+    $("#commissionArtCropBtn").addEventListener("click", () => openCropLayer("commission-art"));
+    $("#cropZoomInBtn").addEventListener("click", () => {
+      draftCrop.zoom = Math.min(CROP_MAX_ZOOM, draftCrop.zoom + 10);
+      updateCropView();
+    });
+    $("#cropZoomOutBtn").addEventListener("click", () => {
+      draftCrop.zoom = Math.max(CROP_MIN_ZOOM, draftCrop.zoom - 10);
+      updateCropView();
+    });
+    $("#cropZoomResetBtn").addEventListener("click", () => {
+      draftCrop = cropDefaultFor(draftWallpaperId);
+      updateCropView();
+    });
+    $("#cropRotationInput").addEventListener("input", (event) => {
+      draftCrop.rotation = normalizedCropRotation(event.target.value);
+      updateCropView();
+    });
+    const rotateCropBy = (degrees) => {
+      draftCrop.rotation = normalizedCropRotation(draftCrop.rotation + degrees);
+      updateCropView();
+    };
+    $("#cropRotateLeftBtn").addEventListener("click", () => rotateCropBy(-5));
+    $("#cropRotateRightBtn").addEventListener("click", () => rotateCropBy(5));
+    $("#cropApplyBtn").addEventListener("click", applyCropLayer);
+    $("#cropCancelBtn").addEventListener("click", closeCropLayer);
+    $("#cropLayer").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeCropLayer(); });
+    const cropPreview = $("#wallpaperCropFrame");
+    cropPreview.addEventListener("wheel", (event) => {
+      if (!cropIsAdjustable(draftWallpaperId)) return;
+      event.preventDefault();
+      draftCrop.zoom = Math.max(CROP_MIN_ZOOM, Math.min(CROP_MAX_ZOOM, draftCrop.zoom + (event.deltaY < 0 ? 10 : -10)));
+      updateCropView();
+    }, { passive: false });
+    cropPreview.addEventListener("pointerdown", (event) => {
+      if (!cropIsAdjustable(draftWallpaperId)) return;
+      const overflow = cropOverflowAtZoom();
+      const rotationRad = normalizedCropRotation(draftCrop.rotation) * Math.PI / 180;
+      cropDrag = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        rect: cropPreview.getBoundingClientRect(),
+        baseX: draftCrop.x,
+        baseY: draftCrop.y,
+        overflowW: overflow ? overflow.width : 1,
+        overflowH: overflow ? overflow.height : 1,
+        rotationRad,
+        rotationScale: cropRotationScale(cropPreview.clientWidth, cropPreview.clientHeight, draftCrop.rotation),
+      };
+      cropPreview.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    cropPreview.addEventListener("pointermove", (event) => {
+      if (!cropDrag || event.pointerId !== cropDrag.pointerId) return;
+      const fx = (event.clientX - cropDrag.startX) / cropDrag.rect.width;
+      const fy = (event.clientY - cropDrag.startY) / cropDrag.rect.height;
+      const cos = Math.cos(cropDrag.rotationRad);
+      const sin = Math.sin(cropDrag.rotationRad);
+      const aspect = cropDrag.rect.width / cropDrag.rect.height;
+      const localX = (fx * cos + fy / aspect * sin) / cropDrag.rotationScale;
+      const localY = (-fx * aspect * sin + fy * cos) / cropDrag.rotationScale;
+      const safeW = Math.abs(cropDrag.overflowW) > 0.0001 ? cropDrag.overflowW : 1;
+      const safeH = Math.abs(cropDrag.overflowH) > 0.0001 ? cropDrag.overflowH : 1;
+      draftCrop.x = Math.max(0, Math.min(100, Math.round(cropDrag.baseX - localX * 100 / safeW)));
+      draftCrop.y = Math.max(0, Math.min(100, Math.round(cropDrag.baseY - localY * 100 / safeH)));
+      updateCropView();
+    });
+    ["pointerup", "pointercancel"].forEach((name) => cropPreview.addEventListener(name, () => { cropDrag = null; }));
+
+    const cropHandle = $("#cropTransformHandle");
+    cropHandle.addEventListener("pointerdown", (event) => {
+      if (!cropIsAdjustable(draftWallpaperId) || draftWallpaperId === "commission-art") return;
+      const rect = cropPreview.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const dx = event.clientX - centerX;
+      const dy = event.clientY - centerY;
+      const angle = Math.atan2(dy, dx);
+      cropTransformDrag = {
+        pointerId: event.pointerId,
+        centerX,
+        centerY,
+        startDistance: Math.max(1, Math.hypot(dx, dy)),
+        startZoom: draftCrop.zoom,
+        startRotation: draftCrop.rotation,
+        lastAngle: angle,
+        accumulatedAngle: 0,
+      };
+      cropHandle.setPointerCapture(event.pointerId);
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    cropHandle.addEventListener("pointermove", (event) => {
+      const drag = cropTransformDrag;
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      event.preventDefault();
+      const dx = event.clientX - drag.centerX;
+      const dy = event.clientY - drag.centerY;
+      const distance = Math.max(1, Math.hypot(dx, dy));
+      draftCrop.zoom = Math.max(CROP_MIN_ZOOM, Math.min(CROP_MAX_ZOOM, Math.round(drag.startZoom * distance / drag.startDistance)));
+      const angle = Math.atan2(dy, dx);
+      let delta = angle - drag.lastAngle;
+      while (delta > Math.PI) delta -= Math.PI * 2;
+      while (delta < -Math.PI) delta += Math.PI * 2;
+      drag.accumulatedAngle += delta;
+      drag.lastAngle = angle;
+      draftCrop.rotation = normalizedCropRotation(drag.startRotation + drag.accumulatedAngle * 180 / Math.PI);
+      updateCropView();
+    });
+    ["pointerup", "pointercancel"].forEach((name) => cropHandle.addEventListener(name, (event) => {
+      if (cropTransformDrag && cropTransformDrag.pointerId === event.pointerId) cropTransformDrag = null;
+    }));
+
+    $("#sectionTabs").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-tab]");
+      if (!button || !state.section) return;
+      state.tab = button.dataset.tab;
+      renderTabs(C.sections[state.section]);
+      if (state.ready) renderCards();
+    });
+    $("#sectionSearch").addEventListener("input", (event) => {
+      state.query = event.target.value || "";
+      if (state.ready) renderCards();
+    });
+    $("#commissionViewToggle").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-commission-view]");
+      if (!button) return;
+      commissionView = button.dataset.commissionView === "gallery" ? "gallery" : "cards";
+      try { localStorage.setItem(COMMISSION_VIEW_KEY, commissionView); } catch (e) {}
+      updateCommissionControls();
+      if (state.section === "commissions" && state.ready) renderCards();
+    });
+    $("#commissionUploadOpenBtn").addEventListener("click", openCommissionUpload);
+    $("#commissionUploadPickBtn").addEventListener("click", () => $("#commissionFilesInput").click());
+    $("#commissionFilesInput").addEventListener("change", (event) => {
+      const files = Array.from(event.target.files || []);
+      event.target.value = "";
+      if (files.length) addCommissionDrafts(files);
+    });
+    $("#commissionBulkApplyBtn").addEventListener("click", applyCommissionBulkTags);
+    $("#commissionUploadCancelBtn").addEventListener("click", closeCommissionUpload);
+    $("#commissionUploadSaveBtn").addEventListener("click", saveCommissionDrafts);
+    $("#commissionUploadLayer").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeCommissionUpload(); });
+    $("#commissionDraftList").addEventListener("input", (event) => {
+      const row = event.target.closest(".commission-draft");
+      if (!row) return;
+      const draft = commissionDraft[Number(row.dataset.draftIndex)];
+      if (!draft) return;
+      if (event.target.classList.contains("commission-draft-title")) draft.title = event.target.value;
+      else if (event.target.classList.contains("commission-draft-tags")) draft.tags = parseCommissionTags(event.target.value);
+    });
+    $("#commissionDraftList").addEventListener("click", (event) => {
+      const remove = event.target.closest("[data-draft-remove]");
+      if (!remove) return;
+      const draft = commissionDraft[Number(remove.dataset.draftRemove)];
+      if (draft && draft.url) URL.revokeObjectURL(draft.url);
+      commissionDraft.splice(Number(remove.dataset.draftRemove), 1);
+      renderCommissionDrafts();
+    });
+    $("#commissionDetailLayer").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeCommissionDetail(); });
+    $("#commissionDetailCloseBtn").addEventListener("click", closeCommissionDetail);
+    $("#commissionDetailSaveBtn").addEventListener("click", saveCommissionDetail);
+    $("#commissionReplaceBtn").addEventListener("click", () => $("#commissionReplaceInput").click());
+    $("#commissionReplaceInput").addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = "";
+      if (file) replaceCommissionDetailImage(file);
+    });
+    $("#commissionDetailWallpaperBtn").addEventListener("click", setCommissionAsWallpaper);
+    $("#commissionDetailButtonBgBtn").addEventListener("click", setCommissionAsButtonArt);
+    $("#sectionFilterBtn").addEventListener("click", () => toast("在搜索框里输入文字，就能筛选当前页面的卡片。"));
+    $("#sectionHelp").addEventListener("click", () => openSection("about"));
+    $("#sectionCards").addEventListener("click", (event) => {
+      const createOc = event.target.closest("[data-oc-create]");
+      if (createOc) { openOcEditor(null); return; }
+      const ocCard = event.target.closest("[data-oc-open]");
+      if (ocCard) { openOcDetail(ocCard.dataset.ocOpen); return; }
+      const commission = event.target.closest("[data-commission-open]");
+      if (commission) { openCommissionDetail(commission.dataset.commissionOpen); return; }
+      const placeholder = event.target.closest("[data-placeholder]");
+      if (placeholder) toast(`「${placeholder.dataset.placeholder}」还是占位内容，可以点左上角的铅笔按钮编辑，或在 content.js 里换成自己的链接。`);
+    });
+
+    $("#navBack").addEventListener("click", goBack);
+    $("#navMenu").addEventListener("click", toggleMainMenu);
+    $("#navHome").addEventListener("click", goHome);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        if (!$("#cropLayer").classList.contains("hidden")) closeCropLayer();
+        else if (ocArtPlacement) cancelOcArtPlacement();
+        else if (!$("#ocEditorLayer").classList.contains("hidden")) requestCloseOcEditor();
+        else if (!$("#contentEditorLayer").classList.contains("hidden")) requestCloseEditor();
+        else if (!$("#commissionUploadLayer").classList.contains("hidden")) closeCommissionUpload();
+        else if (!$("#commissionDetailLayer").classList.contains("hidden")) closeCommissionDetail();
+        else if (!$("#musicLayer").classList.contains("hidden")) closeMusicPlayer();
+        else if (layerIsOpen()) closeLayers();
+        else if (state.menuOpen) setMainMenuState(false);
+        else if (state.section) goHome();
+      }
+    });
+  }
+
+  async function init() {
+    renderStatic();
+    bindEvents();
+    setMainMenuState(false);
+    updateClock();
+    setInterval(updateClock, 1000);
+    fitPhone();
+    window.addEventListener("resize", () => {
+      fitPhone();
+      refreshOcDetailArtLayout();
+    });
+    await restoreCustomWallpaper();
+    await restoreCommissionItems();
+    await restoreMusic();
+    await restoreOcProfiles();
+    applySettings();
+    drawCommissionArt();
+    updateCommissionControls();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();

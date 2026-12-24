@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ecd6ba">
+  <meta name="description" content="一个正在搭建中的个人主页。">
+  <title>你的名字｜个人主页</title>
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="share-guest.css">
+</head>
+<body>
+  <div class="phone" id="app">
+    <div class="wallpaper" id="wallpaper" aria-hidden="true"></div>
+    <div class="wallpaper-video-layer hidden" id="wallpaperVideoLayer" aria-hidden="true">
+      <video class="wallpaper-video" id="wallpaperVideo" muted loop playsinline preload="auto"></video>
+    </div>
+
+    <div class="screen">
+      <header class="sysbar" aria-label="站点状态">
+        <span class="sys-time" id="sysTime">--:--</span>
+        <span class="sys-signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="rank-chip"><small id="rankLabel">HOME</small><b id="rankValue">01</b></span>
+        <span class="user-chip"><small>NAME</small><b id="siteNameTop">你的名字</b></span>
+        <span class="sys-token"><span aria-hidden="true">✦</span><b id="siteCounter">∞</b></span>
+      </header>
+
+      <main class="content" id="content">
+        <section class="home-view" id="homeView" aria-label="主页">
+          <div class="top-row">
+            <div class="round-actions">
+              <button class="round-btn" id="settingsBtn" type="button" aria-label="首页设置" title="首页设置">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.1 1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.88.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.88v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/></svg>
+              </button>
+              <button class="round-btn music-btn" id="musicBtn" type="button" aria-label="打开音乐播放器" title="音乐播放器">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </button>
+            </div>
+            <div class="hero-clock" id="heroClock" aria-hidden="true">
+              <div class="hero-date" id="bigDate">12/22 TUE</div>
+              <div class="hero-time" id="bigTime">21:52</div>
+            </div>
+          </div>
+
+          <div class="home-panel" id="homeMenu">
+            <button class="hero-card hero-primary" id="primaryCard" type="button">
+              <svg class="hero-net" viewBox="0 0 142 100" aria-hidden="true">
+                <g fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2">
+                  <path d="M5 28h30l14 13M5 78h31l12-13M70 3v13M116 32l-16 17M116 75l-17-15"/>
+                </g>
+                <g fill="rgba(255,255,255,.28)">
+                  <circle cx="5" cy="28" r="5"/><circle cx="5" cy="78" r="5"/><circle cx="70" cy="3" r="4.5"/>
+                  <circle cx="116" cy="32" r="5"/><circle cx="116" cy="75" r="5"/>
+                </g>
+                <circle cx="73" cy="51" r="28" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.45)"/>
+                <text x="73" y="48" text-anchor="middle" fill="rgba(255,255,255,.82)" font-size="8" font-weight="700" letter-spacing="1">HELLO</text>
+                <text x="73" y="61" text-anchor="middle" fill="rgba(255,255,255,.92)" font-size="12" font-weight="800">ME</text>
+              </svg>
+              <span class="hero-copy">
+                <span class="hero-kicker" id="primaryKicker">PORTFOLIO</span>
+                <strong id="primaryTitle">作品 / 项目</strong>
+                <small id="primaryHint">看看我在做什么</small>
+              </span>
+            </button>
+
+            <button class="hero-card hero-story" id="secondaryCard" type="button">
+              <span class="film-strip" aria-hidden="true"><span>▶</span></span>
+              <span class="hero-copy">
+                <span class="hero-kicker" id="secondaryKicker">STORY</span>
+                <strong id="secondaryTitle">日志 / 近况</strong>
+                <small id="secondaryHint">记录现在的进度</small>
+              </span>
+            </button>
+
+            <div class="banner-row" id="bannerRow" aria-label="精选"></div>
+            <div class="quick-grid" id="quickGrid"></div>
+            <p class="site-bio" id="siteBio"></p>
+          </div>
+        </section>
+
+        <section class="page-view hidden" id="sectionView" aria-live="polite">
+          <header class="section-banner">
+            <span class="section-eyebrow" id="sectionEyebrow"></span>
+            <div class="section-title-row">
+              <h1 id="sectionTitle"></h1>
+              <button class="section-book" id="sectionHelp" type="button" aria-label="关于">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+              </button>
+            </div>
+          </header>
+          <div class="section-tabs" id="sectionTabs" role="tablist" aria-label="筛选分类"></div>
+          <div class="section-toolbar">
+            <label class="search-box">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+              <input id="sectionSearch" type="search" placeholder="搜索…" autocomplete="off" aria-label="搜索当前页面">
+            </label>
+            <button class="filter-btn" id="sectionFilterBtn" type="button" aria-label="筛选帮助" title="筛选">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+            </button>
+          </div>
+          <div class="commission-controls hidden" id="commissionControls">
+            <button class="commission-upload-btn" id="commissionUploadOpenBtn" type="button">＋ 上传稿件</button>
+            <div class="commission-view-toggle" id="commissionViewToggle" role="group" aria-label="约稿图片视图">
+              <button type="button" data-commission-view="cards" aria-pressed="true">卡片</button>
+              <button type="button" data-commission-view="gallery" aria-pressed="false">大图</button>
+            </div>
+          </div>
+          <div class="section-summary"><span id="sectionSubtitle"></span><small id="sectionCount"></small></div>
+          <div class="section-cards" id="sectionCards"></div>
+        </section>
+
+        <section class="oc-detail-view hidden" id="ocDetailView" aria-label="角色档案">
+          <div class="oc-detail-stage" id="ocDetailStage">
+            <div class="oc-detail-bg" id="ocDetailBg" aria-hidden="true"></div>
+            <img class="oc-detail-art" id="ocDetailArt" alt="" hidden>
+            <div class="oc-detail-art-empty" id="ocDetailArtEmpty">
+              <span class="oc-art-empty-icon" aria-hidden="true">✎</span>
+              <strong>还没有立绘</strong>
+              <small>点右上角「编辑角色」上传图片</small>
+            </div>
+
+            <header class="oc-detail-bar">
+              <div class="oc-detail-bar-copy">
+                <small>MEMBER FILE</small>
+                <strong id="ocDetailBarTitle">角色档案</strong>
+              </div>
+              <div class="oc-detail-bar-tools">
+                <button class="oc-art-edit-btn" id="ocArtEditBtn" type="button" aria-label="自由摆放立绘" title="自由摆放立绘的大小和位置">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20"/><path d="m9 5 3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>
+                  <span>摆放立绘</span>
+                </button>
+                <button class="oc-edit-btn" id="ocEditBtn" type="button" aria-label="编辑当前角色">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="m15 5 4 4"/></svg>
+                  <span>编辑角色</span>
+                </button>
+                <div class="oc-variant-picker">
+                  <button class="oc-variant-btn" id="ocVariantBtn" type="button" aria-haspopup="listbox" aria-expanded="false" title="切换立绘版本">
+                    <span id="ocVariantLabel">默认立绘</span>
+                    <span class="oc-variant-caret" aria-hidden="true">⌄</span>
+                  </button>
+                  <div class="oc-variant-menu hidden" id="ocVariantMenu" role="listbox" aria-label="立绘版本"></div>
+                </div>
+              </div>
+            </header>
+
+            <div class="oc-art-layout-bar hidden" id="ocArtLayoutBar" role="group" aria-label="立绘摆放工具">
+              <div class="oc-art-layout-head">
+                <strong>自由摆放立绘</strong>
+                <small>按住画面任意处拖动位置 · 滚轮或滑杆调整大小</small>
+              </div>
+              <div class="oc-art-layout-row">
+                <button id="ocArtScaleOutBtn" type="button" aria-label="缩小立绘" title="缩小 10%">−</button>
+                <input id="ocArtScaleInput" type="range" min="1" max="400" step="1" value="100" aria-label="立绘大小">
+                <output id="ocArtScaleValue">100%</output>
+                <button id="ocArtScaleInBtn" type="button" aria-label="放大立绘" title="放大 10%">＋</button>
+                <button id="ocArtResetBtn" type="button" title="恢复默认大小与位置">重置</button>
+              </div>
+              <div class="oc-art-layout-actions">
+                <button id="ocArtCancelBtn" type="button">取消</button>
+                <button id="ocArtSaveBtn" type="button">固定并保存</button>
+              </div>
+            </div>
+
+            <div class="oc-detail-right">
+              <div class="oc-namecard">
+                <div class="oc-detail-name" id="ocDetailName"></div>
+                <div class="oc-detail-roman" id="ocDetailRoman"></div>
+                <span class="oc-name-rule" aria-hidden="true"></span>
+              </div>
+              <div class="oc-action-row" aria-label="角色互动占位按钮">
+                <button class="oc-action-btn" type="button" data-oc-action="参加乐曲">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                  <span>参加乐曲</span>
+                </button>
+                <button class="oc-action-btn" type="button" data-oc-action="麦克风">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg>
+                  <span>麦克风</span>
+                </button>
+                <button class="oc-action-btn" type="button" data-oc-action="演出">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9M12.4 3.4l3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+                  <span>演出</span>
+                </button>
+              </div>
+              <button class="oc-intro-card" id="ocIntroCard" type="button" aria-label="上传或更换自我介绍图片">
+                <span class="oc-crop-media oc-intro-media" id="ocIntroMedia" hidden><img id="ocIntroImage" alt="" hidden></span>
+                <span class="oc-intro-placeholder" id="ocIntroPlaceholder">
+                  <span class="oc-intro-plus" aria-hidden="true">＋</span>
+                  <strong>自我介绍图片</strong>
+                  <small>点击上传横图</small>
+                </span>
+                <span class="oc-intro-tag">SELF INTRO</span>
+              </button>
+            </div>
+
+            <div class="oc-detail-bottom">
+              <div class="oc-info-pill"><span>CHARACTER</span> INFO</div>
+              <div class="oc-info-card" id="ocDetailInfo"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <div class="menu-scrim hidden" id="menuScrim" aria-hidden="true"></div>
+
+      <nav class="bottom-nav" id="bottomNav" aria-label="主导航">
+        <button id="navBack" type="button" aria-label="返回" title="返回">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+        </button>
+        <button id="navMenu" class="nav-menu-btn" type="button" aria-label="打开主菜单" aria-expanded="false" title="主菜单">
+          <svg class="icon-menu" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h13"/></svg>
+          <svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          <span class="nav-notice-dot" aria-hidden="true"></span>
+        </button>
+        <button id="navHome" type="button" aria-label="回到主页" title="主页">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>
+        </button>
+      </nav>
+    </div>
+
+    <div class="subpage-menu-host hidden" id="subpageMenuHost" aria-label="当前页面上的主菜单"></div>
+
+    <div class="layer hidden" id="quickPanelLayer" role="dialog" aria-modal="true" aria-label="快捷菜单">
+      <div class="quick-sheet modal-pop">
+        <div class="sheet-caption">QUICK MENU <span>快捷面板</span></div>
+        <button class="layer-x" id="quickPanelClose" type="button" aria-label="关闭快捷面板">×</button>
+        <div class="quick-panel-grid" id="quickPanelGrid"></div>
+      </div>
+    </div>
+
+    <div class="layer hidden" id="settingsLayer" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
+      <form class="modal-box modal-pop" id="settingsForm">
+        <div class="modal-header" id="settingsHeading">首页设置</div>
+        <div class="modal-body">
+          <p class="modal-hint">像换壁纸和时钟一样，把首页调成自己喜欢的样子。</p>
+          <label class="form-label" for="wallpaperSelect">壁纸</label>
+          <select id="wallpaperSelect"></select>
+          <div class="wallpaper-actions">
+            <button class="wallpaper-action" id="wallpaperUploadBtn" type="button">上传图片 / GIF / 视频</button>
+            <button class="wallpaper-action" id="wallpaperEngineBtn" type="button">抓取小红车当前壁纸</button>
+          </div>
+          <input id="wallpaperFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden>
+          <p class="field-help">上传文件只保存在本浏览器（IndexedDB），不会上传网络。支持 PNG、JPG、GIF、WebP 和 MP4 / WebM；文件上限 80MB。</p>
+          <p class="field-help engine-status" id="wallpaperEngineStatus">正在检查 Wallpaper Engine…</p>
+          <p class="field-help">“抓取小红车当前壁纸”会临时打开 Wallpaper Engine 的小窗口并抓约 2.5 秒成循环，然后自动关闭；不会改变你的桌面壁纸。</p>
+          <button class="recrop-btn hidden" id="wallpaperCropBtn" type="button">重新裁剪当前壁纸</button>
+          <div class="commission-art-setting">
+            <span class="form-label">约稿按钮背景图</span>
+            <p class="field-help">替换首页第三块「约稿展示」大横幅的背景图。上传后可在固定比例取景框里拖动／缩放裁剪。</p>
+            <div class="wallpaper-actions">
+              <button class="wallpaper-action" id="commissionArtUploadBtn" type="button">上传 / 更换约稿图</button>
+              <button class="wallpaper-action hidden" id="commissionArtCropBtn" type="button">重新裁剪约稿图</button>
+            </div>
+            <input id="commissionArtFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <p class="field-help" id="commissionArtStatus">当前使用示例占位图。</p>
+          </div>
+          <label class="check-row"><input type="checkbox" id="showClockInput"><span><b>在首页显示大时钟</b><small>关掉后右上角只留下壁纸</small></span></label>
+          <label class="check-row"><input type="checkbox" id="showGreetingInput"><span><b>显示简介</b><small>在首页底部显示一句个人介绍</small></span></label>
+          <p class="content-note">文字和链接的默认内容在 <code>content.js</code> 中，改完刷新即可。</p>
+          <div class="modal-actions">
+            <button class="btn-ghost" id="settingsCancel" type="button">取消</button>
+            <button class="btn-primary" type="submit">保存</button>
+          </div>
+          <button class="reset-btn" id="settingsReset" type="button">恢复默认外观</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="layer crop-layer hidden" id="cropLayer" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
+      <div class="crop-dialog modal-pop">
+        <div class="modal-header" id="cropTitle">裁剪壁纸</div>
+        <div class="crop-dialog-body">
+          <p class="crop-tip">拖动画面调位置 · 右下圆点按住拖动可同时缩放/旋转 · 下方拉杆辅助</p>
+          <div class="crop-frame" id="wallpaperCropFrame" aria-label="固定比例的壁纸裁剪区域">
+            <div class="crop-mover" id="wallpaperCropMover">
+              <div class="crop-canvas" id="wallpaperCropCanvas"></div>
+              <video id="wallpaperCropVideo" muted loop playsinline preload="auto"></video>
+            </div>
+            <div class="crop-grid" aria-hidden="true"></div>
+            <button class="crop-transform-handle" id="cropTransformHandle" type="button" aria-label="按住拖动可同时缩放和旋转画面" title="按住拖动：离中心越远越大，转动改变旋转角度">⤢</button>
+          </div>
+          <div class="crop-zoom-bar">
+            <button id="cropZoomOutBtn" type="button" aria-label="缩小">−</button>
+            <output id="cropZoomValue">120%</output>
+            <button id="cropZoomInBtn" type="button" aria-label="放大">＋</button>
+            <button id="cropZoomResetBtn" type="button">重置</button>
+          </div>
+          <div class="crop-rotate-bar" id="cropRotateBar">
+            <button id="cropRotateLeftBtn" type="button" aria-label="逆时针旋转 5 度" title="逆时针旋转 5°">↺</button>
+            <label class="crop-rotate-control">
+              <span>旋转</span>
+              <input id="cropRotationInput" type="range" min="-180" max="180" step="1" value="0" aria-label="画面旋转角度">
+              <output id="cropRotationValue">0°</output>
+            </label>
+            <button id="cropRotateRightBtn" type="button" aria-label="顺时针旋转 5 度" title="顺时针旋转 5°">↻</button>
+          </div>
+          <p class="crop-ratio" id="cropRatioText">取景框与首页壁纸为同一比例（440 : 920）</p>
+          <div class="modal-actions">
+            <button class="btn-ghost" id="cropCancelBtn" type="button">取消</button>
+            <button class="btn-primary" id="cropApplyBtn" type="button">使用这个取景</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer crop-layer hidden" id="commissionUploadLayer" role="dialog" aria-modal="true" aria-labelledby="commissionUploadTitle">
+      <div class="commission-upload-dialog crop-dialog modal-pop">
+        <div class="modal-header" id="commissionUploadTitle">批量上传稿件</div>
+        <div class="commission-upload-body">
+          <p class="crop-tip">一次可选多张图片 · 每张可单独填写标题和自定义标签</p>
+          <div class="commission-upload-pick">
+            <button class="wallpaper-action" id="commissionUploadPickBtn" type="button">选择图片</button>
+            <span class="field-help" id="commissionUploadCount">还没选择图片</span>
+          </div>
+          <input id="commissionFilesInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+          <div class="commission-bulk-tags">
+            <input id="commissionBulkTags" type="text" placeholder="给这一批统一加标签，用逗号分隔" aria-label="批量标签">
+            <button class="wallpaper-action" id="commissionBulkApplyBtn" type="button">应用到全部</button>
+          </div>
+          <div class="commission-draft-list" id="commissionDraftList"></div>
+          <div class="modal-actions">
+            <button class="btn-ghost" id="commissionUploadCancelBtn" type="button">取消</button>
+            <button class="btn-primary" id="commissionUploadSaveBtn" type="button" disabled>保存稿件</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer commission-detail-layer hidden" id="commissionDetailLayer" role="dialog" aria-modal="true" aria-labelledby="commissionDetailHeading">
+      <div class="commission-detail-dialog crop-dialog modal-pop">
+        <div class="modal-header" id="commissionDetailHeading">稿件详情</div>
+        <div class="commission-detail-body">
+          <button class="commission-detail-close" id="commissionDetailCloseBtn" type="button" aria-label="关闭稿件详情">×</button>
+          <div class="commission-detail-image-wrap"><img id="commissionDetailImage" alt=""></div>
+          <div class="commission-detail-image-actions">
+            <button class="wallpaper-action" id="commissionReplaceBtn" type="button">替换图源</button>
+            <input id="commissionReplaceInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <span class="field-help">替换后会保留当前名字和标签</span>
+          </div>
+          <label class="commission-detail-field">
+            <span>稿件名字 <small>可留空 · 留空时页面不显示</small></span>
+            <input id="commissionDetailTitle" type="text" maxlength="80" placeholder="未填写名字" autocomplete="off">
+          </label>
+          <label class="commission-detail-field">
+            <span>自定义标签</span>
+            <input id="commissionDetailTags" type="text" placeholder="用逗号分隔，如：原创, 全身" autocomplete="off">
+          </label>
+          <div class="commission-detail-save-row">
+            <button class="btn-primary" id="commissionDetailSaveBtn" type="button">保存修改</button>
+          </div>
+          <div class="commission-detail-reuse">
+            <button class="commission-secondary-btn" id="commissionDetailWallpaperBtn" type="button">设为主页壁纸</button>
+            <button class="commission-secondary-btn" id="commissionDetailButtonBgBtn" type="button">设为约稿按钮背景图</button>
+          </div>
+          <p class="field-help">设为主页壁纸或按钮背景图后会进入现有裁剪框；确认取景后才会应用。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="music-layer hidden" id="musicLayer" role="dialog" aria-modal="true" aria-label="音乐播放器">
+      <header class="music-head">
+        <div class="music-head-row">
+          <div class="music-tabs" role="tablist" aria-label="音乐列表筛选">
+            <button class="music-tab is-active" id="musicAllTab" type="button" role="tab" aria-selected="true" data-music-filter="all">♪ All</button>
+            <button class="music-tab" id="musicFavTab" type="button" role="tab" aria-selected="false" data-music-filter="favorites">★ Favorite</button>
+          </div>
+          <div class="music-head-actions">
+            <button class="music-auto-btn is-active" id="musicAutoBtn" type="button" aria-pressed="true" title="按本地季节和昼夜自动选曲">季节·昼夜</button>
+            <button class="music-add-btn" id="musicAddBtn" type="button">＋ 添加音乐</button>
+            <button class="music-close-btn" id="musicCloseBtn" type="button" aria-label="关闭音乐播放器">×</button>
+          </div>
+        </div>
+      </header>
+      <input id="musicFilesInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple hidden>
+      <div class="music-list" id="musicList" aria-live="polite"></div>
+      <div class="music-dock">
+        <div class="music-now">
+          <span class="music-art music-now-art" id="musicNowArt" aria-hidden="true">♪</span>
+          <span class="music-now-copy">
+            <small id="musicNowCategory">LOCAL BGM</small>
+            <strong id="musicNowTitle">还没有音乐</strong>
+          </span>
+          <button class="music-fav-btn" id="musicNowFav" type="button" aria-label="收藏当前音乐" disabled>☆</button>
+        </div>
+        <div class="music-progress-row">
+          <time id="musicCurrentTime">0:00</time>
+          <input id="musicSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="播放进度" disabled>
+          <time id="musicDuration">0:00</time>
+        </div>
+        <div class="music-controls">
+          <button class="music-control-btn" id="musicPrevBtn" type="button" aria-label="上一首" disabled>⏮</button>
+          <button class="music-control-btn music-play-btn" id="musicPlayBtn" type="button" aria-label="播放" disabled>▶</button>
+          <button class="music-control-btn" id="musicNextBtn" type="button" aria-label="下一首" disabled>⏭</button>
+          <button class="music-control-btn music-repeat-btn" id="musicRepeatBtn" type="button" data-mode="all" aria-label="循环模式：列表循环" title="列表循环" disabled>↻</button>
+          <span class="music-volume-wrap" aria-hidden="true"><span>♪</span><input id="musicVolume" type="range" min="0" max="100" step="1" value="65" aria-label="音乐音量"></span>
+        </div>
+      </div>
+      <audio id="musicAudio" preload="auto"></audio>
+    </div>
+
+    <div class="layer editor-layer hidden" id="contentEditorLayer" role="dialog" aria-modal="true" aria-labelledby="editorHeading">
+      <div class="editor-sheet modal-pop">
+        <header class="editor-head">
+          <div class="editor-heading">
+            <small>CONTENT STUDIO · LOCAL</small>
+            <h2 id="editorHeading">站内内容编辑</h2>
+          </div>
+          <button class="editor-close-btn" id="editorCloseBtn" type="button" aria-label="关闭内容编辑器" title="关闭">×</button>
+        </header>
+        <p class="editor-scope">只改文字与卡片 · 保存会写入本地 content.js · 不影响壁纸 / BGM / 已上传约稿图</p>
+        <div class="editor-tabs" id="editorTabs" role="tablist" aria-label="编辑分类">
+          <button type="button" role="tab" data-editor-tab="site" aria-selected="true">站点文案</button>
+          <button type="button" role="tab" data-editor-tab="home" aria-selected="false">首页文案</button>
+          <button type="button" role="tab" data-editor-tab="sections" aria-selected="false">页面卡片</button>
+        </div>
+        <div class="editor-message hidden" id="editorMessage" role="alert"></div>
+        <div class="editor-body" id="editorBody"></div>
+        <footer class="editor-foot">
+          <span class="editor-state-text" id="editorStateText" aria-live="polite">准备读取…</span>
+          <div class="editor-foot-actions">
+            <button class="editor-discard-btn" id="editorDiscardBtn" type="button">还原更改</button>
+            <button class="editor-save-btn" id="editorSaveBtn" type="button">保存到站点</button>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <div class="layer editor-layer oc-editor-layer hidden" id="ocEditorLayer" role="dialog" aria-modal="true" aria-labelledby="ocEditorHeading">
+      <div class="editor-sheet modal-pop oc-editor-sheet">
+        <header class="editor-head">
+          <div class="editor-heading">
+            <small>OC STUDIO · LOCAL</small>
+            <h2 id="ocEditorHeading">编辑角色</h2>
+          </div>
+          <button class="editor-close-btn" id="ocEditorCloseBtn" type="button" aria-label="关闭角色编辑" title="关闭">×</button>
+        </header>
+        <p class="editor-scope">资料与图片只保存在本浏览器 IndexedDB · 不上传网络 · 不影响壁纸 / BGM / 约稿</p>
+        <div class="editor-tabs" id="ocEditorTabs" role="tablist" aria-label="角色编辑分类">
+          <button type="button" role="tab" data-oc-editor-tab="basic" aria-selected="true">基本资料</button>
+          <button type="button" role="tab" data-oc-editor-tab="images" aria-selected="false">图片 / 立绘</button>
+          <button type="button" role="tab" data-oc-editor-tab="details" aria-selected="false">角色情报</button>
+        </div>
+        <div class="editor-message hidden" id="ocEditorMessage" role="alert"></div>
+        <div class="editor-body" id="ocEditorBody"></div>
+        <footer class="editor-foot">
+          <span class="editor-state-text" id="ocEditorStateText" aria-live="polite">编辑角色资料</span>
+          <div class="editor-foot-actions">
+            <button class="editor-discard-btn" id="ocEditorCancelBtn" type="button">取消</button>
+            <button class="editor-save-btn" id="ocEditorSaveBtn" type="button">保存角色</button>
+          </div>
+        </footer>
+        <input id="ocImageFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <noscript>这个首页需要启用 JavaScript 才能显示 content.js 中的内容。</noscript>
+  <script src="content.js"></script>
+  <script src="share-seed.js"></script>
+  <script src="share-bootstrap.js"></script>
+</body>
+</html>

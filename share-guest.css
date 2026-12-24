@@ -1,0 +1,30 @@
+/* Read-only guest snapshot: keep viewing/navigation, hide content-changing controls. */
+html.share-guest #settingsBtn,
+html.share-guest #musicAddBtn,
+html.share-guest #commissionUploadOpenBtn,
+html.share-guest #ocCreateBtn,
+html.share-guest #ocEditBtn,
+html.share-guest #ocArtEditBtn,
+html.share-guest #commissionReplaceBtn,
+html.share-guest #commissionDetailSaveBtn,
+html.share-guest #commissionDetailWallpaperBtn,
+html.share-guest #commissionDetailButtonBgBtn,
+html.share-guest .oc-add-btn,
+html.share-guest .oc-edit-btn,
+html.share-guest .oc-art-edit-btn,
+html.share-guest [data-action="share-export"],
+html.share-guest [data-action="editor"] {
+  display: none !important;
+}
+html.share-guest #contentEditorLayer,
+html.share-guest #ocEditorLayer,
+html.share-guest #commissionUploadLayer,
+html.share-guest #cropLayer {
+  display: none !important;
+}
+html.share-guest #commissionDetailTitle,
+html.share-guest #commissionDetailTags {
+  pointer-events: none;
+  color: #6f8193;
+}
+html.share-guest .oc-intro-card { cursor: default; }
