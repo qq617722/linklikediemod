@@ -1618,7 +1618,7 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 
 @media (max-width: 480px) {
   body { padding: 0; }
-  .phone { left: 0; top: 0; width: 100vw; height: 100dvh; transform: none; border-radius: 0; box-shadow: none; }
+  .phone { left: 50%; top: 50%; width: 424px; height: 920px; transform: translate(-50%, -50%) scale(var(--phone-scale, 1)); border-radius: 28px; box-shadow: 0 20px 55px rgba(36, 25, 18, .38), 0 0 0 1px rgba(255, 255, 255, .3); }
 }
 @media (max-width: 380px) {
   .sys-token { display: none; }
@@ -2257,3 +2257,10 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .subpage-menu-host { padding: 130px 0 0; justify-content: flex-start; }
 .subpage-menu-host .home-panel { overscroll-behavior: contain; }
 .phone.menu-open .content { overflow-y: hidden; }
+
+/* On phones the whole 424x920 game frame scales together, preserving the desktop composition.
+   Viewport-relative vw units are pinned back to their design-width values inside that frame. */
+@media (max-width: 480px) {
+  .novel-chapter-carousel .novel-outline-item { flex-basis: 300px; }
+  .crop-frame { width: 260px; }
+}

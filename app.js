@@ -209,7 +209,8 @@
 
   function fitPhone() {
     if (window.innerWidth <= 480) {
-      document.documentElement.style.removeProperty("--phone-scale");
+      const mobileScale = Math.min(window.innerWidth / 424, window.innerHeight / 920);
+      document.documentElement.style.setProperty("--phone-scale", String(Math.max(.35, mobileScale)));
       return;
     }
     const scale = Math.min(1, (window.innerHeight - 36) / 920, (window.innerWidth - 36) / 424);
@@ -6985,6 +6986,9 @@
     updateClock();
     setInterval(updateClock, 1000);
     fitPhone();
+    requestAnimationFrame(fitPhone);
+    setTimeout(fitPhone, 180);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", fitPhone);
     window.addEventListener("resize", () => {
       fitPhone();
       refreshOcDetailArtLayout();
