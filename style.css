@@ -1891,6 +1891,39 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .phone::after { transition: opacity .2s ease; }
 .phone.wallpaper-grain-off::after { opacity: 0; }
 
+/* Two genuinely independent game-mode cards inside the frosted capsule. */
+.promo-card.promo-gacha .gacha-mode {
+  border: 2px solid rgba(255, 255, 255, .86);
+  border-radius: 19px;
+  box-sizing: border-box;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .26), 0 4px 8px rgba(52, 58, 92, .2);
+}
+.promo-card.promo-gacha .gacha-left {
+  top: 10px;
+  left: 6px;
+  z-index: 1;
+  width: 49%;
+  height: 61px;
+  border-radius: 19px;
+  background: #ff9d87;
+}
+.promo-card.promo-gacha .gacha-right {
+  top: 10px;
+  right: 7px;
+  z-index: 2;
+  width: 45.5%;
+  height: 62px;
+  border-radius: 19px;
+  background: #62b7f0;
+}
+.promo-card.promo-gacha .gacha-mode-image, .promo-card.promo-gacha .gacha-art {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background-position: center;
+}
+
 /* Menu opens as a complete overlay: background stays put, and the whole panel fits in one screen. */
 .subpage-menu-host { padding: 130px 0 0; justify-content: flex-start; }
 .subpage-menu-host .home-panel { overscroll-behavior: contain; }
