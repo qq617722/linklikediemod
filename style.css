@@ -666,6 +666,56 @@ svg { display: block; }
 .novel-rich-content p[style*="text-align: center"], .novel-rich-content h2[style*="text-align: center"], .novel-rich-content h3[style*="text-align: center"] { text-indent: 0; }
 .novel-rt-actions { display: flex; justify-content: flex-end; gap: 7px; }
 .novel-rt-actions #novelSectionSaveBtn { border-color: transparent; background: linear-gradient(100deg, #72a4df, #9893e5); color: #fff; }
+
+/* Activity-record visual language: immersive banners, timeline chapter cards and full-bleed section cards. */
+#sectionView.novels-mode { background: linear-gradient(180deg, rgba(246, 250, 255, .86), rgba(250, 247, 255, .93)); }
+#sectionView.novels-mode .section-summary #sectionSubtitle { display: none; }
+#sectionView.novels-mode .section-summary { justify-content: flex-end; padding-top: 3px; }
+#sectionView.novels-mode .section-cards.novel-card-grid { display: grid; grid-template-columns: 1fr; gap: 16px; padding: 7px 14px 30px; }
+#sectionView.novels-mode .novel-admin-bar { margin-top: 6px; background: rgba(255,255,255,.72); border-color: rgba(255,255,255,.88); box-shadow: 0 5px 18px rgba(65,80,125,.1); }
+#sectionView.novels-mode .section-tabs { justify-content: flex-start; gap: 18px; padding-left: 15px; }
+.content-card.novel-card { position: relative; display: block; width: 100%; min-height: 214px; padding: 0; overflow: hidden; border: 1px solid rgba(255,255,255,.75); border-radius: 20px; background: #879bdc; color: #fff; text-align: left; box-shadow: 0 10px 24px rgba(48,61,104,.22); isolation: isolate; transition: transform .18s ease, box-shadow .18s ease; }
+.content-card.novel-card:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(48,61,104,.27); }
+.novel-banner-bg, .novel-banner-scrim { position: absolute; inset: 0; pointer-events: none; }
+.novel-banner-bg { z-index: -2; display: block; overflow: hidden; background: linear-gradient(135deg, #7c96dd, #aa95e5 52%, #e5b7dc); }
+.novel-card.accent-warm .novel-banner-bg { background: linear-gradient(135deg, #d7a16d, #e7c382 48%, #e9d3b0); }
+.novel-card.accent-sky .novel-banner-bg { background: linear-gradient(135deg, #69b4df, #91c7e5 48%, #c1dbf3); }
+.novel-card.accent-mint .novel-banner-bg { background: linear-gradient(135deg, #55b4a3, #8bcfc2 48%, #c7e6df); }
+.novel-card.accent-rose .novel-banner-bg { background: linear-gradient(135deg, #dc8eab, #e8aeca 48%, #f1d4de); }
+.novel-banner-art { position: absolute; inset: 0; display: block; background: radial-gradient(ellipse at 82% 16%, rgba(255,255,255,.42) 0 5%, transparent 5.5%), radial-gradient(ellipse at 82% 16%, transparent 0 12%, rgba(255,255,255,.22) 12.5% 13.2%, transparent 13.7%), radial-gradient(ellipse at 82% 16%, transparent 0 20%, rgba(255,255,255,.16) 20.4% 21%, transparent 21.5%), radial-gradient(ellipse at 20% 116%, rgba(255,255,255,.15) 0 36%, transparent 36.5%); }
+.novel-banner-art::after { content: "NOVEL"; position: absolute; right: 14px; top: 48px; color: rgba(255,255,255,.2); font: 800 49px/1 Georgia, serif; letter-spacing: .04em; transform: rotate(-7deg); }
+.novel-banner-scrim { z-index: -1; display: block; background: linear-gradient(180deg, rgba(24,34,64,.17) 0%, rgba(24,34,64,0) 25%, rgba(23,32,58,.28) 48%, rgba(19,28,54,.85) 100%); }
+.novel-banner-top { position: absolute; top: 13px; left: 14px; right: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #fff; }
+.novel-banner-top > span { padding: 3px 8px; border: 1px solid rgba(255,255,255,.62); border-radius: 12px; background: rgba(38,45,90,.23); font: 800 8px/1.3 Georgia, serif; letter-spacing: .1em; backdrop-filter: blur(5px); }
+.novel-banner-top small { font: 700 8px/1 Georgia, serif; letter-spacing: .12em; opacity: .8; }
+.novel-banner-copy { position: absolute; left: 17px; right: 17px; bottom: 15px; display: block; text-align: center; }
+.novel-banner-kicker { display: block; margin-bottom: 5px; color: rgba(255,255,255,.82); font-size: 8px; font-weight: 700; letter-spacing: .1em; }
+.novel-card .novel-banner-copy .card-title { margin: 0 0 5px; color: #fff; font: 700 27px/1.2 "Noto Serif SC", "Songti SC", SimSun, serif; letter-spacing: .04em; text-shadow: 0 2px 8px rgba(15,22,48,.4); }
+.novel-card .novel-banner-copy .card-desc { display: -webkit-box; max-width: 90%; margin: 0 auto 9px; overflow: hidden; color: rgba(255,255,255,.9); font-size: 9.5px; line-height: 1.6; text-shadow: 0 1px 5px rgba(15,22,48,.4); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.novel-banner-cta { position: absolute; right: 13px; bottom: 13px; display: none; align-items: center; gap: 5px; font-size: 8px; font-weight: 700; opacity: .85; }
+.novel-banner-cta b { font-size: 18px; font-weight: 400; }
+
+.novel-outline-side b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #72899f; color: #fff; font-size: 12px; line-height: 1; }
+.novel-outline-side b { font-size: 0; }
+.novel-outline-side b::after { content: "✓"; font-size: 12px; }
+.novel-outline-card.has-image .novel-outline-side b { background: rgba(26,35,55,.63); }
+.novel-outline-card { min-height: 72px; border-radius: 14px; }
+
+.novel-studio-layer { padding: 0; align-items: stretch; justify-content: center; }
+.novel-studio-layer .novel-studio-sheet { width: min(480px, 100%); max-height: 100dvh; height: 100dvh; border-radius: 0; display: flex; flex-direction: column; background: linear-gradient(180deg, rgba(249,251,255,.97), rgba(245,248,255,.98)); }
+.novel-studio-layer .editor-head { min-height: 70px; border-radius: 0 0 22px 22px; padding-left: 22px; }
+.novel-studio-layer .editor-body { flex: 1 1 auto; min-height: 0; }
+.novel-subsection-grid { position: relative; grid-template-columns: 1fr; gap: 12px; padding-left: 8px; }
+.novel-subsection-grid::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 12px; width: 2px; background: linear-gradient(180deg, #9dbfe8, #a7a1e6); }
+.novel-subsection-card { flex-direction: row; align-items: center; justify-content: flex-start; gap: 9px; min-height: 102px; padding: 12px 13px 12px 19px; border-radius: 16px; background: linear-gradient(120deg, #a9b9ed, #b9a6e6 50%, #d6bee9); color: #fff; box-shadow: 0 7px 16px rgba(73,82,132,.19); }
+.novel-subsection-card::before { content: ""; position: absolute; left: -13px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border: 2px solid #99b8e5; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #e9f1fd; z-index: 2; }
+.novel-subsection-card:not(.has-image) { background-image: radial-gradient(circle at 86% 12%, rgba(255,255,255,.28) 0 7%, transparent 7.5%), radial-gradient(circle at 86% 12%, transparent 0 16%, rgba(255,255,255,.19) 16.5% 17.5%, transparent 18%), linear-gradient(120deg, #819fe0, #9a95e3 52%, #ccb2e2); }
+.novel-subsection-card.has-image::after { background: linear-gradient(90deg, rgba(22,29,55,.72), rgba(24,34,63,.17)); }
+.novel-subsection-code { position: absolute; left: 16px; top: 9px; margin: 0; border: 1px solid rgba(255,255,255,.7); background: rgba(255,255,255,.24); color: #fff; font: 800 9px/1.3 Georgia, serif; letter-spacing: .06em; backdrop-filter: blur(4px); }
+.novel-subsection-card strong { margin-top: auto; color: #fff; font: 700 20px/1.3 "Noto Serif SC", "Songti SC", SimSun, serif; text-shadow: 0 2px 7px rgba(24,30,63,.28); }
+.novel-subsection-card small { color: rgba(255,255,255,.84); font-size: 8.5px; }
+.novel-section-hero { border-radius: 18px; padding: 17px 14px; background: linear-gradient(120deg, rgba(225,238,252,.92), rgba(238,231,252,.92)); }
+.novel-section-hero.has-image { background: #6379a6; }
 @media (max-width: 380px) { .novel-chapters-head { align-items: flex-start; } .novel-studio-sheet .editor-foot { gap: 6px; } }
 .commission-upload-btn { padding: 6px 11px; border: 1px solid rgba(255, 255, 255, .9); border-radius: 13px; background: linear-gradient(100deg, #69aee0, #8d9de8); color: #fff; font-size: 10px; font-weight: 800; box-shadow: 0 3px 8px rgba(99, 130, 190, .22); }
 .commission-view-toggle { display: flex; gap: 2px; padding: 2px; border: 1px solid rgba(100, 132, 158, .16); border-radius: 14px; background: rgba(255, 255, 255, .78); }

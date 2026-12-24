@@ -2827,14 +2827,15 @@
     const excerpt = profile.summary || firstText.slice(0, 100) || "点开即可编辑章节标题与正文。";
     const cover = novelAssetUrl(novelMediaKey("cover", profile.id));
     return `<button class="content-card novel-card accent-${esc(profile.accent || "lavender")}" type="button" data-novel-open="${esc(profile.id)}" aria-label="打开小说：${esc(profile.title)}">
-      <div class="card-art">${cover ? `<img class="novel-cover-img" src="${esc(cover)}" alt="">` : ""}<span>${esc(profile.status || "NOVEL")}</span></div>
-      <div class="card-body">
-        <span class="card-status">${esc(profile.status || "NOVEL")}</span>
+      <span class="novel-banner-bg">${cover ? `<img class="novel-cover-img" src="${esc(cover)}" alt="">` : `<span class="novel-banner-art" aria-hidden="true"></span>`}</span>
+      <span class="novel-banner-scrim" aria-hidden="true"></span>
+      <span class="novel-banner-top"><span>${esc(profile.status || "NOVEL")}</span><small>${chapters.length} CHAPTERS</small></span>
+      <span class="novel-banner-copy">
+        <small class="novel-banner-kicker">${esc(profile.category || "连载中")} · ${chapters.length} 章 · ${novelWordCount(profile)} 字</small>
         <h2 class="card-title">${esc(profile.title)}</h2>
         <p class="card-desc">${esc(excerpt)}</p>
-        <div class="tag-list"><span>${chapters.length} 章</span>${profile.category ? `<span>${esc(profile.category)}</span>` : ""}</div>
-        <span class="card-meta">${novelWordCount(profile)} 字 · ${READ_ONLY_SHARE ? "点击阅读" : "点击编辑"}</span>
-      </div>
+      </span>
+      <span class="novel-banner-cta">${READ_ONLY_SHARE ? "开始阅读" : "进入作品"}<b>›</b></span>
     </button>`;
   }
 
@@ -3542,6 +3543,7 @@
     const view = $("#sectionView");
     view.classList.remove("hidden");
     view.classList.toggle("oc-members-mode", id === "oc");
+    view.classList.toggle("novels-mode", id === "novels");
     view.style.animation = "none";
     void view.offsetWidth;
     view.style.animation = "";
