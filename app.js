@@ -209,11 +209,19 @@
   }
 
   function fitPhone() {
-    if (window.innerWidth <= 480) {
-      const mobileScale = Math.min(window.innerWidth / 424, window.innerHeight / 920);
-      document.documentElement.style.setProperty("--phone-scale", String(Math.max(.35, mobileScale)));
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+    const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
+    if (viewportWidth <= 480) {
+      const root = document.documentElement;
+      const scale = Math.min(1.25, Math.max(.35, viewportWidth / 424));
+      const canvasHeight = 920 * scale;
+      root.style.setProperty("--phone-scale", String(scale));
+      root.style.setProperty("--phone-top", `${Math.max(0, (viewportHeight - canvasHeight) / 2)}px`);
+      document.body.style.height = `${canvasHeight}px`;
       return;
     }
+    document.documentElement.style.removeProperty("--phone-top");
+    document.body.style.removeProperty("height");
     const scale = Math.min(1, (window.innerHeight - 36) / 920, (window.innerWidth - 36) / 424);
     document.documentElement.style.setProperty("--phone-scale", String(Math.max(.5, scale)));
   }
@@ -1114,8 +1122,12 @@
   }
 
   function endOcArtPlacementUI() {
-    ocArtDrag = null;
+    const capturedId = ocArtDrag ? ocArtDrag.pointerId : null;
     const stage = $("#ocDetailStage");
+    if (stage && capturedId !== null) {
+      try { if (stage.hasPointerCapture(capturedId)) stage.releasePointerCapture(capturedId); } catch (e) {}
+    }
+    ocArtDrag = null;
     if (stage) stage.classList.remove("is-art-editing", "is-dragging-art");
     const bar = $("#ocArtLayoutBar");
     if (bar) bar.classList.add("hidden");
@@ -1169,6 +1181,7 @@
     event.preventDefault();
     const rect = stage.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
+    try { stage.setPointerCapture(event.pointerId); } catch (e) {}
     ocArtDrag = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -1194,8 +1207,11 @@
 
   function handleOcArtPointerUp(event) {
     if (!ocArtDrag || event.pointerId !== ocArtDrag.pointerId) return;
-    ocArtDrag = null;
     const stage = $("#ocDetailStage");
+    try {
+      if (stage && stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+    } catch (e) {}
+    ocArtDrag = null;
     if (stage) stage.classList.remove("is-dragging-art");
   }
 
