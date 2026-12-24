@@ -1631,5 +1631,18 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
   .phone .bottom-nav { border-radius: 26px 26px 0 0; }
 }
 
-/* Full-bleed bottom menu: fill the small corner gaps on every page. */
-.bottom-nav, .phone .bottom-nav { border-radius: 0 !important; }
+/* Rounded bottom menu with a frosted white backing so subpage corners show haze, never raw wallpaper. */
+.bottom-nav, .phone .bottom-nav { border-radius: 26px 26px 0 0 !important; }
+.phone.subpage-open .screen::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 19;
+  height: 66px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(252, 253, 255, .72) 0%, rgba(250, 252, 255, .9) 100%);
+  -webkit-backdrop-filter: blur(13px) saturate(.86);
+  backdrop-filter: blur(13px) saturate(.86);
+}

@@ -3646,6 +3646,7 @@
     closeLayers();
     setMainMenuState(false);
     state.section = id;
+    $("#app").classList.add("subpage-open");
     state.ocId = null;
     state.ocVariantId = null;
     state.ocListScrollTop = 0;
@@ -3729,6 +3730,7 @@
     setMainMenuState(false);
     clearTimeout(state.loadingTimer);
     state.section = null;
+    $("#app").classList.remove("subpage-open");
     state.ocId = null;
     state.ocVariantId = null;
     state.ocListScrollTop = 0;
