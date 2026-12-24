@@ -1611,3 +1611,16 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .menu-scrim, .subpage-menu-host { inset: 112px 0 66px; }
 .layer { bottom: 66px; }
 .layer.novel-studio-layer { inset: 112px 0 66px 0 !important; }
+
+/* Soft white frosted veil behind the commission gallery so colourful artwork never fights the controls. */
+#sectionView.commissions-mode {
+  position: relative;
+  background: linear-gradient(180deg, rgba(251, 252, 255, .78) 0%, rgba(248, 250, 255, .86) 46%, rgba(245, 247, 253, .9) 100%);
+  -webkit-backdrop-filter: blur(11px) saturate(.9);
+  backdrop-filter: blur(11px) saturate(.9);
+}
+#sectionView.commissions-mode .section-banner { background: linear-gradient(110deg, rgba(93, 168, 224, .93), rgba(164, 143, 229, .93)); }
+#sectionView.commissions-mode .section-tabs,
+#sectionView.commissions-mode .section-summary { background: rgba(255,255,255,.54); }
+#sectionView.commissions-mode .search-box { background: rgba(255,255,255,.84); }
+#sectionView.commissions-mode .commission-masonry .commission-card { box-shadow: 0 4px 13px rgba(65, 79, 106, .13); }

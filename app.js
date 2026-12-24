@@ -3659,6 +3659,7 @@
     view.classList.remove("hidden");
     view.classList.toggle("oc-members-mode", id === "oc");
     view.classList.toggle("novels-mode", id === "novels");
+    view.classList.toggle("commissions-mode", id === "commissions");
     view.style.animation = "none";
     void view.offsetWidth;
     view.style.animation = "";
