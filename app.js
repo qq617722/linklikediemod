@@ -3938,7 +3938,7 @@
       const ap = a.pinned === true ? 1 : 0;
       const bp = b.pinned === true ? 1 : 0;
       if (ap !== bp) return bp - ap;
-      if (ap) return (Number(b.pinnedAt) || 0) - (Number(a.pinnedAt) || 0);
+      if (ap) return (Number(a.pinnedAt) || 0) - (Number(b.pinnedAt) || 0);
       return 0;
     });
   }
@@ -4649,13 +4649,11 @@
   function renderEditor() {
     const body = $("#editorBody");
     if (editorState.status === "loading") {
-      body.innerHTML = `<div class="editor-placeholder"><div class="editor-loading-mark">…</div><strong>正在读取本地 content.js…</strong><p>只读取文案与卡片，不会动图片、壁纸和音乐。</p></div>`;
+      body.innerHTML = `<div class="editor-placeholder"><div class="editor-loading-mark">…</div><strong>正在读取本地 content.js…</strong><p>只读取站点与首页文案，不会动图片、壁纸和音乐。</p></div>`;
     } else if (editorState.status === "error") {
       body.innerHTML = `<div class="editor-placeholder is-error"><div class="editor-placeholder-icon">!</div><strong>暂时不能编辑站内内容</strong><p>${esc(editorState.error || "没有读取到内容。")}</p><p class="editor-error-tip">请确认已在站点目录运行本地服务 server.py，并通过 http://127.0.0.1:7888/ 打开。直接双击 index.html 可以浏览，但不能把修改写回 content.js。</p><button id="editorRetryBtn" type="button">重新读取</button></div>`;
     } else if (editorState.activeTab === "home") {
       body.innerHTML = editorHomeMarkup(editorState.draft);
-    } else if (editorState.activeTab === "sections") {
-      body.innerHTML = editorSectionsMarkup(editorState.draft);
     } else {
       body.innerHTML = editorSiteMarkup(editorState.draft);
     }
@@ -4691,7 +4689,7 @@
     editorState.base = null;
     editorState.draft = null;
     editorState.revision = "";
-    editorState.activeTab = options.tab === "sections" ? "sections" : "site";
+    editorState.activeTab = options.tab === "home" ? "home" : "site";
     editorState.sectionId = options.sectionId || "notes";
     editorState.expandedCard = 0;
     editorState.addCardOnReady = options.addCard === true;
