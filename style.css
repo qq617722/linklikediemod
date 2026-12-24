@@ -1248,6 +1248,40 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .commission-back-top:hover { filter: brightness(1.05); transform: translateY(-1px); }
 .commission-back-top.hidden { display: none; }
 
+/* OC info card: larger reference-style typography with a pale argyle wash on the right. */
+.oc-info-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 14px 16px 15px;
+  border-radius: 18px;
+  background: linear-gradient(110deg, rgba(255,255,255,.86) 0%, rgba(253,253,255,.80) 52%, rgba(245,249,255,.70) 100%);
+}
+.oc-info-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from 45deg at 50% 50%, rgba(130,164,233,.24) 0 25%, rgba(255,255,255,0) 0 50%, rgba(130,164,233,.24) 0 75%, rgba(255,255,255,0) 0) 0 0 / 88px 88px;
+  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0) 24%, rgba(0,0,0,.2) 46%, rgba(0,0,0,.82) 76%, #000 100%);
+  mask-image: linear-gradient(90deg, rgba(0,0,0,0) 24%, rgba(0,0,0,.2) 46%, rgba(0,0,0,.82) 76%, #000 100%);
+  opacity: .86;
+}
+.oc-info-row {
+  position: relative;
+  z-index: 1;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  padding: 3.5px 0;
+  font-size: 13px;
+  line-height: 1.56;
+}
+.oc-info-label { color: #576e8a; font-weight: 700; letter-spacing: .015em; }
+.oc-info-value { color: #314a65; font-weight: 700; }
+.oc-info-empty { position: relative; z-index: 1; font-size: 11.5px; line-height: 1.75; }
+
 /* ---------- local content studio ---------- */
 .editor-layer { inset: 0; z-index: 72; padding: 10px; background: rgba(40, 35, 52, .55); backdrop-filter: blur(5px) saturate(.88); }
 .editor-sheet {

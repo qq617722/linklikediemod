@@ -559,6 +559,7 @@
   function normalizeOcProfile(raw, index = 0) {
     const source = raw && typeof raw === "object" ? raw : {};
     const usedVariantIds = new Set();
+    const usedVariantLabels = new Set();
     const variants = [];
     (Array.isArray(source.variants) ? source.variants : []).forEach((rawVariant, variantIndex) => {
       const item = rawVariant && typeof rawVariant === "object" ? rawVariant : {};
@@ -566,14 +567,23 @@
       if (!variantId || usedVariantIds.has(variantId)) variantId = newOcVariantId();
       while (usedVariantIds.has(variantId)) variantId = newOcVariantId();
       usedVariantIds.add(variantId);
+      let label = String(item.label || "").trim().slice(0, 24) || `立绘${variantIndex + 1}`;
+      if (label === "默认立绘") label = `立绘${variantIndex + 1}`;
+      const autoLabel = label.match(/^立绘\s+(\d+)$/);
+      if (autoLabel) label = `立绘${autoLabel[1]}`;
+      const baseLabel = label;
+      let labelSuffix = 2;
+      while (usedVariantLabels.has(label.toLowerCase())) label = `${baseLabel} ${labelSuffix++}`;
+      usedVariantLabels.add(label.toLowerCase());
       variants.push({
         id: variantId,
-        label: String(item.label || "").trim().slice(0, 24) || `立绘 ${variantIndex + 1}`,
+        label,
         imageName: String(item.imageName || ""),
         layout: normalizeOcArtLayout(item.layout),
       });
     });
-    if (!variants.length) variants.push({ id: newOcVariantId(), label: "默认立绘", imageName: "", layout: defaultOcArtLayout() });
+    if (!variants.length) variants.push({ id: newOcVariantId(), label: "立绘1", imageName: "", layout: defaultOcArtLayout() });
+    const selectedVariant = variants.find((variant) => variant.id === String(source.selectedVariantId || "")) || variants[0];
     const details = Array.isArray(source.details)
       ? source.details.map((row) => ({
         label: String(row && row.label != null ? row.label : "").trim().slice(0, 24),
@@ -591,6 +601,7 @@
       introCrop: normalizeOcCrop(source.introCrop),
       details,
       variants,
+      selectedVariantId: selectedVariant.id,
     };
   }
 
@@ -604,7 +615,7 @@
       cardImageName: "",
       introImageName: "",
       details: [{ label: "简介", value: String(card.desc || "").trim() }, ...OC_DEFAULT_DETAIL_LABELS.map((label) => ({ label, value: "" }))],
-      variants: [{ id: newOcVariantId(), label: "默认立绘", imageName: "", layout: defaultOcArtLayout() }],
+      variants: [{ id: newOcVariantId(), label: "立绘1", imageName: "", layout: defaultOcArtLayout() }],
     }, index));
   }
 
@@ -728,7 +739,9 @@
 
   function ocActiveVariant(profile) {
     if (!profile || !profile.variants.length) return null;
-    return profile.variants.find((variant) => variant.id === state.ocVariantId) || profile.variants[0];
+    return profile.variants.find((variant) => variant.id === state.ocVariantId)
+      || profile.variants.find((variant) => variant.id === profile.selectedVariantId)
+      || profile.variants[0];
   }
 
   function ocMemberCardMarkup(profile) {
@@ -795,7 +808,9 @@
     closeLayers();
     state.ocListScrollTop = $("#content").scrollTop;
     state.ocId = id;
-    state.ocVariantId = profile.variants[0] ? profile.variants[0].id : null;
+    state.ocVariantId = profile.variants.some((variant) => variant.id === profile.selectedVariantId)
+      ? profile.selectedVariantId
+      : (profile.variants[0] ? profile.variants[0].id : null);
     $("#sectionView").classList.add("hidden");
     $("#ocDetailView").classList.remove("hidden");
     $("#content").scrollTop = 0;
@@ -894,7 +909,7 @@
       ? infoRows.map((row) => `<div class="oc-info-row"><span class="oc-info-label">${esc(row.label)}</span><span class="oc-info-value">${esc(row.value)}</span></div>`).join("")
       : `<div class="oc-info-empty">还没有填写角色情报。点右上角「编辑角色」补充生日、兴趣等资料。</div>`;
     const label = $("#ocVariantLabel");
-    label.textContent = activeVariant ? activeVariant.label : "默认立绘";
+    label.textContent = activeVariant ? activeVariant.label : "立绘1";
     const menu = $("#ocVariantMenu");
     menu.innerHTML = profile.variants.map((variant) => `<button class="oc-variant-option${activeVariant && variant.id === activeVariant.id ? " is-active" : ""}" type="button" role="option" aria-selected="${activeVariant && variant.id === activeVariant.id}" data-oc-variant="${esc(variant.id)}"><span class="oc-variant-dot" aria-hidden="true"></span><span>${esc(variant.label)}</span><span class="oc-variant-check" aria-hidden="true">✓</span></button>`).join("");
     menu.classList.add("hidden");
@@ -1087,7 +1102,7 @@
       cardCrop: defaultOcCrop(),
       introCrop: defaultOcCrop(),
       details: ocDefaultDetails(),
-      variants: [{ id: newOcVariantId(), label: "默认立绘", imageName: "", layout: defaultOcArtLayout() }],
+      variants: [{ id: newOcVariantId(), label: "立绘1", imageName: "", layout: defaultOcArtLayout() }],
     };
   }
 
@@ -1520,8 +1535,8 @@
       if (ocEditorState.draft.variants.length >= 12) { toast("最多设置 12 个立绘版本。"); return; }
       const used = new Set(ocEditorState.draft.variants.map((variant) => variant.label.trim().toLowerCase()));
       let number = ocEditorState.draft.variants.length + 1;
-      while (used.has(`立绘 ${number}`.toLowerCase())) number++;
-      ocEditorState.draft.variants.push({ id: newOcVariantId(), label: `立绘 ${number}`, imageName: "", layout: defaultOcArtLayout() });
+      while (used.has(`立绘${number}`.toLowerCase())) number++;
+      ocEditorState.draft.variants.push({ id: newOcVariantId(), label: `立绘${number}`, imageName: "", layout: defaultOcArtLayout() });
       markOcEditorDirty();
       renderOcEditor();
       const cards = $$(".oc-variant-edit");
@@ -1609,6 +1624,10 @@
       if (Array.from(value).length > 240) return { error: `「${label}」的内容最多 240 个字。` };
       details.push({ label, value });
     }
+    const previousProfile = ocProfiles.find((profile) => profile.id === draft.id);
+    const selectedVariantId = previousProfile && variants.some((variant) => variant.id === previousProfile.selectedVariantId)
+      ? previousProfile.selectedVariantId
+      : variants[0].id;
     return {
       profile: {
         id: draft.id,
@@ -1621,6 +1640,7 @@
         introCrop: normalizeOcCrop(draft.introCrop),
         details,
         variants,
+        selectedVariantId,
       },
     };
   }
@@ -5438,7 +5458,12 @@
     $("#ocVariantMenu").addEventListener("click", (event) => {
       const option = event.target.closest("[data-oc-variant]");
       if (!option) return;
-      state.ocVariantId = option.dataset.ocVariant;
+      const nextVariantId = option.dataset.ocVariant;
+      const profile = state.ocId ? ocProfileById(state.ocId) : null;
+      if (!profile || !profile.variants.some((variant) => variant.id === nextVariantId)) return;
+      state.ocVariantId = nextVariantId;
+      profile.selectedVariantId = nextVariantId;
+      persistOcProfiles();
       renderOcDetail();
     });
     document.addEventListener("click", (event) => {
