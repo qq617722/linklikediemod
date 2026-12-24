@@ -3815,13 +3815,16 @@
 
   function themeCropSpec(key) {
     if (key.startsWith("theme:wallpaper:")) return { title: "裁剪预设壁纸", aspect: 424 / 760, ratioText: "裁剪范围是状态栏下方到菜单圆角之间的壁纸显示区域 · 可拖动、缩放、旋转" };
-    const selector = key === GACHA_LEFT_THEME_KEY ? ".gacha-left" : ".gacha-right";
-    const el = document.querySelector(selector);
-    const measured = el && el.clientHeight ? el.clientWidth / el.clientHeight : 2;
+    // The home menu is display:none while settings is open, so measure from the phone's fixed layout
+    // (424px desktop frame / 100vw mobile) instead of querying hidden elements.
+    const phoneWidth = ($("#app") && $("#app").clientWidth) || 424;
+    const modeWidth = Math.max(240, phoneWidth - 89);
+    const isLeft = key === GACHA_LEFT_THEME_KEY;
+    const cropAspect = isLeft ? (modeWidth * 0.635) / 61 : (modeWidth * 0.465) / 62;
     return {
-      title: key === GACHA_LEFT_THEME_KEY ? "裁剪游戏模式左按钮图片" : "裁剪游戏模式右按钮图片",
-      aspect: measured,
-      ratioText: "取景框与游戏模式按钮的图片显示比例一致 · 可拖动、缩放、旋转",
+      title: isLeft ? "裁剪游戏模式左按钮图片" : "裁剪游戏模式右按钮图片",
+      aspect: cropAspect,
+      ratioText: `${isLeft ? "左侧宽扁舞台按钮" : "右侧横向角色按钮"}的图片显示比例（约 ${cropAspect.toFixed(2)} : 1）· 可拖动、缩放、旋转`,
     };
   }
 

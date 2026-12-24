@@ -1787,6 +1787,87 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .promo-card.promo-gacha .gacha-right .gacha-art { background: linear-gradient(130deg, #4c58da 0%, #7658d8 48%, #6478e0 100%); }
 .promo-card.promo-gacha .gacha-stamina { z-index: 6; }
 
+/* Clean reference pass: white frosted capsule, compact wide mode tiles, real overlap and a small points plate. */
+.promo-card.promo-gacha {
+  height: 82px;
+  border: 4px solid rgba(255, 255, 255, .68);
+  border-radius: 27px;
+  background: linear-gradient(180deg, rgba(250, 248, 244, .34), rgba(235, 228, 220, .24));
+  box-shadow: 0 5px 13px rgba(74, 62, 48, .19), inset 0 0 0 1.5px rgba(255, 255, 255, .34);
+  -webkit-backdrop-filter: blur(7px) saturate(.95);
+  backdrop-filter: blur(7px) saturate(.95);
+}
+.promo-card.promo-gacha .gacha-ribbon {
+  top: -11px;
+  padding: 1px 15px 1px;
+  border-width: 2px;
+  border-radius: 20px;
+  font-size: 10.5px;
+  line-height: 1.34;
+  letter-spacing: .025em;
+  background: linear-gradient(90deg, #ee6ab3 0%, #db63c1 24%, #8d7be5 56%, #55c7e5 84%, #43c3e4 100%);
+  box-shadow: 0 2px 5px rgba(74, 52, 95, .2), inset 0 1px 0 rgba(255, 255, 255, .46);
+}
+.promo-card.promo-gacha .gacha-mode {
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: 0 4px 7px rgba(52, 58, 92, .19);
+  clip-path: none;
+  filter: none;
+}
+.promo-card.promo-gacha .gacha-mode:hover { filter: brightness(1.045); }
+.promo-card.promo-gacha .gacha-mode:active { transform: translateY(1px); }
+.promo-card.promo-gacha .gacha-left {
+  top: 10px;
+  left: 6px;
+  width: 63.5%;
+  height: 61px;
+  border-radius: 23px 15px 13px 23px;
+  background: transparent;
+  clip-path: none;
+}
+.promo-card.promo-gacha .gacha-right {
+  top: 10px;
+  right: 7px;
+  width: 46.5%;
+  height: 62px;
+  border-radius: 14px 24px 22px 14px;
+  background: transparent;
+  clip-path: none;
+}
+.promo-card.promo-gacha .gacha-mode-image, .promo-card.promo-gacha .gacha-art {
+  inset: 0;
+  border-radius: inherit;
+  clip-path: none;
+  background-position: center 42%;
+}
+.promo-card.promo-gacha .gacha-left .gacha-mode-image {
+  background: repeating-linear-gradient(113deg, transparent 0 13px, rgba(255, 255, 255, .15) 13px 15px), linear-gradient(125deg, #45abed 0%, #72cdf1 31%, #b8ed97 63%, #e7e86f 100%);
+}
+.promo-card.promo-gacha .gacha-right .gacha-art { background-size: cover; }
+.promo-card.promo-gacha .gacha-stamina {
+  bottom: 0;
+  gap: 1px;
+  width: 38.5%;
+  padding: 2px 7px 2px;
+  border: 1.5px solid rgba(255, 255, 255, .9);
+  border-radius: 15px;
+  background: rgba(249, 248, 245, .94);
+  color: #5d687e;
+  font-size: 8.5px;
+  line-height: 1.25;
+  box-shadow: 0 2px 5px rgba(55, 60, 86, .21), inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+.promo-card.promo-gacha .gacha-stamina > i {
+  height: 5px;
+  border: 0;
+  background: #d8e7e8;
+  box-shadow: inset 0 1px 1px rgba(74, 111, 109, .13);
+}
+.promo-card.promo-gacha .gacha-stamina em { background: linear-gradient(90deg, #62d8c3, #55d8ec); }
+
 /* Menu opens as a complete overlay: background stays put, and the whole panel fits in one screen. */
 .subpage-menu-host { padding: 130px 0 0; justify-content: flex-start; }
 .subpage-menu-host .home-panel { overscroll-behavior: contain; }
