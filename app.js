@@ -3836,8 +3836,8 @@
     const phoneWidth = ($("#app") && $("#app").clientWidth) || 424;
     const modeWidth = Math.max(240, phoneWidth - 89);
     const isLeft = key === GACHA_LEFT_THEME_KEY;
-    // Each independent card has a 2px rim on both sides; crop to the image area inside that rim.
-    const cropAspect = isLeft ? (modeWidth * 0.49 - 4) / 57 : (modeWidth * 0.455 - 4) / 58;
+    // Crop to the bounding area of each stair-stepped image button.
+    const cropAspect = isLeft ? (modeWidth * 0.46) / 68 : (modeWidth * 0.465) / 68;
     return {
       title: isLeft ? "裁剪游戏模式左按钮图片" : "裁剪游戏模式右按钮图片",
       aspect: cropAspect,

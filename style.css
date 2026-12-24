@@ -1963,6 +1963,67 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .commission-select-box input:checked + span::after { content: "✓"; }
 .commission-select-box input:focus-visible + span { outline: 3px solid #4b9dea; outline-offset: 2px; }
 
+/* Game-mode tiles are genuinely stair-stepped image buttons; points sit in the capsule notch, not on a card. */
+.promo-card.promo-gacha {
+  height: 82px;
+  background: linear-gradient(180deg, rgba(255, 252, 246, .56) 0%, rgba(248, 242, 234, .64) 100%);
+  border-color: rgba(255, 255, 255, .74);
+}
+.promo-card.promo-gacha .gacha-mode {
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  filter: none;
+  transition: filter .16s ease;
+}
+.promo-card.promo-gacha .gacha-mode:hover { filter: brightness(1.055); }
+.promo-card.promo-gacha .gacha-left {
+  top: 6px;
+  left: 6px;
+  width: 46%;
+  height: 68px;
+  border-radius: 0;
+  clip-path: polygon(0 12%, 2.5% 5%, 8% 1%, 14% 0, 98% 0, 100% 3%, 100% 54%, 98% 56%, 64% 56%, 62% 58%, 62% 98%, 59% 100%, 4% 100%, 1% 97%, 0 92%);
+}
+.promo-card.promo-gacha .gacha-right {
+  top: 6px;
+  right: 7px;
+  width: 46.5%;
+  height: 68px;
+  border-radius: 0;
+  clip-path: polygon(2% 0, 92% 0, 97.5% 1.5%, 100% 8%, 100% 92%, 98% 98%, 93% 100%, 38% 100%, 37% 98%, 37% 59%, 35% 56%, 2% 56%, 0 53%, 0 8%, 0.5% 3%);
+}
+.promo-card.promo-gacha .gacha-mode-image, .promo-card.promo-gacha .gacha-art {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  clip-path: none;
+  background-position: center;
+}
+.promo-card.promo-gacha .gacha-stamina {
+  bottom: 1px;
+  gap: 2px;
+  width: 38%;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #5f697c;
+  font-size: 8.5px;
+  line-height: 1.25;
+  box-shadow: none;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .74);
+}
+.promo-card.promo-gacha .gacha-stamina > i {
+  height: 5px;
+  border: 0;
+  background: #d6e5e6;
+  box-shadow: inset 0 1px 1px rgba(74, 111, 109, .13), 0 0 0 1px rgba(255, 255, 255, .58);
+}
+
 /* Menu opens as a complete overlay: background stays put, and the whole panel fits in one screen. */
 .subpage-menu-host { padding: 130px 0 0; justify-content: flex-start; }
 .subpage-menu-host .home-panel { overscroll-behavior: contain; }
