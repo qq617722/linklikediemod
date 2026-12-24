@@ -95,6 +95,7 @@
   let commissionArtToken = 0;
   const GACHA_LEFT_THEME_KEY = "theme:gacha:left";
   const GACHA_RIGHT_THEME_KEY = "theme:gacha:right";
+  const OC_SHARED_BG_KEY = "oc:shared-background";
   let themeAssets = new Map();
   let themeAssetPickKey = "";
   let pendingAssetCrop = null;
@@ -121,6 +122,7 @@
   let commissionBatchDeleteArmed = false;
   let commissionDeletePending = false;
   let commissionPickApply = null;
+  let commissionPickPage = 1;
   const MUSIC_KEY = "personal-site-music-v1";
   const MUSIC_STATE_KEY = "personal-site-music-state-v1";
   let musicTracks = [];
@@ -629,12 +631,73 @@
       });
     });
     await Promise.all(jobs);
+    try {
+      const sharedGuest = guestMedia(OC_SHARED_BG_KEY);
+      if (sharedGuest) ocImageUrls.set(OC_SHARED_BG_KEY, sharedGuest.url);
+      else {
+        const sharedRecord = await mediaGet(OC_SHARED_BG_KEY);
+        if (sharedRecord && sharedRecord.blob) ocImageUrls.set(OC_SHARED_BG_KEY, URL.createObjectURL(sharedRecord.blob));
+      }
+    } catch (e) {}
     if (state.section === "oc") {
       if (state.ocId) {
         if (ocProfileById(state.ocId)) renderOcDetail();
         else { state.ocId = null; state.ocVariantId = null; }
       } else if (state.ready) renderOcMembers();
     }
+  }
+
+  function updateOcSharedBackgroundControls() {
+    const hasBackground = !!(ocImageUrls.get(OC_SHARED_BG_KEY) || "");
+    const upload = $("#ocSharedBgUploadBtn");
+    const reset = $("#ocSharedBgResetBtn");
+    const status = $("#ocSharedBgStatus");
+    if (!upload || !status) return;
+    upload.textContent = hasBackground ? "更换共享背景" : "上传共享背景";
+    if (reset) reset.classList.toggle("hidden", !hasBackground);
+    status.textContent = hasBackground
+      ? "当前已设置为所有 OC 角色共用的自定义背景。"
+      : "当前使用角色立绘自动模糊背景。";
+  }
+
+  async function saveOcSharedBackgroundFile(file, alreadyCropped = false) {
+    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能修改人物页背景。"); return; }
+    if (!file) return;
+    const isImage = String(file.type || "").startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(file.name || "");
+    if (!isImage) { toast("OC 人物页背景请选择一张图片。"); return; }
+    if (file.size > 80 * 1024 * 1024) { toast("图片太大了，请控制在 80MB 以内。"); return; }
+    if (!alreadyCropped) {
+      startAssetCrop(file, {
+        title: "裁剪 OC 人物页共享背景",
+        aspect: 424 / 742,
+        ratioText: "取景框与 OC 角色档案背景显示区域同比例 · 可拖动、缩放、旋转",
+        commit: (cropped) => saveOcSharedBackgroundFile(cropped, true),
+      });
+      return;
+    }
+    try {
+      const ext = /png/i.test(file.type) ? "png" : (/webp/i.test(file.type) ? "webp" : (/gif/i.test(file.type) ? "gif" : "jpg"));
+      await mediaPut(OC_SHARED_BG_KEY, { blob: file, name: `OC共享背景.${ext}`, type: file.type || "image/png", kind: "image" });
+      const old = ocImageUrls.get(OC_SHARED_BG_KEY);
+      if (old && old.startsWith("blob:")) { try { URL.revokeObjectURL(old); } catch (e) {} }
+      ocImageUrls.set(OC_SHARED_BG_KEY, URL.createObjectURL(file));
+      updateOcSharedBackgroundControls();
+      if (state.section === "oc" && state.ocId) renderOcDetail();
+      toast("OC 人物页共享背景已更新，所有角色都会使用这张背景。");
+    } catch (e) { toast("保存 OC 共享背景失败：" + (e.message || e)); }
+  }
+
+  async function resetOcSharedBackground() {
+    if (READ_ONLY_SHARE) return;
+    try {
+      await mediaDelete(OC_SHARED_BG_KEY);
+      const old = ocImageUrls.get(OC_SHARED_BG_KEY);
+      if (old && old.startsWith("blob:")) { try { URL.revokeObjectURL(old); } catch (e) {} }
+      ocImageUrls.delete(OC_SHARED_BG_KEY);
+      updateOcSharedBackgroundControls();
+      if (state.section === "oc" && state.ocId) renderOcDetail();
+      toast("已恢复随当前角色立绘变化的自动背景。");
+    } catch (e) { toast("恢复自动背景失败：" + (e.message || e)); }
   }
 
   function ocProfileById(id) {
@@ -763,6 +826,7 @@
     const art = $("#ocDetailArt");
     const artEmpty = $("#ocDetailArtEmpty");
     const bg = $("#ocDetailBg");
+    const sharedBgUrl = ocImageUrls.get(OC_SHARED_BG_KEY) || "";
     if (variantUrl) {
       art.src = variantUrl;
       art.alt = `${name} 立绘`;
@@ -778,6 +842,13 @@
       artEmpty.classList.remove("hidden");
       bg.style.backgroundImage = "none";
       stage.classList.remove("has-oc-art");
+    }
+    if (sharedBgUrl) {
+      bg.style.backgroundImage = `url("${sharedBgUrl}")`;
+      stage.classList.add("has-shared-bg");
+      stage.classList.remove("has-oc-art");
+    } else {
+      stage.classList.remove("has-shared-bg");
     }
     const artEditBtn = $("#ocArtEditBtn");
     artEditBtn.disabled = !variantUrl;
@@ -823,6 +894,24 @@
     const button = $("#ocVariantBtn");
     button.setAttribute("aria-expanded", "false");
     button.title = `切换立绘版本（当前：${label.textContent}）`;
+    layoutOcDetailPanels();
+  }
+
+  function layoutOcDetailPanels() {
+    const stage = $("#ocDetailStage");
+    const view = $("#ocDetailView");
+    if (!stage || !view || view.classList.contains("hidden")) return;
+    const right = stage.querySelector(".oc-detail-right");
+    const namecard = stage.querySelector(".oc-namecard");
+    const actions = stage.querySelector(".oc-action-row");
+    const intro = $("#ocIntroCard");
+    const info = $("#ocDetailInfo");
+    if (!right || !namecard || !actions || !intro || !info) return;
+    const stageTop = stage.getBoundingClientRect().top;
+    const infoTop = info.getBoundingClientRect().top - stageTop;
+    const groupHeight = intro.offsetTop + intro.offsetHeight - actions.offsetTop;
+    const gap = infoTop - right.offsetTop - namecard.offsetHeight - groupHeight;
+    stage.style.setProperty("--oc-action-gap", `${Math.max(18, Math.round(gap))}px`);
   }
 
   async function paintOcIntroCrop(profile, url) {
@@ -5112,8 +5201,37 @@
 
   function closeCommissionPicker() {
     commissionPickApply = null;
+    commissionPickPage = 1;
     $("#commissionPickGrid").innerHTML = "";
     $("#commissionPickLayer").classList.add("hidden");
+  }
+
+  function renderCommissionPicker() {
+    const pageSize = 20;
+    const total = commissionItems.length;
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    commissionPickPage = Math.max(1, Math.min(pages, commissionPickPage));
+    const start = (commissionPickPage - 1) * pageSize;
+    const visible = commissionItems.slice(start, start + pageSize);
+    $("#commissionPickGrid").innerHTML = visible.map((item) => {
+      const tags = (item.tags || []).map((tag) => `<span>${esc(tag)}</span>`).join("");
+      return `<button class="commission-pick-card" type="button" data-commission-pick-id="${esc(item.id)}" aria-label="选取稿件${item.tags && item.tags.length ? "：" + esc(item.tags.join("、")) : ""}">
+        <img src="${esc(item.url)}" alt="约稿图片" loading="lazy">
+        ${tags ? `<span class="commission-pick-tags">${tags}</span>` : ""}
+      </button>`;
+    }).join("");
+    $("#commissionPickPageInfo").textContent = `第 ${commissionPickPage} / ${pages} 页 · 共 ${total} 张`;
+    $("#commissionPickPrevBtn").disabled = commissionPickPage <= 1;
+    $("#commissionPickNextBtn").disabled = commissionPickPage >= pages;
+    $("#commissionPickGrid").scrollTop = 0;
+  }
+
+  function changeCommissionPickPage(direction) {
+    const pages = Math.max(1, Math.ceil(commissionItems.length / 20));
+    const next = Math.max(1, Math.min(pages, commissionPickPage + direction));
+    if (next === commissionPickPage) return;
+    commissionPickPage = next;
+    renderCommissionPicker();
   }
 
   function openCommissionPicker(apply) {
@@ -5121,13 +5239,8 @@
     if (!commissionItems.length) { toast("还没有可用的稿件，请先到约稿展示上传稿件。"); return; }
     if (typeof apply !== "function") return;
     commissionPickApply = apply;
-    $("#commissionPickGrid").innerHTML = commissionItems.map((item) => {
-      const tags = (item.tags || []).map((tag) => `<span>${esc(tag)}</span>`).join("");
-      return `<button class="commission-pick-card" type="button" data-commission-pick-id="${esc(item.id)}" aria-label="选取稿件${item.tags && item.tags.length ? "：" + esc(item.tags.join("、")) : ""}">
-        <img src="${esc(item.url)}" alt="约稿图片" loading="lazy">
-        ${tags ? `<span class="commission-pick-tags">${tags}</span>` : ""}
-      </button>`;
-    }).join("");
+    commissionPickPage = 1;
+    renderCommissionPicker();
     $("#commissionPickLayer").classList.remove("hidden");
   }
 
@@ -5426,6 +5539,8 @@
       const card = event.target.closest("[data-commission-pick-id]");
       if (card) chooseCommissionForImage(card.dataset.commissionPickId);
     });
+    $("#commissionPickPrevBtn").addEventListener("click", () => changeCommissionPickPage(-1));
+    $("#commissionPickNextBtn").addEventListener("click", () => changeCommissionPickPage(1));
     $("#novelAddCardBtn").addEventListener("click", () => openNovelStudio(null));
     $("#novelStudioCloseBtn").addEventListener("click", () => closeNovelStudio());
     $("#novelStudioCancelBtn").addEventListener("click", () => closeNovelStudio(true));
@@ -5499,6 +5614,18 @@
       if (file) saveCommissionArtFile(file);
     });
     $("#commissionArtCropBtn").addEventListener("click", () => openCropLayer("commission-art"));
+    $("#ocSharedBgUploadBtn").addEventListener("click", () => {
+      const input = $("#ocSharedBgFile");
+      input.value = "";
+      input.click();
+    });
+    $("#ocSharedBgFile").addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = "";
+      if (file) saveOcSharedBackgroundFile(file);
+    });
+    $("#ocSharedBgPickCommissionBtn").addEventListener("click", () => openCommissionPicker((file) => saveOcSharedBackgroundFile(file)));
+    $("#ocSharedBgResetBtn").addEventListener("click", resetOcSharedBackground);
     $("#cropZoomInBtn").addEventListener("click", () => {
       draftCrop.zoom = Math.min(CROP_MAX_ZOOM, draftCrop.zoom + 10);
       updateCropView();
@@ -5781,6 +5908,7 @@
     window.addEventListener("resize", () => {
       fitPhone();
       refreshOcDetailArtLayout();
+      layoutOcDetailPanels();
     });
     if (window.__SITE_SHARE_MEDIA_READY__ && typeof window.__SITE_SHARE_MEDIA_READY__.then === "function") {
       try { await window.__SITE_SHARE_MEDIA_READY__; } catch (e) {}
@@ -5789,6 +5917,7 @@
     await restoreCommissionItems();
     await restoreMusic();
     await restoreOcProfiles();
+    updateOcSharedBackgroundControls();
     await restoreNovelProfiles();
     await restoreNovelAssets();
     await restoreThemeAssets();

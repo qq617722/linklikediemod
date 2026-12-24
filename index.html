@@ -290,6 +290,17 @@
             <input id="commissionArtFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
             <p class="field-help" id="commissionArtStatus">当前使用示例占位图。</p>
           </div>
+          <div class="commission-art-setting oc-shared-background-setting">
+            <span class="form-label">OC 人物页共享背景图</span>
+            <p class="field-help">所有 OC 角色档案共用这一张背景；设置后会替换当前随立绘变化自动模糊的背景。</p>
+            <div class="wallpaper-actions">
+              <button class="wallpaper-action" id="ocSharedBgUploadBtn" type="button">上传共享背景</button>
+              <button class="wallpaper-action" id="ocSharedBgPickCommissionBtn" type="button">直接选取稿件</button>
+              <button class="wallpaper-action hidden" id="ocSharedBgResetBtn" type="button">恢复自动背景</button>
+            </div>
+            <input id="ocSharedBgFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <p class="field-help" id="ocSharedBgStatus">当前使用角色立绘自动模糊背景。</p>
+          </div>
           <div class="theme-customizer" id="themeCustomizer">
             <div class="theme-customizer-head">
               <h3>本地预设与游戏模式图片</h3>
@@ -528,6 +539,11 @@
         </header>
         <p class="commission-pick-tip">点一张已有稿件作为图片来源；选定后会按当前图片位置的显示比例重新进入裁剪，不会重复上传原始图片。</p>
         <div class="commission-pick-grid" id="commissionPickGrid"></div>
+        <footer class="commission-pick-pager" id="commissionPickPager">
+          <button id="commissionPickPrevBtn" type="button">‹ 上一页</button>
+          <span id="commissionPickPageInfo"></span>
+          <button id="commissionPickNextBtn" type="button">下一页 ›</button>
+        </footer>
       </div>
     </div>
 
