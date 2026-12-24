@@ -56,3 +56,19 @@ html.share-guest .oc-intro-card { cursor: default; }
 .guest-loading-card small { color: #7890a8; font-size: 11px; }
 .guest-loading-track { display: block; width: 100%; height: 7px; margin-top: 4px; overflow: hidden; border-radius: 999px; background: #dee8f2; }
 .guest-loading-track i { display: block; width: 4%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #71b5dd, #9b91e8); transition: width .2s ease; }
+#guestLoadingScreen.is-compact { display: block; padding: 0; background: transparent; pointer-events: none; }
+#guestLoadingScreen.is-compact .guest-loading-card {
+  position: fixed;
+  left: 50%;
+  bottom: 76px;
+  width: auto;
+  max-width: 88vw;
+  padding: 9px 14px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .94);
+  box-shadow: 0 7px 22px rgba(55, 76, 110, .2);
+}
+#guestLoadingScreen.is-compact .guest-loading-card strong,
+#guestLoadingScreen.is-compact .guest-loading-track { display: none; }
+#guestLoadingScreen.is-compact .guest-loading-card small { color: #557493; font-size: 10px; white-space: nowrap; }

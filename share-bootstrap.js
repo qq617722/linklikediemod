@@ -8,20 +8,28 @@
     "personal-site-home-v1", "personal-site-ocs-v1", "personal-site-commissions-v1",
     "personal-site-commission-view-v1", "personal-site-music-v1", "personal-site-music-state-v1",
   ];
-  const status = { ok: true, loaded: false, seeded: false, assetCount: 0, totalAssets: seed && Array.isArray(seed.assets) ? seed.assets.length : 0, error: "" };
+  const status = { ok: true, loaded: false, seeded: false, done: false, reloading: false, assetCount: 0, totalAssets: seed && Array.isArray(seed.assets) ? seed.assets.length : 0, error: "" };
   window.__SITE_SHARE_BOOTSTRAP__ = status;
   const loader = document.createElement("div");
   loader.id = "guestLoadingScreen";
   loader.setAttribute("role", "status");
-  loader.innerHTML = '<div class="guest-loading-card"><strong>正在加载 Diemod 个人站</strong><small id="guestLoadingText">正在准备图片与音乐…</small><span class="guest-loading-track"><i id="guestLoadingFill"></i></span></div>';
+  loader.innerHTML = '<div class="guest-loading-card"><strong>正在加载 Diemod 个人站</strong><small id="guestLoadingText">正在准备页面…</small><span class="guest-loading-track"><i id="guestLoadingFill"></i></span></div>';
   document.body.appendChild(loader);
+  let assetsRunning = false;
 
   function updateLoader() {
     const text = document.getElementById("guestLoadingText");
     const fill = document.getElementById("guestLoadingFill");
     const done = status.assetCount;
     const total = status.totalAssets || 0;
-    if (text) text.textContent = total ? `正在准备图片与音乐 ${done} / ${total}` : "正在准备页面…";
+    loader.classList.toggle("is-compact", status.loaded);
+    if (text) {
+      if (status.error) text.textContent = "加载遇到问题，请刷新页面重试";
+      else if (status.reloading) text.textContent = "图片与音乐已准备好，正在刷新…";
+      else if (status.loaded && assetsRunning) text.textContent = `正在补充图片与音乐 ${done} / ${total} · 完成后自动刷新`;
+      else if (assetsRunning) text.textContent = `正在准备图片与音乐 ${done} / ${total}`;
+      else text.textContent = "正在准备页面…";
+    }
     if (fill) fill.style.width = `${total ? Math.max(4, Math.round(done / total * 100)) : 30}%`;
   }
 
@@ -46,11 +54,15 @@
     });
   }
 
-  async function seedGuest() {
-    if (!seed) return;
+  async function prepareGuest() {
+    if (!seed) return null;
     let alreadySeeded = false;
     try { alreadySeeded = localStorage.getItem(VERSION_KEY) === seed.version; } catch (e) {}
-    if (alreadySeeded) { status.seeded = false; return; }
+    if (alreadySeeded) {
+      status.seeded = false;
+      status.done = true;
+      return null;
+    }
     status.seeded = true;
     for (const key of [...LOCAL_KEYS, VERSION_KEY]) {
       try { localStorage.removeItem(key); } catch (e) {}
@@ -63,6 +75,15 @@
       const clearTx = db.transaction("files", "readwrite");
       clearTx.objectStore("files").clear();
       await transactionDone(clearTx);
+    } catch (error) {
+      db.close();
+      throw error;
+    }
+    return db;
+  }
+
+  async function seedAssets(db) {
+    try {
       const assets = seed.assets || [];
       let nextIndex = 0;
       let firstError = null;
@@ -91,23 +112,20 @@
       const workers = Array.from({ length: Math.min(6, assets.length) }, () => seedWorker());
       await Promise.all(workers);
       if (firstError) throw firstError;
+      localStorage.setItem(VERSION_KEY, seed.version);
+      status.done = true;
     } finally {
       db.close();
     }
-    localStorage.setItem(VERSION_KEY, seed.version);
   }
 
-  seedGuest().catch((error) => {
-    status.ok = false;
-    status.error = String(error && error.message ? error.message : error);
-    console.error("GUEST_SEED_FAILED", error);
-  }).finally(() => {
+  function loadApp() {
     const script = document.createElement("script");
     script.src = "app.js";
     script.onload = () => {
       status.loaded = true;
       updateLoader();
-      setTimeout(() => { loader.remove(); }, 450);
+      if (!assetsRunning) setTimeout(() => { loader.remove(); }, 450);
     };
     script.onerror = () => {
       status.ok = false;
@@ -115,5 +133,39 @@
       updateLoader();
     };
     document.body.appendChild(script);
-  });
+  }
+
+  async function main() {
+    let db = null;
+    try {
+      db = await prepareGuest();
+    } catch (error) {
+      status.ok = false;
+      status.error = String(error && error.message ? error.message : error);
+      console.error("GUEST_SEED_FAILED", error);
+      updateLoader();
+      loadApp();
+      return;
+    }
+    if (!db) {
+      loadApp();
+      return;
+    }
+    assetsRunning = true;
+    loadApp();
+    seedAssets(db).then(() => {
+      assetsRunning = false;
+      status.reloading = true;
+      updateLoader();
+      setTimeout(() => { window.location.reload(); }, 180);
+    }).catch((error) => {
+      assetsRunning = false;
+      status.ok = false;
+      status.error = String(error && error.message ? error.message : error);
+      console.error("GUEST_SEED_FAILED", error);
+      updateLoader();
+    });
+  }
+
+  main();
 })();
