@@ -3703,7 +3703,7 @@
     const shouldOpen = !!open;
     const menu = $("#homeMenu");
     const host = $("#subpageMenuHost");
-    const overSubpage = shouldOpen && !!state.section && !!host;
+    const overSubpage = shouldOpen && !!host;
     if (overSubpage) {
       if (menu.parentElement !== host) host.appendChild(menu);
       host.classList.remove("hidden");

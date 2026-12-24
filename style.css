@@ -198,9 +198,6 @@ svg { display: block; }
   text-shadow: 0 3px 10px rgba(67, 49, 35, .13);
 }
 .phone.clock-off .hero-clock { visibility: hidden; }
-.phone.menu-open .top-row { height: 178px; }
-.phone.menu-open .round-actions { top: 48px; }
-.phone.menu-open .hero-clock { top: 14px; }
 .phone.clock-off .top-row { height: 122px; }
 .phone.clock-off .home-panel { min-height: auto; }
 .phone.bio-off .home-panel { min-height: auto; }
@@ -1650,3 +1647,8 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 /* Reference chrome: pure white status/menu areas, faint shadows, and a tiny pale interval below the status bar. */
 .sysbar { background: #fff; box-shadow: 0 8px 0 rgba(249, 247, 250, .94), 0 10px 13px rgba(63, 78, 106, .12); }
 .bottom-nav { background: #fff; box-shadow: 0 -2px 9px rgba(71, 88, 119, .11); }
+
+/* Menu opens as a complete overlay: background stays put, and the whole panel fits in one screen. */
+.subpage-menu-host { padding: 138px 0 0; justify-content: flex-start; }
+.subpage-menu-host .home-panel { overscroll-behavior: contain; }
+.phone.menu-open .content { overflow-y: hidden; }
