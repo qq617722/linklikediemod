@@ -56,7 +56,7 @@
   const OC_KEY = "personal-site-ocs-v1";
   const NOVELS_KEY = "personal-site-novels-v1";
   let novelProfiles = [];
-  const novelStudioState = { open: false, reading: false, isNew: false, draft: null, original: "", pendingDelete: false };
+  const novelStudioState = { open: false, reading: false, isNew: false, draft: null, original: "", pendingDelete: false, view: "chapters", chapterIndex: 0 };
   const OC_IMAGE_MAX_BYTES = 120 * 1024 * 1024;
   const OC_CROP_DEFAULT_ZOOM = 100;
   const OC_ART_SCALE_MIN = 1;
@@ -2784,7 +2784,68 @@
     return pieces.map((line) => `<p>${esc(line)}</p>`).join("");
   }
 
+  function renderNovelChapterList() {
+    const draft = novelStudioState.draft;
+    $("#novelStudioHeading").textContent = draft.title;
+    $("#novelStudioScope").textContent = READ_ONLY_SHARE ? "点章节卡片开始阅读" : "点章节卡片进入阅读 · 右上角可进入编辑";
+    $("#novelStudioFooter").classList.add("hidden");
+    const body = $("#novelStudioBody");
+    const chapters = draft.chapters || [];
+    body.innerHTML = `<div class="novel-outline-head">
+        ${draft.summary ? `<p>${esc(draft.summary)}</p>` : ""}
+        <small>${chapters.length} 章 · ${novelWordCount(draft)} 字${draft.category ? ` · ${esc(draft.category)}` : ""}</small>
+        ${READ_ONLY_SHARE ? "" : `<button type="button" id="novelEditFullBtn">编辑小说 / 章节</button>`}
+      </div>
+      <div class="novel-outline-list">${chapters.map((chapter, index) => {
+        const excerpt = String(chapter.body || "").replace(/\s+/g, " ").trim();
+        const count = String(chapter.body || "").replace(/\s+/g, "").length;
+        return `<button class="novel-outline-row" type="button" data-novel-chapter-open="${index}">
+          <span class="novel-outline-label">${index === chapters.length - 1 && chapters.length > 1 ? "终章" : `第${index + 1}章`}</span>
+          <span class="novel-outline-node" aria-hidden="true"></span>
+          <span class="novel-outline-card">
+            <span class="novel-outline-num">${String(index + 1).padStart(2, "0")}</span>
+            <span class="novel-outline-copy"><strong>${esc(chapter.title)}</strong><small>${excerpt ? esc(excerpt.slice(0, 46)) : "本章还没有正文，点开等待更新"}${excerpt ? "…" : ""}</small></span>
+            <span class="novel-outline-side"><small>${count} 字</small><b aria-hidden="true">›</b></span>
+          </span>
+        </button>`;
+      }).join("")}</div>`;
+    body.scrollTop = 0;
+  }
+
+  function renderNovelReaderChapter() {
+    const draft = novelStudioState.draft;
+    const chapters = draft.chapters || [];
+    const index = Math.max(0, Math.min(chapters.length - 1, novelStudioState.chapterIndex));
+    novelStudioState.chapterIndex = index;
+    const chapter = chapters[index];
+    $("#novelStudioHeading").textContent = draft.title;
+    $("#novelStudioScope").textContent = `第 ${index + 1} / ${chapters.length} 章`;
+    $("#novelStudioFooter").classList.add("hidden");
+    const body = $("#novelStudioBody");
+    const count = String(chapter.body || "").replace(/\s+/g, "").length;
+    body.innerHTML = `<article class="novel-reading">
+      <div class="novel-reading-top">
+        <button type="button" id="novelBackChaptersBtn">‹ 章节列表</button>
+        ${READ_ONLY_SHARE ? "" : `<button type="button" id="novelEditFullBtn">编辑章节</button>`}
+      </div>
+      <header class="novel-reading-head">
+        <small>CHAPTER ${String(index + 1).padStart(2, "0")}</small>
+        <h2>${esc(chapter.title)}</h2>
+        <span>${count} 字</span>
+      </header>
+      <div class="novel-reading-body">${novelParagraphs(chapter.body)}</div>
+      <footer class="novel-reading-pager">
+        <button type="button" id="novelPrevChapterBtn"${index === 0 ? " disabled" : ""}>‹ 上一章</button>
+        <span>${index + 1} / ${chapters.length}</span>
+        <button type="button" id="novelNextChapterBtn"${index === chapters.length - 1 ? " disabled" : ""}>下一章 ›</button>
+      </footer>
+    </article>`;
+    body.scrollTop = 0;
+  }
+
   function renderNovelStudio() {
+    if (novelStudioState.view === "chapters") { renderNovelChapterList(); return; }
+    if (novelStudioState.view === "reader") { renderNovelReaderChapter(); return; }
     const body = $("#novelStudioBody");
     if (novelStudioState.reading) {
       const profile = novelStudioState.draft;
@@ -2841,6 +2902,8 @@
     if (id && !profile) return;
     novelStudioState.reading = false;
     novelStudioState.isNew = !profile;
+    novelStudioState.view = profile ? "chapters" : "editor";
+    novelStudioState.chapterIndex = 0;
     novelStudioState.draft = profile ? deepCloneContent(profile) : normalizeNovelProfile({ title: "新小说", summary: "", category: "连载中", status: "NOVEL", chapters: [{ id: newNovelId("chapter"), title: "第一章", body: "" }] });
     novelStudioState.original = profile ? JSON.stringify(profile) : "";
     novelStudioState.pendingDelete = false;
@@ -2855,6 +2918,8 @@
     if (!profile) return;
     novelStudioState.reading = true;
     novelStudioState.isNew = false;
+    novelStudioState.view = "chapters";
+    novelStudioState.chapterIndex = 0;
     novelStudioState.draft = profile;
     novelStudioState.original = JSON.stringify(profile);
     novelStudioState.pendingDelete = false;
@@ -2878,6 +2943,8 @@
     novelStudioState.draft = null;
     novelStudioState.original = "";
     novelStudioState.isNew = false;
+    novelStudioState.view = "chapters";
+    novelStudioState.chapterIndex = 0;
     novelStudioState.pendingDelete = false;
     $("#novelStudioLayer").classList.add("hidden");
   }
@@ -2955,8 +3022,39 @@
   }
 
   function handleNovelStudioClick(event) {
-    if (novelStudioState.reading || !novelStudioState.draft) return;
     const draft = novelStudioState.draft;
+    if (!draft) return;
+    const openChapter = event.target.closest("[data-novel-chapter-open]");
+    if (openChapter) {
+      novelStudioState.chapterIndex = Number(openChapter.dataset.novelChapterOpen);
+      novelStudioState.view = "reader";
+      renderNovelStudio();
+      return;
+    }
+    if (event.target.closest("#novelBackChaptersBtn")) {
+      novelStudioState.view = "chapters";
+      renderNovelStudio();
+      return;
+    }
+    if (event.target.closest("#novelPrevChapterBtn")) {
+      novelStudioState.chapterIndex = Math.max(0, novelStudioState.chapterIndex - 1);
+      renderNovelStudio();
+      return;
+    }
+    if (event.target.closest("#novelNextChapterBtn")) {
+      novelStudioState.chapterIndex = Math.min(draft.chapters.length - 1, novelStudioState.chapterIndex + 1);
+      renderNovelStudio();
+      return;
+    }
+    if (event.target.closest("#novelEditFullBtn") && !READ_ONLY_SHARE) {
+      const focusIndex = novelStudioState.chapterIndex;
+      novelStudioState.view = "editor";
+      renderNovelStudio();
+      const cards = $$("#novelChapterList .novel-chapter-card");
+      if (cards[focusIndex] && cards[focusIndex].scrollIntoView) cards[focusIndex].scrollIntoView({ block: "start" });
+      return;
+    }
+    if (novelStudioState.reading) return;
     if (event.target.closest("#novelAddChapterBtn")) {
       draft.chapters.push({ id: newNovelId("chapter"), title: `第${draft.chapters.length + 1}章`, body: "" });
       renderNovelStudio();
