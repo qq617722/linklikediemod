@@ -100,9 +100,10 @@
       let firstError = null;
       async function fetchAsset(asset) {
         let lastError = null;
-        for (let attempt = 0; attempt < 3; attempt++) {
+        const timeoutMs = 60000 + Math.round((asset.size || 0) / 1024) * 20;
+        for (let attempt = 0; attempt < 2; attempt++) {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 20000);
+          const timer = setTimeout(() => controller.abort(), timeoutMs);
           try {
             const response = await fetch(asset.path, { cache: "no-store", signal: controller.signal });
             if (!response.ok) throw Error(`snapshot asset HTTP ${response.status}`);
