@@ -108,20 +108,17 @@ window.SITE_CONTENT = {
     {
       "label": "OC展示",
       "icon": "user",
-      "section": "oc",
-      "dot": true
+      "section": "oc"
     },
     {
       "label": "小说存档",
       "icon": "note",
-      "section": "novels",
-      "dot": true
+      "section": "novels"
     },
     {
       "label": "约稿展示",
       "icon": "star",
-      "section": "commissions",
-      "dot": true
+      "section": "commissions"
     },
     {
       "label": "相册",
