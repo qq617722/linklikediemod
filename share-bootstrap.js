@@ -16,6 +16,16 @@
   loader.innerHTML = '<div class="guest-loading-card"><strong>正在加载 Diemod 个人站</strong><small id="guestLoadingText">正在准备页面…</small><span class="guest-loading-track"><i id="guestLoadingFill"></i></span></div>';
   document.body.appendChild(loader);
   let assetsRunning = false;
+  let expectAssets = false;
+  let resolveMediaReady;
+  let mediaReadyResolved = false;
+  window.__SITE_SHARE_MEDIA_READY__ = new Promise((resolve) => { resolveMediaReady = resolve; });
+
+  function markMediaReady() {
+    if (mediaReadyResolved) return;
+    mediaReadyResolved = true;
+    resolveMediaReady();
+  }
 
   function updateLoader() {
     const text = document.getElementById("guestLoadingText");
@@ -61,6 +71,7 @@
     if (alreadySeeded) {
       status.seeded = false;
       status.done = true;
+      markMediaReady();
       return null;
     }
     status.seeded = true;
@@ -120,19 +131,23 @@
   }
 
   function loadApp() {
-    const script = document.createElement("script");
-    script.src = "app.js";
-    script.onload = () => {
-      status.loaded = true;
-      updateLoader();
-      if (!assetsRunning) setTimeout(() => { loader.remove(); }, 450);
-    };
-    script.onerror = () => {
-      status.ok = false;
-      status.error = "app.js failed to load";
-      updateLoader();
-    };
-    document.body.appendChild(script);
+    return new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = "app.js";
+      script.onload = () => {
+        status.loaded = true;
+        updateLoader();
+        if (!expectAssets) setTimeout(() => { loader.remove(); }, 450);
+        resolve(true);
+      };
+      script.onerror = () => {
+        status.ok = false;
+        status.error = "app.js failed to load";
+        updateLoader();
+        resolve(false);
+      };
+      document.body.appendChild(script);
+    });
   }
 
   async function main() {
@@ -144,26 +159,32 @@
       status.error = String(error && error.message ? error.message : error);
       console.error("GUEST_SEED_FAILED", error);
       updateLoader();
+      markMediaReady();
       loadApp();
       return;
     }
     if (!db) {
+      markMediaReady();
       loadApp();
       return;
     }
+    expectAssets = true;
+    const loaded = await loadApp();
+    if (!loaded) return;
     assetsRunning = true;
-    loadApp();
+    updateLoader();
     seedAssets(db).then(() => {
       assetsRunning = false;
-      status.reloading = true;
       updateLoader();
-      setTimeout(() => { window.location.reload(); }, 180);
+      markMediaReady();
+      setTimeout(() => { loader.remove(); }, 500);
     }).catch((error) => {
       assetsRunning = false;
       status.ok = false;
       status.error = String(error && error.message ? error.message : error);
       console.error("GUEST_SEED_FAILED", error);
       updateLoader();
+      markMediaReady();
     });
   }
 

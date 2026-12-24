@@ -4091,6 +4091,9 @@
       fitPhone();
       refreshOcDetailArtLayout();
     });
+    if (window.__SITE_SHARE_MEDIA_READY__ && typeof window.__SITE_SHARE_MEDIA_READY__.then === "function") {
+      try { await window.__SITE_SHARE_MEDIA_READY__; } catch (e) {}
+    }
     await restoreCustomWallpaper();
     await restoreCommissionItems();
     await restoreMusic();
