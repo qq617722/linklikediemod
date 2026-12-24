@@ -225,7 +225,7 @@
   }
 
   function applyGachaTheme() {
-    const left = document.querySelector(".gacha-left");
+    const left = document.querySelector(".gacha-left-art");
     if (left) {
       const asset = themeAssetFor(GACHA_LEFT_THEME_KEY);
       left.style.backgroundImage = asset ? `url("${asset.url}")` : "";
@@ -2419,21 +2419,14 @@
         const action = p.placeholder
           ? `data-placeholder-promo="${esc(p.placeholderText || p.title + "还没有内容。")}" aria-disabled="true"`
           : `data-section="${esc(p.section)}"`;
-        return `<button class="promo-card promo-gacha theme-${esc(p.theme || "sunset")}" type="button" ${action} aria-label="${esc(p.title)}：${esc(p.text)}">
-          <span class="gacha-ribbon">${esc(p.ribbon || p.title)}</span>
-          <span class="gacha-module" aria-hidden="true">
-            <span class="gacha-piece gacha-left">
-              <span class="gacha-copy">
-                <strong class="gacha-title">${esc(p.title)}</strong>
-              </span>
-            </span>
-            <span class="gacha-piece gacha-right">
-              <span class="gacha-art" data-default-art="${esc(p.art || "")}"></span>
-              <span class="gacha-art-label">${esc(p.artLabel || "YOUR ART")}</span>
-            </span>
+        return `<div class="promo-card promo-gacha theme-${esc(p.theme || "sunset")}" role="group" ${action} aria-label="${esc(p.title)} / ${esc(p.artLabel || "游戏模式")}">
+          ${p.ribbon ? `<span class="gacha-ribbon">${esc(p.ribbon)}</span>` : ""}
+          <span class="gacha-module">
+            <button class="gacha-piece gacha-mode gacha-left" type="button" ${action} aria-label="${esc(p.title)}"><span class="gacha-left-art gacha-mode-image"></span></button>
+            <button class="gacha-piece gacha-mode gacha-right" type="button" ${action} aria-label="${esc(p.artLabel || "游戏模式")}"><span class="gacha-art" data-default-art="${esc(p.art || "")}"></span></button>
             <span class="gacha-stamina"><span>${esc(stamina.label || "PLAY Pt.")} <b>${esc(stamina.value || "120 / 120")}</b></span><i><em style="width:${fill}%"></em></i></span>
           </span>
-        </button>`;
+        </div>`;
       }
       return `<button class="promo-card${p.layout === "commission" ? " promo-commission" : ""} theme-${esc(p.theme)}" type="button" data-section="${esc(p.section)}" aria-label="${esc(p.title)}">
         <span class="promo-bg" aria-hidden="true"><span class="promo-art"></span></span>
@@ -3801,12 +3794,12 @@
     const leftAsset = themeAssetFor(GACHA_LEFT_THEME_KEY);
     const rightAsset = themeAssetFor(GACHA_RIGHT_THEME_KEY);
     rows.push({
-      key: GACHA_LEFT_THEME_KEY, title: "抽卡 · 左模块背景",
-      detail: leftAsset ? `已替换：${leftAsset.name}` : "使用默认渐变",
+      key: GACHA_LEFT_THEME_KEY, title: "游戏模式 · 左按钮图片",
+      detail: leftAsset ? `已替换：${leftAsset.name}` : "使用默认舞台渐变",
       background: leftAsset ? `url("${leftAsset.url}")` : "linear-gradient(125deg,#57a9eb,#70c8ee,#c9e996,#f3ed8e)", custom: !!leftAsset,
     });
     rows.push({
-      key: GACHA_RIGHT_THEME_KEY, title: "抽卡 · 右模块背景",
+      key: GACHA_RIGHT_THEME_KEY, title: "游戏模式 · 右按钮图片",
       detail: rightAsset ? `已替换：${rightAsset.name}` : "使用默认角色图",
       background: rightAsset ? `url("${rightAsset.url}")` : (gacha.art ? `url("${gacha.art}")` : "linear-gradient(130deg,#636fdf,#7665d7,#6699e0)"), custom: !!rightAsset,
     });
@@ -3822,13 +3815,13 @@
 
   function themeCropSpec(key) {
     if (key.startsWith("theme:wallpaper:")) return { title: "裁剪预设壁纸", aspect: 424 / 760, ratioText: "裁剪范围是状态栏下方到菜单圆角之间的壁纸显示区域 · 可拖动、缩放、旋转" };
-    const selector = key === GACHA_LEFT_THEME_KEY ? ".gacha-left" : ".gacha-art";
+    const selector = key === GACHA_LEFT_THEME_KEY ? ".gacha-left" : ".gacha-right";
     const el = document.querySelector(selector);
     const measured = el && el.clientHeight ? el.clientWidth / el.clientHeight : 2;
     return {
-      title: key === GACHA_LEFT_THEME_KEY ? "裁剪抽卡左模块背景" : "裁剪抽卡右模块背景",
+      title: key === GACHA_LEFT_THEME_KEY ? "裁剪游戏模式左按钮图片" : "裁剪游戏模式右按钮图片",
       aspect: measured,
-      ratioText: "取景框与抽卡模块实际显示比例一致 · 可拖动、缩放、旋转",
+      ratioText: "取景框与游戏模式按钮的图片显示比例一致 · 可拖动、缩放、旋转",
     };
   }
 
