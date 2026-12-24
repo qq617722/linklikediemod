@@ -1561,3 +1561,12 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 /* The main menu overlays preserved detail screens (novel / commission) instead of resetting them. */
 .phone.menu-over-subpage .subpage-menu-host { z-index: 80; }
 .phone.menu-over-subpage .menu-scrim { z-index: 75; }
+
+/* Desktop chapter rail controls: mouse drag, wheel-to-horizontal and arrow buttons. */
+.novel-chapter-hint > span { color: #8096b4; font-size: 8.5px; letter-spacing: .08em; }
+.novel-chapter-hint button { display: grid; place-items: center; width: 25px; height: 25px; padding: 0; border: 1px solid #c9dff2; border-radius: 50%; background: #fff; color: #6295c9; font: 700 19px/1 Georgia, serif; box-shadow: 0 2px 5px rgba(64,90,129,.1); }
+.novel-chapter-hint button:hover { border-color: #8eb7df; background: #eef7ff; color: #3e83c4; }
+.novel-outline-list.novel-chapter-carousel { cursor: grab; user-select: none; }
+.novel-outline-list.novel-chapter-carousel.is-dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; }
+.novel-chapter-carousel button, .novel-chapter-carousel img { -webkit-user-drag: none; user-select: none; }
+.novel-chapter-carousel img { pointer-events: none; }

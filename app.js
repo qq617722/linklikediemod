@@ -59,6 +59,8 @@
   const novelStudioState = { open: false, reading: false, isNew: false, draft: null, original: "", pendingDelete: false, view: "chapters", chapterIndex: 0, sectionIndex: 0, pendingSectionDelete: false };
   let novelAssetUrls = new Map();
   let novelImageTarget = null;
+  let novelCarouselDrag = null;
+  let novelCarouselDraggedAt = 0;
   const OC_IMAGE_MAX_BYTES = 120 * 1024 * 1024;
   const OC_CROP_DEFAULT_ZOOM = 100;
   const OC_ART_SCALE_MIN = 1;
@@ -2951,7 +2953,7 @@
         <small>${chapters.length} 章 · ${novelWordCount(draft)} 字${draft.category ? ` · ${esc(draft.category)}` : ""}</small>
         ${READ_ONLY_SHARE ? "" : `<button type="button" id="novelEditFullBtn">编辑小说 / 章节</button>`}
       </div>
-      <div class="novel-chapter-hint"><span>←</span> 左右滑动选择章节 <span>→</span></div>
+      <div class="novel-chapter-hint"><button type="button" data-novel-rail-prev aria-label="上一章" title="上一章">‹</button><span>左右滑动选择章节</span><button type="button" data-novel-rail-next aria-label="下一章" title="下一章">›</button></div>
       <div class="novel-outline-list novel-chapter-carousel">${chapters.map((chapter, index) => {
         const excerpt = (chapter.sections || []).map((section) => novelPlainText(section.bodyHtml).replace(/\s+/g, " ").trim()).join(" ").trim();
         const count = (chapter.sections || []).reduce((sum, section) => sum + novelPlainText(section.bodyHtml).replace(/\s+/g, "").length, 0);
@@ -3281,9 +3283,19 @@
     updateNovelStudioChrome();
   }
 
+  function scrollNovelChapterRail(direction) {
+    const rail = $(".novel-chapter-carousel");
+    if (!rail) return;
+    const item = rail.querySelector(".novel-outline-item");
+    const step = (item ? item.getBoundingClientRect().width : 240) + 14;
+    rail.scrollBy({ left: direction * step, behavior: "smooth" });
+  }
+
   function handleNovelStudioClick(event) {
     const draft = novelStudioState.draft;
     if (!draft) return;
+    if (event.target.closest("[data-novel-rail-prev]")) { scrollNovelChapterRail(-1); return; }
+    if (event.target.closest("[data-novel-rail-next]")) { scrollNovelChapterRail(1); return; }
     const openChapter = event.target.closest("[data-novel-chapter-open]");
     if (openChapter) {
       novelStudioState.chapterIndex = Number(openChapter.dataset.novelChapterOpen);
@@ -4951,6 +4963,49 @@
     $("#novelStudioBody").addEventListener("input", handleNovelStudioInput);
     $("#novelStudioBody").addEventListener("click", handleNovelStudioClick);
     $("#novelStudioBody").addEventListener("mousedown", (event) => { if (event.target.closest(".novel-rt-toolbar")) event.preventDefault(); });
+    $("#novelStudioBody").addEventListener("mousedown", (event) => {
+      if (event.button !== 0) return;
+      const rail = event.target.closest(".novel-chapter-carousel");
+      if (!rail) return;
+      novelCarouselDrag = { rail, startX: event.clientX, startScroll: rail.scrollLeft, moved: false };
+    });
+    window.addEventListener("mousemove", (event) => {
+      const drag = novelCarouselDrag;
+      if (!drag) return;
+      const dx = event.clientX - drag.startX;
+      if (!drag.moved && Math.abs(dx) > 5) {
+        drag.moved = true;
+        drag.rail.classList.add("is-dragging");
+      }
+      if (drag.moved) {
+        drag.rail.scrollLeft = drag.startScroll - dx;
+        event.preventDefault();
+      }
+    });
+    window.addEventListener("mouseup", () => {
+      const drag = novelCarouselDrag;
+      if (!drag) return;
+      if (drag.moved) novelCarouselDraggedAt = performance.now();
+      drag.rail.classList.remove("is-dragging");
+      novelCarouselDrag = null;
+    });
+    $("#novelStudioBody").addEventListener("click", (event) => {
+      if (performance.now() - novelCarouselDraggedAt < 260 && event.target.closest(".novel-chapter-carousel")) {
+        event.preventDefault();
+        event.stopPropagation();
+        novelCarouselDraggedAt = 0;
+      }
+    }, true);
+    $("#novelStudioBody").addEventListener("wheel", (event) => {
+      if (event.ctrlKey) return;
+      const rail = event.target.closest(".novel-chapter-carousel");
+      if (!rail) return;
+      const max = rail.scrollWidth - rail.clientWidth;
+      if (max <= 0 || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+      if ((event.deltaY > 0 && rail.scrollLeft >= max - 1) || (event.deltaY < 0 && rail.scrollLeft <= 1)) return;
+      event.preventDefault();
+      rail.scrollLeft = Math.max(0, Math.min(max, rail.scrollLeft + event.deltaY));
+    }, { passive: false });
     $("#novelImageFileInput").addEventListener("change", (event) => {
       const file = event.target.files && event.target.files[0];
       event.target.value = "";
