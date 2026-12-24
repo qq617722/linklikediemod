@@ -28,3 +28,31 @@ html.share-guest #commissionDetailTags {
   color: #6f8193;
 }
 html.share-guest .oc-intro-card { cursor: default; }
+#guestLoadingScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 20% 15%, #e7efff 0%, transparent 42%), linear-gradient(145deg, #f7efe3 0%, #dce9f5 100%);
+  color: #3e5a78;
+}
+.guest-loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(278px, 84vw);
+  padding: 24px 22px 22px;
+  border: 1px solid rgba(255, 255, 255, .9);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, .72);
+  box-shadow: 0 16px 38px rgba(72, 94, 126, .18);
+  text-align: center;
+  backdrop-filter: blur(14px);
+}
+.guest-loading-card strong { font-size: 15px; letter-spacing: .02em; }
+.guest-loading-card small { color: #7890a8; font-size: 11px; }
+.guest-loading-track { display: block; width: 100%; height: 7px; margin-top: 4px; overflow: hidden; border-radius: 999px; background: #dee8f2; }
+.guest-loading-track i { display: block; width: 4%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #71b5dd, #9b91e8); transition: width .2s ease; }

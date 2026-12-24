@@ -10,6 +10,22 @@
   ];
   const status = { ok: true, loaded: false, seeded: false, assetCount: 0, totalAssets: seed && Array.isArray(seed.assets) ? seed.assets.length : 0, error: "" };
   window.__SITE_SHARE_BOOTSTRAP__ = status;
+  const loader = document.createElement("div");
+  loader.id = "guestLoadingScreen";
+  loader.setAttribute("role", "status");
+  loader.innerHTML = '<div class="guest-loading-card"><strong>正在加载 Diemod 个人站</strong><small id="guestLoadingText">正在准备图片与音乐…</small><span class="guest-loading-track"><i id="guestLoadingFill"></i></span></div>';
+  document.body.appendChild(loader);
+
+  function updateLoader() {
+    const text = document.getElementById("guestLoadingText");
+    const fill = document.getElementById("guestLoadingFill");
+    const done = status.assetCount;
+    const total = status.totalAssets || 0;
+    if (text) text.textContent = total ? `正在准备图片与音乐 ${done} / ${total}` : "正在准备页面…";
+    if (fill) fill.style.width = `${total ? Math.max(4, Math.round(done / total * 100)) : 30}%`;
+  }
+
+  updateLoader();
 
   function openDb() {
     return new Promise((resolve, reject) => {
@@ -47,17 +63,34 @@
       const clearTx = db.transaction("files", "readwrite");
       clearTx.objectStore("files").clear();
       await transactionDone(clearTx);
-      for (const asset of seed.assets || []) {
-        const response = await fetch(asset.path, { cache: "no-store" });
-        if (!response.ok) throw Error(`snapshot asset HTTP ${response.status}`);
-        const buffer = await response.arrayBuffer();
-        const blob = new Blob([buffer], { type: asset.type || "application/octet-stream" });
-        const record = Object.assign({}, asset.meta || {}, { blob, name: asset.name || asset.key, type: asset.type || "application/octet-stream" });
-        const tx = db.transaction("files", "readwrite");
-        tx.objectStore("files").put(record, asset.key);
-        await transactionDone(tx);
-        status.assetCount += 1;
+      const assets = seed.assets || [];
+      let nextIndex = 0;
+      let firstError = null;
+      async function seedWorker() {
+        while (!firstError) {
+          const index = nextIndex++;
+          if (index >= assets.length) return;
+          const asset = assets[index];
+          try {
+            const response = await fetch(asset.path, { cache: "no-store" });
+            if (!response.ok) throw Error(`snapshot asset HTTP ${response.status}`);
+            const buffer = await response.arrayBuffer();
+            const blob = new Blob([buffer], { type: asset.type || "application/octet-stream" });
+            const record = Object.assign({}, asset.meta || {}, { blob, name: asset.name || asset.key, type: asset.type || "application/octet-stream" });
+            const tx = db.transaction("files", "readwrite");
+            tx.objectStore("files").put(record, asset.key);
+            await transactionDone(tx);
+            status.assetCount += 1;
+            updateLoader();
+          } catch (error) {
+            firstError = error;
+            return;
+          }
+        }
       }
+      const workers = Array.from({ length: Math.min(6, assets.length) }, () => seedWorker());
+      await Promise.all(workers);
+      if (firstError) throw firstError;
     } finally {
       db.close();
     }
@@ -71,8 +104,16 @@
   }).finally(() => {
     const script = document.createElement("script");
     script.src = "app.js";
-    script.onload = () => { status.loaded = true; };
-    script.onerror = () => { status.ok = false; status.error = "app.js failed to load"; };
+    script.onload = () => {
+      status.loaded = true;
+      updateLoader();
+      setTimeout(() => { loader.remove(); }, 450);
+    };
+    script.onerror = () => {
+      status.ok = false;
+      status.error = "app.js failed to load";
+      updateLoader();
+    };
     document.body.appendChild(script);
   });
 })();
