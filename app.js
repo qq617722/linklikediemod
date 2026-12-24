@@ -213,10 +213,15 @@
     const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
     if (viewportWidth <= 480) {
       const root = document.documentElement;
-      const scale = Math.min(1.25, Math.max(.35, viewportWidth / 424));
+      // Safari's bottom toolbar is outside innerHeight's layout viewport on some iOS versions.
+      // Fit against the visual viewport so the phone's own bottom navigation stays tappable.
+      const visibleHeight = window.visualViewport && window.visualViewport.height > 0
+        ? window.visualViewport.height
+        : viewportHeight;
+      const scale = Math.min(1.25, Math.max(.35, Math.min(viewportWidth / 424, visibleHeight / 920)));
       const canvasHeight = 920 * scale;
       root.style.setProperty("--phone-scale", String(scale));
-      root.style.setProperty("--phone-top", `${Math.max(0, (viewportHeight - canvasHeight) / 2)}px`);
+      root.style.setProperty("--phone-top", `${Math.max(0, (visibleHeight - canvasHeight) / 2)}px`);
       document.body.style.height = `${canvasHeight}px`;
       return;
     }
