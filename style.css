@@ -1648,7 +1648,12 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .sysbar { background: #fff; box-shadow: 0 8px 0 rgba(249, 247, 250, .94), 0 10px 13px rgba(63, 78, 106, .12); }
 .bottom-nav { background: #fff; box-shadow: 0 -2px 9px rgba(71, 88, 119, .11); }
 
+/* Slightly larger home utility buttons, nudged upward to match the reference crop. */
+.round-actions { top: 55px; left: 21px; gap: 13px; }
+.round-btn { width: 48px; height: 48px; }
+.round-btn svg { width: 28px; height: 28px; stroke-width: 1.9; }
+
 /* Menu opens as a complete overlay: background stays put, and the whole panel fits in one screen. */
-.subpage-menu-host { padding: 138px 0 0; justify-content: flex-start; }
+.subpage-menu-host { padding: 130px 0 0; justify-content: flex-start; }
 .subpage-menu-host .home-panel { overscroll-behavior: contain; }
 .phone.menu-open .content { overflow-y: hidden; }
