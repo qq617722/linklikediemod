@@ -16,6 +16,12 @@
         <stop offset="0.46" stop-color="#5d97ea"/>
         <stop offset="1" stop-color="#9b79e6"/>
       </linearGradient>
+      <clipPath id="gachaClipLeft" clipPathUnits="objectBoundingBox">
+        <path d="M .14,0 L .86,0 C .95,0 1,.035 1,.09 L 1,.49 C 1,.53 .975,.55 .93,.56 L .68,.56 C .64,.563 .62,.588 .62,.62 L .62,.9 C .62,.955 .58,1 .52,1 L .12,1 C .05,1 0,.95 0,.88 L 0,.1 C 0,.04 .05,0 .14,0 Z"/>
+      </clipPath>
+      <clipPath id="gachaClipRight" clipPathUnits="objectBoundingBox">
+        <path d="M .12,0 L .86,0 C .94,0 1,.045 1,.12 L 1,.9 C 1,.95 .96,1 .9,1 L .46,1 C .4,1 .37,.955 .37,.9 L .37,.62 C .37,.582 .345,.56 .31,.56 L .08,.56 C .03,.552 0,.52 0,.47 L 0,.09 C 0,.04 .04,0 .12,0 Z"/>
+      </clipPath>
     </defs>
   </svg>
   <div class="phone" id="app">
@@ -265,6 +271,7 @@
           <select id="wallpaperSelect"></select>
           <div class="wallpaper-actions">
             <button class="wallpaper-action" id="wallpaperUploadBtn" type="button">上传图片 / GIF / 视频</button>
+            <button class="wallpaper-action" id="wallpaperPickCommissionBtn" type="button">直接选取稿件</button>
             <button class="wallpaper-action" id="wallpaperEngineBtn" type="button">抓取小红车当前壁纸</button>
           </div>
           <input id="wallpaperFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden>
@@ -277,6 +284,7 @@
             <p class="field-help">替换首页第三块「约稿展示」大横幅的背景图。上传后可在固定比例取景框里拖动／缩放裁剪。</p>
             <div class="wallpaper-actions">
               <button class="wallpaper-action" id="commissionArtUploadBtn" type="button">上传 / 更换约稿图</button>
+              <button class="wallpaper-action" id="commissionArtPickCommissionBtn" type="button">直接选取稿件</button>
               <button class="wallpaper-action hidden" id="commissionArtCropBtn" type="button">重新裁剪约稿图</button>
             </div>
             <input id="commissionArtFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
@@ -288,7 +296,7 @@
               <small>仅保存在本浏览器；发布游客站后一起导出，游客端只读。</small>
             </div>
             <div id="themeAssetControls"></div>
-            <input id="themeAssetFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <input id="themeAssetFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden>
           </div>
           <label class="check-row"><input type="checkbox" id="showClockInput"><span><b>在首页显示大时钟</b><small>关掉后右上角只留下壁纸</small></span></label>
           <label class="check-row"><input type="checkbox" id="showGreetingInput"><span><b>显示简介</b><small>在首页底部显示一句个人介绍</small></span></label>
@@ -509,6 +517,17 @@
           </div>
         </footer>
         <input id="novelImageFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+      </div>
+    </div>
+
+    <div class="layer commission-pick-layer hidden" id="commissionPickLayer" role="dialog" aria-modal="true" aria-labelledby="commissionPickHeading">
+      <div class="commission-pick-dialog modal-pop">
+        <header class="commission-pick-head">
+          <div><small>USE EXISTING WORK</small><strong id="commissionPickHeading">直接选取稿件</strong></div>
+          <button id="commissionPickCloseBtn" type="button" aria-label="关闭稿件选择">×</button>
+        </header>
+        <p class="commission-pick-tip">点一张已有稿件作为图片来源；选定后会按当前图片位置的显示比例重新进入裁剪，不会重复上传原始图片。</p>
+        <div class="commission-pick-grid" id="commissionPickGrid"></div>
       </div>
     </div>
 

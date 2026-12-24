@@ -36,21 +36,27 @@ window.SITE_CONTENT = {
   "wallpapers": [
     {
       "id": "sample",
-      "name": "示例人物（可替换）",
-      "image": "assets/wallpaper-megu.png",
+      "name": "103期",
+      "gradient": "linear-gradient(150deg,#e9def8 0%,#cadcf5 52%,#f4e0ef 100%)",
       "tone": "#e9d5bd"
     },
     {
       "id": "warm",
-      "name": "暖金纸感",
-      "gradient": "linear-gradient(155deg,#f9ead2 0%,#dfbf96 40%,#8e7762 100%)",
+      "name": "104期",
+      "gradient": "linear-gradient(150deg,#f2e5f5 0%,#d6e4f3 52%,#f5e9dc 100%)",
       "tone": "#e8cfb0"
     },
     {
       "id": "sky",
-      "name": "晴空薄雾",
-      "gradient": "linear-gradient(155deg,#d9f3ff 0%,#a5d4e8 45%,#5e8ca7 100%)",
+      "name": "105期",
+      "gradient": "linear-gradient(150deg,#e1edfa 0%,#dce6fa 52%,#eee0f4 100%)",
       "tone": "#cbe7f3"
+    },
+    {
+      "id": "graduation",
+      "name": "103毕业",
+      "gradient": "linear-gradient(150deg,#f7e8dd 0%,#e9d9ee 52%,#d3e4f4 100%)",
+      "tone": "#e3d4e5"
     }
   ],
   "hero": {
@@ -80,13 +86,13 @@ window.SITE_CONTENT = {
     {
       "layout": "gacha",
       "eyebrow": "GACHA",
-      "title": "抽卡",
+      "title": "Stage",
       "text": "抽卡模块暂时只是占位，内容之后补充。",
       "badge": "GACHA",
       "theme": "aqua",
-      "ribbon": "GACHA 准备中!",
+      "ribbon": "Live Grand Prix 開催中",
       "art": "assets/wallpaper-megu.png",
-      "artLabel": "YOUR ART",
+      "artLabel": "school idol show",
       "placeholder": true,
       "placeholderText": "抽卡模块还没有内容，先作为占位按钮。"
     }
@@ -303,7 +309,7 @@ window.SITE_CONTENT = {
       "cards": [
         {
           "category": "连载中",
-          "title": "小说 01 · 未命名长篇",
+          "title": "1-1",
           "desc": "这里会放标题、简介和目录。点开后可以继续进入章节阅读。",
           "meta": "连载中 · 占位",
           "tags": [

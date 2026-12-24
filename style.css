@@ -2024,6 +2024,53 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
   box-shadow: inset 0 1px 1px rgba(74, 111, 109, .13), 0 0 0 1px rgba(255, 255, 255, .58);
 }
 
+/* Reference close-up polish: softly rounded stair silhouettes and a warm milky capsule behind the points. */
+.promo-card.promo-gacha {
+  background: linear-gradient(180deg, rgba(255, 250, 240, .82) 0%, rgba(250, 241, 229, .88) 100%);
+  border-color: rgba(255, 255, 255, .82);
+  -webkit-backdrop-filter: blur(9px) saturate(1.03);
+  backdrop-filter: blur(9px) saturate(1.03);
+}
+.promo-card.promo-gacha .gacha-left { clip-path: url(#gachaClipLeft); }
+.promo-card.promo-gacha .gacha-right { clip-path: url(#gachaClipRight); }
+.promo-card.promo-gacha .gacha-stamina {
+  bottom: 0;
+  gap: 2px;
+  width: 38%;
+  padding: 0 2px;
+  color: #4f5b70;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .01em;
+  -webkit-text-stroke: .55px rgba(255, 255, 255, .95);
+  paint-order: stroke fill;
+  text-shadow: 0 0 3px #fff, 0 1px 1px rgba(255, 255, 255, .95), 0 -1px 1px rgba(255, 255, 255, .8);
+}
+.promo-card.promo-gacha .gacha-stamina > i {
+  height: 6px;
+  border: 1.5px solid rgba(255, 255, 255, .95);
+  background: #cfe1e4;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .36), inset 0 1px 1px rgba(74, 111, 109, .11);
+}
+
+/* Reusable commission picker and its small entry buttons. */
+.commission-pick-layer { z-index: 96; padding: 12px; background: rgba(35, 34, 50, .58); }
+.commission-pick-dialog { display: flex; flex-direction: column; width: min(390px, 97%); max-height: 90%; overflow: hidden; border: 1px solid rgba(255,255,255,.92); border-radius: 22px; background: #f8fbff; box-shadow: 0 20px 55px rgba(36,32,48,.4); }
+.commission-pick-head { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; padding: 14px 16px 12px; color: #fff; background: linear-gradient(105deg,#57a8df,#7b99e7 55%,#a28fe8); }
+.commission-pick-head small { display: block; margin-bottom: 2px; color: rgba(255,255,255,.78); font: 700 7px Georgia,serif; letter-spacing: .16em; }
+.commission-pick-head strong { font-size: 17px; font-weight: 900; letter-spacing: .04em; }
+.commission-pick-head button { display: grid; place-items: center; width: 29px; height: 29px; padding: 0; border: 1px solid rgba(255,255,255,.38); border-radius: 50%; background: rgba(255,255,255,.16); color: #fff; font-size: 19px; line-height: 1; }
+.commission-pick-tip { flex: 0 0 auto; margin: 0; padding: 8px 14px; border-bottom: 1px solid #e0eaf3; color: #758da5; background: #eff5fb; font-size: 9px; line-height: 1.65; }
+.commission-pick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; overflow-y: auto; padding: 12px; }
+.commission-pick-card { position: relative; display: block; aspect-ratio: 1; padding: 0; overflow: hidden; border: 2px solid #fff; border-radius: 12px; background: #e7eef5; box-shadow: 0 3px 8px rgba(61,80,111,.16); }
+.commission-pick-card:hover { border-color: #7eb3e4; transform: translateY(-1px); }
+.commission-pick-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.commission-pick-tags { position: absolute; left: 4px; right: 4px; bottom: 4px; display: flex; flex-wrap: wrap; gap: 2px; pointer-events: none; }
+.commission-pick-tags span { padding: 1px 4px; border-radius: 4px; background: rgba(44,55,92,.68); color: #fff; font-size: 7px; font-weight: 700; line-height: 1.4; }
+.novel-pick-commission-btn { right: 46px !important; color: #6b67b3 !important; }
+.novel-cover-edit, .novel-rt-image-actions { flex-wrap: wrap; }
+.oc-from-commission-btn { color: #6a78b6; border-color: #c7d2f0; background: #eef2ff; }
+
 /* Menu opens as a complete overlay: background stays put, and the whole panel fits in one screen. */
 .subpage-menu-host { padding: 130px 0 0; justify-content: flex-start; }
 .subpage-menu-host .home-panel { overscroll-behavior: contain; }

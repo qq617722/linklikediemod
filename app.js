@@ -120,6 +120,7 @@
   const commissionSelected = new Set();
   let commissionBatchDeleteArmed = false;
   let commissionDeletePending = false;
+  let commissionPickApply = null;
   const MUSIC_KEY = "personal-site-music-v1";
   const MUSIC_STATE_KEY = "personal-site-music-state-v1";
   let musicTracks = [];
@@ -219,13 +220,13 @@
     for (const key of themeAssetKeys()) {
       const guest = guestMedia(key);
       if (guest) {
-        themeAssets.set(key, { url: guest.url, name: guest.name || "已上传图片", owned: false });
+        themeAssets.set(key, { url: guest.url, name: guest.name || "已上传图片", owned: false, kind: guest.kind || (String(guest.type || "").startsWith("video/") ? "video" : "image"), type: guest.type || "" });
         continue;
       }
       try {
         const record = await mediaGet(key);
         if (record && record.blob) {
-          themeAssets.set(key, { url: URL.createObjectURL(record.blob), name: record.name || "已上传图片", owned: true });
+          themeAssets.set(key, { url: URL.createObjectURL(record.blob), name: record.name || "已上传图片", owned: true, kind: record.kind || (String(record.type || "").startsWith("video/") ? "video" : "image"), type: record.type || "" });
         }
       } catch (e) {}
     }
@@ -1156,6 +1157,7 @@
           ${ocEditorThumbMarkup("variant", url)}
           <div class="oc-image-actions">
             <button class="oc-image-pick-btn" type="button" data-oc-image-pick="${esc(slot)}">${url ? "更换立绘" : "上传立绘"}</button>
+            <button class="oc-image-pick-btn oc-from-commission-btn" type="button" data-oc-image-commission="${esc(slot)}">选取稿件</button>
             ${url ? `<button class="oc-image-remove-btn" type="button" data-oc-image-remove="${esc(slot)}">移除图片</button>` : ""}
             <small>${entry && entry.name ? `当前：${esc(entry.name)}` : "PNG 透明底立绘效果最好，最大 120MB"}</small>
           </div>
@@ -1170,6 +1172,7 @@
           ${ocEditorThumbMarkup("card", cardUrl)}
           <div class="oc-image-actions">
             <button class="oc-image-pick-btn" type="button" data-oc-image-pick="card">${cardUrl ? "更换头像" : "上传头像"}</button>
+            <button class="oc-image-pick-btn oc-from-commission-btn" type="button" data-oc-image-commission="card">选取稿件</button>
             ${cardUrl ? `<button class="oc-image-crop-btn" type="button" data-oc-image-crop="card" title="固定比例 · 放大缩小 / 拖动 / 旋转">调整取景</button>` : ""}
             ${cardUrl ? `<button class="oc-image-remove-btn" type="button" data-oc-image-remove="card">移除图片</button>` : ""}
             <small>${imageEntry("card") && imageEntry("card").name ? `当前：${esc(imageEntry("card").name)}` : "竖版头像效果最好，最大 120MB"}</small>
@@ -1183,6 +1186,7 @@
           ${ocEditorThumbMarkup("intro", introUrl)}
           <div class="oc-image-actions">
             <button class="oc-image-pick-btn" type="button" data-oc-image-pick="intro">${introUrl ? "更换图片" : "上传图片"}</button>
+            <button class="oc-image-pick-btn oc-from-commission-btn" type="button" data-oc-image-commission="intro">选取稿件</button>
             ${introUrl ? `<button class="oc-image-crop-btn" type="button" data-oc-image-crop="intro" title="固定比例 · 放大缩小 / 拖动 / 旋转">调整取景</button>` : ""}
             ${introUrl ? `<button class="oc-image-remove-btn" type="button" data-oc-image-remove="intro">移除图片</button>` : ""}
             <small>${imageEntry("intro") && imageEntry("intro").name ? `当前：${esc(imageEntry("intro").name)}` : "建议使用横向图片，显示为圆角卡片"}</small>
@@ -1391,6 +1395,12 @@
   function handleOcEditorBodyClick(event) {
     if (!ocEditorState.open || ocEditorState.saving || !ocEditorState.draft) return;
     const target = event.target;
+    const fromCommission = target.closest("[data-oc-image-commission]");
+    if (fromCommission) {
+      const slot = fromCommission.dataset.ocImageCommission || "";
+      openCommissionPicker((file) => { ocEditorState.targetSlot = slot; setOcEditorImage(slot, file); });
+      return;
+    }
     const pick = target.closest("[data-oc-image-pick]");
     if (pick) {
       ocEditorState.targetSlot = pick.dataset.ocImagePick || "";
@@ -2284,7 +2294,26 @@
     stopWallpaperVideo();
     const el = $("#wallpaper");
     const override = themeAssetFor(presetWallpaperThemeKey(wall.id));
-    if (override) {
+    if (override && override.kind === "video") {
+      el.style.backgroundImage = "none";
+      el.style.backgroundSize = "cover";
+      el.style.backgroundPosition = "center";
+      el.style.transform = "none";
+      const layer = $("#wallpaperVideoLayer");
+      const video = $("#wallpaperVideo");
+      if (layer && video) {
+        layer.classList.remove("hidden");
+        layer.style.transform = "none";
+        video.style.inset = "0";
+        video.style.width = "100%";
+        video.style.height = "100%";
+        video.style.objectFit = "cover";
+        video.style.transform = "none";
+        if (video.getAttribute("src") !== override.url) video.src = override.url;
+        video.play().catch(() => {});
+      }
+    } else if (override) {
+      stopWallpaperVideo();
       el.style.backgroundImage = `url("${override.url}")`;
       el.style.backgroundSize = "cover";
       el.style.backgroundPosition = "center";
@@ -2472,7 +2501,7 @@
     const select = $("#wallpaperSelect");
     const current = select.value || settings.wallpaper;
     const builtIn = C.wallpapers.map((w) => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join("");
-    const customLabel = customWallpaper ? `${READ_ONLY_SHARE ? "已上传的壁纸" : "我的上传"} · ${customWallpaper.name}` : "我的上传（先选择文件）";
+    const customLabel = customWallpaper ? `${READ_ONLY_SHARE ? "已上传的壁纸" : "我的上传"}${customWallpaper.kind === "video" ? "视频" : "壁纸"}` : "我的上传（先选择文件）";
     let options = builtIn;
     if (customWallpaper || !READ_ONLY_SHARE) options += `<option value="custom">${esc(customLabel)}</option>`;
     if (!READ_ONLY_SHARE) options += '<option value="wallpaper-engine">Wallpaper Engine 当前壁纸（短循环）</option>';
@@ -2964,6 +2993,7 @@
           </span>
         </button>
         ${READ_ONLY_SHARE ? "" : `<button class="novel-card-image-btn" type="button" data-novel-image-pick="chapter" data-novel-chapter-index="${index}" title="替换这一章的卡片图片">${chapterImage ? "换图" : "＋图"}</button>`}
+        ${READ_ONLY_SHARE ? "" : `<button class="novel-card-image-btn novel-pick-commission-btn" type="button" data-novel-pick-commission="chapter" data-novel-chapter-index="${index}" title="直接选取已有稿件">稿件</button>`}
         </div>`;
       }).join("")}</div>`;
     body.scrollTop = 0;
@@ -2996,6 +3026,7 @@
           <small>${count ? `${count} 字 · 点击阅读` : "点击查看正文"}</small>
           </button>
           ${READ_ONLY_SHARE ? "" : `<button class="novel-section-image-btn" type="button" data-novel-image-pick="section" data-novel-chapter-index="${ci}" data-novel-section-index="${si}" title="替换 ${ci + 1}-${si + 1} 的卡片图片">${image ? "换图" : "＋图"}</button>`}
+          ${READ_ONLY_SHARE ? "" : `<button class="novel-section-image-btn novel-pick-commission-btn" type="button" data-novel-pick-commission="section" data-novel-chapter-index="${ci}" data-novel-section-index="${si}" title="直接选取已有稿件">稿件</button>`}
         </div>`;
       }).join("")}</div>`;
     body.scrollTop = 0;
@@ -3049,6 +3080,7 @@
         <button type="button" id="novelSectionBackBtn">‹ 小分段列表</button>
         <span class="novel-rt-image-actions">
           <button type="button" data-novel-image-pick="section">${image ? "更换小分段图片" : "上传小分段图片"}</button>
+          <button type="button" data-novel-pick-commission="section">选取稿件</button>
           ${image ? `<button type="button" data-novel-image-remove="section">移除图片</button>` : ""}
           <button type="button" data-novel-section-delete="${si}">${novelStudioState.pendingSectionDelete ? "再点一次确认删除本段" : "删除本段"}</button>
         </span>
@@ -3126,7 +3158,7 @@
         <h3>小说信息</h3>
         <label class="editor-field"><span>小说标题</span><input id="novelTitleInput" data-novel-title type="text" maxlength="100" value="${esc(draft.title)}" placeholder="输入小说标题" autocomplete="off"></label>
         <label class="editor-field"><span>简介（可选）</span><textarea id="novelSummaryInput" data-novel-summary rows="2" maxlength="500" placeholder="显示在小说卡片上的简介；留空则显示第一章正文开头。">${esc(draft.summary)}</textarea></label>
-        <div class="novel-cover-edit">${novelAssetUrl(novelMediaKey("cover", draft.id)) ? `<img src="${esc(novelAssetUrl(novelMediaKey("cover", draft.id)))}" alt="">` : ""}<button type="button" data-novel-image-pick="cover">${novelAssetUrl(novelMediaKey("cover", draft.id)) ? "更换小说封面图" : "上传小说封面图"}</button></div>
+        <div class="novel-cover-edit">${novelAssetUrl(novelMediaKey("cover", draft.id)) ? `<img src="${esc(novelAssetUrl(novelMediaKey("cover", draft.id)))}" alt="">` : ""}<button type="button" data-novel-image-pick="cover">${novelAssetUrl(novelMediaKey("cover", draft.id)) ? "更换小说封面图" : "上传小说封面图"}</button><button type="button" data-novel-pick-commission="cover">选取稿件</button></div>
       </div>
       <div class="novel-chapters-head">
         <div><strong>章节卡片</strong><small>共 <b id="novelChapterCount">${draft.chapters.length}</b> 章 · 标题与封图，点下方小分段编辑富文本</small></div>
@@ -3137,6 +3169,7 @@
           <span class="novel-chapter-num">${String(index + 1).padStart(2, "0")}</span>
           <input data-novel-chapter-title="${index}" type="text" maxlength="100" value="${esc(chapter.title)}" placeholder="章节标题" aria-label="第 ${index + 1} 章标题">
           <button type="button" data-novel-image-pick="chapter" data-novel-chapter-index="${index}" title="上传/更换章节卡图片" aria-label="上传第 ${index + 1} 章图片">图</button>
+          <button type="button" data-novel-pick-commission="chapter" data-novel-chapter-index="${index}" title="直接选取已有稿件" aria-label="为第 ${index + 1} 章选取稿件">稿</button>
           <button type="button" data-novel-chapter-move="-1" data-novel-chapter-index="${index}" title="上移章节" aria-label="上移第 ${index + 1} 章"${index === 0 ? " disabled" : ""}>↑</button>
           <button type="button" data-novel-chapter-move="1" data-novel-chapter-index="${index}" title="下移章节" aria-label="下移第 ${index + 1} 章"${index === draft.chapters.length - 1 ? " disabled" : ""}>↓</button>
           <button type="button" class="novel-chapter-remove" data-novel-chapter-remove="${index}" title="删除章节" aria-label="删除第 ${index + 1} 章">×</button>
@@ -3374,6 +3407,14 @@
       else if (rt.dataset.rtColor) document.execCommand("foreColor", false, rt.dataset.rtColor);
       else if (rt.dataset.rtHighlight) document.execCommand("hiliteColor", false, rt.dataset.rtHighlight);
       editor.focus();
+      return;
+    }
+    const commissionPick = event.target.closest("[data-novel-pick-commission]");
+    if (commissionPick) {
+      const kind = commissionPick.dataset.novelPickCommission || "cover";
+      const pickChapterIndex = commissionPick.dataset.novelChapterIndex !== undefined ? Number(commissionPick.dataset.novelChapterIndex) : novelStudioState.chapterIndex;
+      const pickSectionIndex = commissionPick.dataset.novelSectionIndex !== undefined ? Number(commissionPick.dataset.novelSectionIndex) : novelStudioState.sectionIndex;
+      openCommissionPicker((file) => saveNovelImageFile(file, { kind, chapterIndex: pickChapterIndex, sectionIndex: pickSectionIndex }));
       return;
     }
     const imagePick = event.target.closest("[data-novel-image-pick]");
@@ -3691,7 +3732,7 @@
   }
 
   function layerIsOpen() {
-    return !$("#quickPanelLayer").classList.contains("hidden") || !$("#settingsLayer").classList.contains("hidden") || !$("#commissionUploadLayer").classList.contains("hidden") || !$("#commissionDetailLayer").classList.contains("hidden") || !$("#musicLayer").classList.contains("hidden") || !$("#contentEditorLayer").classList.contains("hidden") || !$("#ocEditorLayer").classList.contains("hidden") || !$("#novelStudioLayer").classList.contains("hidden");
+    return !$("#quickPanelLayer").classList.contains("hidden") || !$("#settingsLayer").classList.contains("hidden") || !$("#commissionUploadLayer").classList.contains("hidden") || !$("#commissionDetailLayer").classList.contains("hidden") || !$("#commissionPickLayer").classList.contains("hidden") || !$("#musicLayer").classList.contains("hidden") || !$("#contentEditorLayer").classList.contains("hidden") || !$("#ocEditorLayer").classList.contains("hidden") || !$("#novelStudioLayer").classList.contains("hidden");
   }
 
   function closeLayers() {
@@ -3703,6 +3744,7 @@
     $("#settingsLayer").classList.add("hidden");
     if (!$("#commissionUploadLayer").classList.contains("hidden")) closeCommissionUpload();
     if (!$("#commissionDetailLayer").classList.contains("hidden")) closeCommissionDetail();
+    if (!$("#commissionPickLayer").classList.contains("hidden")) closeCommissionPicker();
     if (!$("#musicLayer").classList.contains("hidden")) closeMusicPlayer();
     if (hadSettings) drawWallpaper(settings.wallpaper);
   }
@@ -3754,6 +3796,7 @@
   function goBack() {
     if (ocArtPlacement) { cancelOcArtPlacement(); return; }
     if (state.menuOpen) { setMainMenuState(false); return; }
+    if (!$("#commissionPickLayer").classList.contains("hidden")) { closeCommissionPicker(); return; }
     if (!$("#novelStudioLayer").classList.contains("hidden")) { closeNovelStudio(); return; }
     if (!$("#ocEditorLayer").classList.contains("hidden")) { requestCloseOcEditor(); return; }
     if (!$("#contentEditorLayer").classList.contains("hidden")) { requestCloseEditor(); return; }
@@ -3802,29 +3845,35 @@
     const rows = C.wallpapers.map((wall) => {
       const key = presetWallpaperThemeKey(wall.id);
       const asset = themeAssetFor(key);
-      const background = asset
+      const isVideo = asset && asset.kind === "video";
+      const background = asset && !isVideo
         ? `url("${asset.url}")`
-        : (wall.image ? `url("${wall.image}")` : (wall.gradient || "#dce8f2"));
-      return { key, title: `预设壁纸 · ${wall.name}`, detail: asset ? `已替换：${asset.name}` : "使用原始预设", background, custom: !!asset };
+        : (isVideo ? "linear-gradient(135deg,#344b7a,#7798d1)" : (wall.gradient || "#dce8f2"));
+      const isGraduation = wall.id === "graduation";
+      const detail = asset
+        ? (isVideo ? "默认视频 · 已应用" : "默认图片 · 已应用")
+        : (isGraduation ? "默认占位 · 可上传视频（MP4 / WebM）" : "默认占位 · 可上传图片");
+      return { key, title: wall.name, detail, background, custom: !!asset, reset: false, video: isGraduation, label: isGraduation ? (asset ? "更换视频/图片" : "上传视频/图片") : (asset ? "更换" : "上传") };
     });
     const leftAsset = themeAssetFor(GACHA_LEFT_THEME_KEY);
     const rightAsset = themeAssetFor(GACHA_RIGHT_THEME_KEY);
     rows.push({
       key: GACHA_LEFT_THEME_KEY, title: "游戏模式 · 左按钮图片",
-      detail: leftAsset ? `已替换：${leftAsset.name}` : "使用默认舞台渐变",
-      background: leftAsset ? `url("${leftAsset.url}")` : "linear-gradient(125deg,#57a9eb,#70c8ee,#c9e996,#f3ed8e)", custom: !!leftAsset,
+      detail: leftAsset ? "已设置为自定义图片" : "使用默认舞台渐变",
+      background: leftAsset ? `url("${leftAsset.url}")` : "linear-gradient(125deg,#57a9eb,#70c8ee,#c9e996,#f3ed8e)", custom: !!leftAsset, reset: true, label: leftAsset ? "更换" : "上传",
     });
     rows.push({
       key: GACHA_RIGHT_THEME_KEY, title: "游戏模式 · 右按钮图片",
-      detail: rightAsset ? `已替换：${rightAsset.name}` : "使用默认角色图",
-      background: rightAsset ? `url("${rightAsset.url}")` : (gacha.art ? `url("${gacha.art}")` : "linear-gradient(130deg,#636fdf,#7665d7,#6699e0)"), custom: !!rightAsset,
+      detail: rightAsset ? "已设置为自定义图片" : "使用默认角色图",
+      background: rightAsset ? `url("${rightAsset.url}")` : (gacha.art ? `url("${gacha.art}")` : "linear-gradient(130deg,#636fdf,#7665d7,#6699e0)"), custom: !!rightAsset, reset: true, label: rightAsset ? "更换" : "上传",
     });
     container.innerHTML = rows.map((row) => `<div class="theme-asset-row" data-theme-asset-row="${esc(row.key)}">
       <span class="theme-asset-thumb" style="background:${esc(row.background)}" aria-hidden="true"></span>
       <span class="theme-asset-copy"><strong>${esc(row.title)}</strong><small>${esc(row.detail)}</small></span>
       <span class="theme-asset-actions">
-        <button type="button" data-theme-asset-pick="${esc(row.key)}">${row.custom ? "更换" : "上传"}</button>
-        ${row.custom ? `<button type="button" data-theme-asset-reset="${esc(row.key)}">恢复默认</button>` : ""}
+        <button type="button" data-theme-asset-pick="${esc(row.key)}"${row.video ? ' data-theme-asset-video="1"' : ""}>${row.label}</button>
+        <button type="button" data-theme-asset-pick-commission="${esc(row.key)}">选取稿件</button>
+        ${row.reset && row.custom ? `<button type="button" data-theme-asset-reset="${esc(row.key)}">恢复默认</button>` : ""}
       </span>
     </div>`).join("");
   }
@@ -3851,17 +3900,37 @@
     if (!cropKey) themeAssetPickKey = "";
     if (!file || !key) return;
     const isImage = String(file.type || "").startsWith("image/") || /\.(png|jpe?g|webp|gif|avif)$/i.test(file.name || "");
-    if (!isImage) { toast("请选择一张图片（PNG / JPG / WebP / GIF）。"); return; }
+    const isVideo = String(file.type || "").startsWith("video/") || /\.(mp4|webm|mov)$/i.test(file.name || "");
+    const graduationKey = presetWallpaperThemeKey("graduation");
+    if (isVideo && key !== graduationKey) { toast("只有「103毕业」档位可以上传视频。"); return; }
+    if (isVideo && key === graduationKey) {
+      const ext = /webm/i.test(file.type + file.name) ? "webm" : (/quicktime|\.mov$/i.test(file.type + file.name) ? "mov" : "mp4");
+      const canonical = `103毕业.${ext}`;
+      try {
+        await mediaPut(key, { blob: file, name: canonical, type: file.type || "video/mp4", kind: "video" });
+        const old = themeAssets.get(key);
+        if (old && old.owned && old.url.startsWith("blob:")) { try { URL.revokeObjectURL(old.url); } catch (e) {} }
+        themeAssets.set(key, { url: URL.createObjectURL(file), name: canonical, owned: true, kind: "video", type: file.type || "video/mp4" });
+        renderThemeAssetControls();
+        if (settings.wallpaper === "graduation") applySettings();
+        toast("「103毕业」默认视频已更新。发布游客站后会一起导出。");
+      } catch (e) { toast("保存视频失败：" + (e.message || e)); }
+      return;
+    }
+    if (!isImage) { toast("请选择一张图片（PNG / JPG / WebP / GIF）；只有 103毕业 档位可上传视频。"); return; }
     if (file.size > 80 * 1024 * 1024) { toast("图片太大了，请控制在 80MB 以内。"); return; }
     if (!alreadyCropped) {
       startAssetCrop(file, { ...themeCropSpec(key), commit: (cropped) => saveThemeAssetFile(cropped, key, true) });
       return;
     }
     try {
-      await mediaPut(key, { blob: file, name: file.name, type: file.type || "image/png", kind: "image" });
+      const wall = C.wallpapers.find((item) => presetWallpaperThemeKey(item.id) === key);
+      const ext = /png/i.test(file.type) ? "png" : (/webp/i.test(file.type) ? "webp" : (/gif/i.test(file.type) ? "gif" : "jpg"));
+      const canonicalName = wall ? `${wall.name}.${ext}` : (key === GACHA_LEFT_THEME_KEY ? `游戏模式左按钮.${ext}` : `游戏模式右按钮.${ext}`);
+      await mediaPut(key, { blob: file, name: canonicalName, type: file.type || "image/png", kind: "image" });
       const old = themeAssets.get(key);
       if (old && old.owned && old.url.startsWith("blob:")) { try { URL.revokeObjectURL(old.url); } catch (e) {} }
-      themeAssets.set(key, { url: URL.createObjectURL(file), name: file.name, owned: true });
+      themeAssets.set(key, { url: URL.createObjectURL(file), name: canonicalName, owned: true, kind: "image", type: file.type || "image/png" });
       renderThemeAssetControls();
       applyGachaTheme();
       if (key.startsWith("theme:wallpaper:") && settings.wallpaper === key.slice("theme:wallpaper:".length)) applySettings();
@@ -4458,7 +4527,8 @@
     if (file.size > 80 * 1024 * 1024) { toast("文件太大了，请控制在 80MB 以内。"); return; }
     const kind = isVideo ? "video" : "image";
     try {
-      const record = { blob: file, name: file.name, kind, type: file.type };
+      const customExtension = isVideo ? (/webm/i.test(file.type + file.name) ? "webm" : (/quicktime|\.mov$/i.test(file.type + file.name) ? "mov" : "mp4")) : (/png/i.test(file.type) ? "png" : (/webp/i.test(file.type) ? "webp" : (/gif/i.test(file.type) ? "gif" : "jpg")));
+      const record = { blob: file, name: `${isVideo ? "我的上传视频" : "我的上传壁纸"}.${customExtension}`, kind, type: file.type };
       await mediaPut("custom-wallpaper", record);
       if (customWallpaperUrl) URL.revokeObjectURL(customWallpaperUrl);
       customWallpaper = record;
@@ -4905,6 +4975,38 @@
     return new File([blob], fileName, { type: blob.type || "image/png" });
   }
 
+  function closeCommissionPicker() {
+    commissionPickApply = null;
+    $("#commissionPickGrid").innerHTML = "";
+    $("#commissionPickLayer").classList.add("hidden");
+  }
+
+  function openCommissionPicker(apply) {
+    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能修改图片。"); return; }
+    if (!commissionItems.length) { toast("还没有可用的稿件，请先到约稿展示上传稿件。"); return; }
+    if (typeof apply !== "function") return;
+    commissionPickApply = apply;
+    $("#commissionPickGrid").innerHTML = commissionItems.map((item) => {
+      const tags = (item.tags || []).map((tag) => `<span>${esc(tag)}</span>`).join("");
+      return `<button class="commission-pick-card" type="button" data-commission-pick-id="${esc(item.id)}" aria-label="选取稿件${item.tags && item.tags.length ? "：" + esc(item.tags.join("、")) : ""}">
+        <img src="${esc(item.url)}" alt="约稿图片" loading="lazy">
+        ${tags ? `<span class="commission-pick-tags">${tags}</span>` : ""}
+      </button>`;
+    }).join("");
+    $("#commissionPickLayer").classList.remove("hidden");
+  }
+
+  async function chooseCommissionForImage(id) {
+    const apply = commissionPickApply;
+    const item = commissionItems.find((entry) => entry.id === id);
+    if (!apply || !item) return;
+    try {
+      const file = await commissionItemFile(item);
+      closeCommissionPicker();
+      await apply(file, item);
+    } catch (e) { toast("选取稿件失败：" + (e.message || e)); }
+  }
+
   async function setCommissionAsWallpaper() {
     const item = activeCommissionItem();
     if (!item) return;
@@ -5140,6 +5242,12 @@
     $("#settingsForm").addEventListener("submit", saveSettingsFromForm);
     $("#settingsReset").addEventListener("click", resetSettings);
     $("#themeAssetControls").addEventListener("click", (event) => {
+      const commissionPick = event.target.closest("[data-theme-asset-pick-commission]");
+      if (commissionPick) {
+        const key = commissionPick.dataset.themeAssetPickCommission;
+        openCommissionPicker((file) => saveThemeAssetFile(file, key));
+        return;
+      }
       const pick = event.target.closest("[data-theme-asset-pick]");
       if (pick) {
         themeAssetPickKey = pick.dataset.themeAssetPick;
@@ -5155,6 +5263,14 @@
       const file = event.target.files && event.target.files[0];
       event.target.value = "";
       if (file) saveThemeAssetFile(file);
+    });
+    $("#wallpaperPickCommissionBtn").addEventListener("click", () => openCommissionPicker((file) => saveWallpaperFile(file)));
+    $("#commissionArtPickCommissionBtn").addEventListener("click", () => openCommissionPicker((file) => saveCommissionArtFile(file)));
+    $("#commissionPickCloseBtn").addEventListener("click", closeCommissionPicker);
+    $("#commissionPickLayer").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeCommissionPicker(); });
+    $("#commissionPickGrid").addEventListener("click", (event) => {
+      const card = event.target.closest("[data-commission-pick-id]");
+      if (card) chooseCommissionForImage(card.dataset.commissionPickId);
     });
     $("#novelAddCardBtn").addEventListener("click", () => openNovelStudio(null));
     $("#novelStudioCloseBtn").addEventListener("click", () => closeNovelStudio());
@@ -5487,6 +5603,7 @@
         if (!$("#cropLayer").classList.contains("hidden")) closeCropLayer();
         else if (ocArtPlacement) cancelOcArtPlacement();
         else if (state.menuOpen) setMainMenuState(false);
+        else if (!$("#commissionPickLayer").classList.contains("hidden")) closeCommissionPicker();
         else if (!$("#novelStudioLayer").classList.contains("hidden")) closeNovelStudio();
         else if (!$("#ocEditorLayer").classList.contains("hidden")) requestCloseOcEditor();
         else if (!$("#contentEditorLayer").classList.contains("hidden")) requestCloseEditor();
