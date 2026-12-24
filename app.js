@@ -476,6 +476,8 @@
             tags: Array.isArray(meta.tags) ? meta.tags.map(String) : [],
             fileName,
             createdAt: Number(meta.createdAt) || 0,
+            pinned: meta.pinned === true,
+            pinnedAt: Number(meta.pinnedAt) || 0,
             url: guest ? guest.url : URL.createObjectURL(record.blob),
           });
         }
@@ -493,6 +495,8 @@
         tags: item.tags || [],
         fileName: item.fileName || "",
         createdAt: item.createdAt || 0,
+        pinned: item.pinned === true,
+        pinnedAt: item.pinnedAt || 0,
       }));
       localStorage.setItem(COMMISSIONS_KEY, JSON.stringify(metas));
     } catch (e) {}
@@ -515,6 +519,8 @@
             tags: Array.isArray(meta.tags) ? meta.tags.map(String) : [],
             fileName: String(meta.fileName || ""),
             createdAt: Number(meta.createdAt) || 0,
+            pinned: meta.pinned === true,
+            pinnedAt: Number(meta.pinnedAt) || 0,
             url: guest ? guest.url : URL.createObjectURL(record.blob),
           });
         }
@@ -530,6 +536,8 @@
         tags: item.tags || [],
         fileName: item.fileName || "",
         createdAt: item.createdAt || 0,
+        pinned: item.pinned === true,
+        pinnedAt: item.pinnedAt || 0,
       }));
       localStorage.setItem(GALLERY_KEY, JSON.stringify(metas));
     } catch (e) {}
@@ -3925,6 +3933,16 @@
     renderNovelStudio();
   }
 
+  function sortPinnedItems(items) {
+    return items.slice().sort((a, b) => {
+      const ap = a.pinned === true ? 1 : 0;
+      const bp = b.pinned === true ? 1 : 0;
+      if (ap !== bp) return bp - ap;
+      if (ap) return (Number(b.pinnedAt) || 0) - (Number(a.pinnedAt) || 0);
+      return 0;
+    });
+  }
+
   function filteredCards(section) {
     const dynamicCommission = state.section === "commissions" && commissionItems.length > 0;
     let cards = dynamicCommission ? commissionItems.slice() : (Array.isArray(section.cards) ? section.cards.slice() : []);
@@ -3939,7 +3957,7 @@
     if (q) {
       cards = cards.filter((c) => (dynamicCommission ? [...(c.tags || []), c.fileName || ""] : [c.title, c.desc, c.meta, c.status, ...(c.tags || [])]).join(" ").toLowerCase().includes(q));
     }
-    return cards;
+    return dynamicCommission ? sortPinnedItems(cards) : cards;
   }
 
   function commissionPageItems(allCards) {
@@ -3957,16 +3975,20 @@
   function commissionCardMarkup(item) {
     const tags = (item.tags || []).map((tag) => `<span>${esc(tag)}</span>`).join("");
     const selected = commissionSelected.has(item.id);
+    const pinned = item.pinned === true;
     const body = tags ? `<span class="commission-body"><span class="tag-list">${tags}</span></span>` : "";
     const checkbox = commissionBatchMode && !READ_ONLY_SHARE
       ? `<label class="commission-select-box" title="选择这张稿件"><input type="checkbox" data-commission-select="${esc(item.id)}"${selected ? " checked" : ""} aria-label="选择这张稿件"><span aria-hidden="true"></span></label>`
       : "";
-    return `<div class="commission-item${selected ? " is-selected" : ""}" data-commission-item="${esc(item.id)}">
+    const pinControl = READ_ONLY_SHARE
+      ? (pinned ? `<span class="commission-pin-static" title="已置顶" aria-label="已置顶稿件">★</span>` : "")
+      : `<button class="commission-pin-btn${pinned ? " is-pinned" : ""}" type="button" data-commission-pin="${esc(item.id)}" aria-label="${pinned ? "取消置顶这张稿件" : "置顶这张稿件"}" title="${pinned ? "取消置顶" : "置顶这张稿件"}" aria-pressed="${pinned}">${pinned ? "★" : "☆"}</button>`;
+    return `<div class="commission-item${selected ? " is-selected" : ""}${pinned ? " is-pinned" : ""}" data-commission-item="${esc(item.id)}">
       <button class="commission-card" type="button" data-commission-open="${esc(item.id)}" data-commission-id="${esc(item.id)}" aria-label="${esc((item.tags || []).join("、") || "约稿图片")}">
         <span class="commission-photo"><img src="${esc(item.url)}" alt="约稿图片" loading="lazy"></span>
         ${body}
       </button>
-      ${checkbox}
+      ${checkbox}${pinControl}
     </div>`;
   }
 
@@ -5274,6 +5296,8 @@
     deleteBtn.classList.toggle("hidden", READ_ONLY_SHARE);
     deleteBtn.textContent = "删除这张稿件";
     deleteBtn.classList.remove("is-confirming");
+    $("#commissionDetailPinBtn").classList.toggle("hidden", READ_ONLY_SHARE);
+    updateCommissionDetailPinButton(item);
     renderCommissionTagChoices();
     $("#commissionDetailLayer").classList.remove("hidden");
   }
@@ -5340,6 +5364,33 @@
     commissionDeletePending = false;
     const count = await deleteCommissionItems([item.id]);
     if (count) toast("已删除这张稿件。");
+  }
+
+  function nextPinnedTime(items) {
+    return Math.max(Date.now(), ...items.map((item) => Number(item.pinnedAt) || 0)) + 1;
+  }
+
+  function updateCommissionDetailPinButton(item) {
+    const button = $("#commissionDetailPinBtn");
+    if (!button || !item) return;
+    const pinned = item.pinned === true;
+    button.classList.toggle("is-pinned", pinned);
+    button.textContent = pinned ? "★" : "☆";
+    button.setAttribute("aria-pressed", String(pinned));
+    button.setAttribute("aria-label", pinned ? "取消置顶这张稿件" : "置顶这张稿件");
+    button.title = pinned ? "取消置顶" : "置顶这张稿件";
+  }
+
+  function toggleCommissionPin(id) {
+    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能修改置顶。"); return; }
+    const item = commissionItems.find((entry) => entry.id === id);
+    if (!item) return;
+    if (item.pinned) { item.pinned = false; item.pinnedAt = 0; }
+    else { item.pinned = true; item.pinnedAt = nextPinnedTime(commissionItems); }
+    persistCommissionMeta();
+    if (commissionDetailId === id) updateCommissionDetailPinButton(item);
+    refreshCommissionView();
+    toast(item.pinned ? "已置顶，将优先显示在约稿列表最上面。" : "已取消置顶，恢复原来的顺序。");
   }
 
   function toggleCommissionSelection(id) {
@@ -5577,7 +5628,7 @@
     let items = galleryItems.slice();
     if (state.tab && state.tab !== "全部") items = items.filter((item) => item.category === state.tab);
     if (galleryTagFilter) items = items.filter((item) => (item.tags || []).includes(galleryTagFilter));
-    return items;
+    return sortPinnedItems(items);
   }
 
   function galleryPageItems(allItems) {
@@ -5593,15 +5644,19 @@
   function galleryCardMarkup(item) {
     const tags = (item.tags || []).map((tag) => `<span>${esc(tag)}</span>`).join("");
     const selected = gallerySelected.has(item.id);
+    const pinned = item.pinned === true;
     const checkbox = galleryBatchMode && !READ_ONLY_SHARE
       ? `<label class="commission-select-box" title="选择这张图片"><input type="checkbox" data-gallery-select="${esc(item.id)}"${selected ? " checked" : ""} aria-label="选择这张图片"><span aria-hidden="true"></span></label>`
       : "";
-    return `<div class="commission-item${selected ? " is-selected" : ""}" data-gallery-item="${esc(item.id)}">
+    const pinControl = READ_ONLY_SHARE
+      ? (pinned ? `<span class="commission-pin-static" title="已置顶" aria-label="已置顶相册图片">★</span>` : "")
+      : `<button class="commission-pin-btn${pinned ? " is-pinned" : ""}" type="button" data-gallery-pin="${esc(item.id)}" aria-label="${pinned ? "取消置顶这张图片" : "置顶这张图片"}" title="${pinned ? "取消置顶" : "置顶这张图片"}" aria-pressed="${pinned}">${pinned ? "★" : "☆"}</button>`;
+    return `<div class="commission-item${selected ? " is-selected" : ""}${pinned ? " is-pinned" : ""}" data-gallery-item="${esc(item.id)}">
       <button class="commission-card" type="button" data-gallery-open="${esc(item.id)}" aria-label="${esc((item.tags || []).join("、") || "相册图片")}">
         <span class="commission-photo"><img src="${esc(item.url)}" alt="相册图片" loading="lazy"></span>
         <span class="commission-body"><span class="gallery-card-category">${esc(item.category || "儿童画")}</span>${tags ? `<span class="tag-list">${tags}</span>` : ""}</span>
       </button>
-      ${checkbox}
+      ${checkbox}${pinControl}
     </div>`;
   }
 
@@ -5865,6 +5920,8 @@
     deleteBtn.classList.toggle("hidden", READ_ONLY_SHARE);
     deleteBtn.textContent = "删除这张图片";
     deleteBtn.classList.remove("is-confirming");
+    $("#galleryDetailPinBtn").classList.toggle("hidden", READ_ONLY_SHARE);
+    updateGalleryDetailPinButton(item);
     renderGalleryTagChoices();
     $("#galleryDetailLayer").classList.remove("hidden");
   }
@@ -5923,6 +5980,29 @@
     galleryDeletePending = false;
     const count = await deleteGalleryItems([item.id]);
     if (count) toast("已删除这张相册图片。");
+  }
+
+  function updateGalleryDetailPinButton(item) {
+    const button = $("#galleryDetailPinBtn");
+    if (!button || !item) return;
+    const pinned = item.pinned === true;
+    button.classList.toggle("is-pinned", pinned);
+    button.textContent = pinned ? "★" : "☆";
+    button.setAttribute("aria-pressed", String(pinned));
+    button.setAttribute("aria-label", pinned ? "取消置顶这张图片" : "置顶这张图片");
+    button.title = pinned ? "取消置顶" : "置顶这张图片";
+  }
+
+  function toggleGalleryPin(id) {
+    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能修改置顶。"); return; }
+    const item = galleryItems.find((entry) => entry.id === id);
+    if (!item) return;
+    if (item.pinned) { item.pinned = false; item.pinnedAt = 0; }
+    else { item.pinned = true; item.pinnedAt = nextPinnedTime(galleryItems); }
+    persistGalleryMeta();
+    if (galleryDetailId === id) updateGalleryDetailPinButton(item);
+    refreshGalleryView();
+    toast(item.pinned ? "已置顶，将优先显示在相册列表最上面。" : "已取消置顶，恢复原来的顺序。");
   }
 
   async function replaceGalleryDetailImage(file) {
@@ -6598,6 +6678,7 @@
     $("#commissionDetailCloseBtn").addEventListener("click", closeCommissionDetail);
     $("#commissionDetailSaveBtn").addEventListener("click", saveCommissionDetail);
     $("#commissionDetailDeleteBtn").addEventListener("click", requestDeleteCommissionDetail);
+    $("#commissionDetailPinBtn").addEventListener("click", () => { if (commissionDetailId) toggleCommissionPin(commissionDetailId); });
     $("#commissionDetailTags").addEventListener("input", renderCommissionTagChoices);
     $("#commissionDetailTagChoices").addEventListener("click", (event) => {
       const button = event.target.closest("[data-commission-detail-tag]");
@@ -6799,6 +6880,7 @@
     $("#galleryDetailCloseBtn").addEventListener("click", closeGalleryDetail);
     $("#galleryDetailSaveBtn").addEventListener("click", saveGalleryDetail);
     $("#galleryDetailDeleteBtn").addEventListener("click", requestDeleteGalleryDetail);
+    $("#galleryDetailPinBtn").addEventListener("click", () => { if (galleryDetailId) toggleGalleryPin(galleryDetailId); });
     $("#galleryDetailTags").addEventListener("input", renderGalleryTagChoices);
     $("#galleryDetailTagChoices").addEventListener("click", (event) => {
       const button = event.target.closest("[data-gallery-detail-tag]");
@@ -6834,6 +6916,10 @@
       if (mode === "oc" || mode === "commission") openSettings(mode);
     });
     $("#sectionCards").addEventListener("click", (event) => {
+      const commissionPin = event.target.closest("[data-commission-pin]");
+      if (commissionPin) { toggleCommissionPin(commissionPin.dataset.commissionPin); return; }
+      const galleryPin = event.target.closest("[data-gallery-pin]");
+      if (galleryPin) { toggleGalleryPin(galleryPin.dataset.galleryPin); return; }
       const createOc = event.target.closest("[data-oc-create]");
       if (createOc) { openOcEditor(null); return; }
       const ocCard = event.target.closest("[data-oc-open]");

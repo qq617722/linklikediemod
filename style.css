@@ -1352,6 +1352,17 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
   pointer-events: none;
 }
 
+/* Pinning: multiple items may stay on top, newest pin first. */
+.commission-pin-btn, .commission-pin-static { position: absolute; z-index: 5; top: 8px; right: 8px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid rgba(255,255,255,.9); border-radius: 50%; background: rgba(255,255,255,.84); color: #819ab3; font-size: 16px; font-weight: 700; line-height: 1; box-shadow: 0 2px 7px rgba(43,71,105,.2); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+.commission-pin-btn:hover { color: #dfa03a; background: #fff; transform: scale(1.06); }
+.commission-pin-btn.is-pinned, .commission-pin-static { border-color: rgba(255,255,255,.92); background: linear-gradient(135deg,#ffd47b,#f2a43f); color: #fff; text-shadow: 0 1px 2px rgba(157,89,24,.3); box-shadow: 0 3px 9px rgba(193,116,37,.3); }
+.commission-pin-static { pointer-events: none; }
+.commission-item.is-pinned .commission-card { border-color: #fff4d6; box-shadow: 0 0 0 1.5px rgba(231,166,65,.42), 0 6px 16px rgba(118,87,45,.2); }
+.commission-detail-image-wrap { position: relative; }
+.commission-detail-pin { position: absolute; z-index: 3; top: 8px; left: 8px; display: grid; place-items: center; width: 31px; height: 31px; padding: 0; border: 1px solid rgba(255,255,255,.92); border-radius: 50%; background: rgba(255,255,255,.86); color: #819ab3; font-size: 19px; line-height: 1; box-shadow: 0 2px 8px rgba(35,52,86,.25); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.commission-detail-pin:hover { color: #dfa03a; background: #fff; }
+.commission-detail-pin.is-pinned { border-color: rgba(255,255,255,.95); background: linear-gradient(135deg,#ffd47b,#f2a43f); color: #fff; text-shadow: 0 1px 2px rgba(157,89,24,.3); }
+
 /* ---------- local content studio ---------- */
 .editor-layer { inset: 0; z-index: 72; padding: 10px; background: rgba(40, 35, 52, .55); backdrop-filter: blur(5px) saturate(.88); }
 #contentEditorLayer { z-index: 95; }
