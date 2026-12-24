@@ -66,7 +66,8 @@
   const OC_CROP_DEFAULT_ZOOM = 100;
   const OC_ART_SCALE_MIN = 1;
   const OC_ART_SCALE_MAX = 400;
-  const OC_ART_POSITION_LIMIT = 150;
+  // Match the 400% maximum zoom so any part of a large illustration can be panned into view.
+  const OC_ART_POSITION_LIMIT = 400;
   const OC_ACCENT_COLORS = {
     mint: "#61c9ad", lavender: "#9b8ee3", aqua: "#62b8d7",
     sunset: "#e2a071", sky: "#72b5dd", rose: "#e495b4",
