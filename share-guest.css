@@ -11,6 +11,12 @@ html.share-guest #commissionDetailWallpaperBtn,
 html.share-guest #commissionDetailButtonBgBtn,
 html.share-guest #commissionBatchToggleBtn,
 html.share-guest #commissionBatchBar,
+html.share-guest #galleryUploadOpenBtn,
+html.share-guest #galleryBatchToggleBtn,
+html.share-guest #galleryBatchBar,
+html.share-guest #galleryReplaceBtn,
+html.share-guest #galleryDetailSaveBtn,
+html.share-guest #galleryDetailDeleteBtn,
 html.share-guest .commission-tag-choices,
 html.share-guest .oc-add-btn,
 html.share-guest .oc-edit-btn,
@@ -22,10 +28,16 @@ html.share-guest [data-action="editor"] {
 html.share-guest #contentEditorLayer,
 html.share-guest #ocEditorLayer,
 html.share-guest #commissionUploadLayer,
+html.share-guest #galleryUploadLayer,
 html.share-guest #cropLayer {
   display: none !important;
 }
 html.share-guest #commissionDetailTags {
+  pointer-events: none;
+  color: #6f8193;
+}
+html.share-guest #galleryDetailCategory,
+html.share-guest #galleryDetailTags {
   pointer-events: none;
   color: #6f8193;
 }

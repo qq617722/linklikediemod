@@ -164,6 +164,51 @@
               <button type="button" data-commission-page-nav="last">最后一页</button>
             </div>
           </nav>
+          <div class="commission-tag-filter gallery-tag-filter hidden" id="galleryTagFilterPanel"></div>
+          <div class="commission-controls gallery-controls hidden" id="galleryControls">
+            <button class="commission-upload-btn" id="galleryUploadOpenBtn" type="button">＋ 上传图片</button>
+            <button class="commission-batch-toggle" id="galleryBatchToggleBtn" type="button">批量管理</button>
+            <div class="commission-view-toggle" id="galleryViewToggle" role="group" aria-label="相册图片视图">
+              <button type="button" data-gallery-view="masonry" aria-pressed="true">瀑布流</button>
+              <button type="button" data-gallery-view="pages" aria-pressed="false">切页</button>
+            </div>
+          </div>
+          <div class="commission-batch-bar gallery-batch-bar hidden" id="galleryBatchBar" role="region" aria-label="批量管理相册">
+            <div class="commission-batch-head">
+              <strong id="galleryBatchCount">已选 0 张</strong>
+              <button type="button" id="galleryBatchSelectAllBtn">全选</button>
+              <button type="button" id="galleryBatchCancelBtn">退出批量</button>
+            </div>
+            <div class="commission-batch-actions">
+              <input type="text" id="galleryBatchTagInput" placeholder="输入新标签，或点下方已有标签" autocomplete="off" aria-label="批量要添加的标签">
+              <button type="button" id="galleryBatchAddTagBtn">添加标签</button>
+              <button type="button" id="galleryBatchDeleteBtn" class="is-danger">删除所选</button>
+            </div>
+            <div class="gallery-batch-category-row">
+              <label>大分类
+                <select id="galleryBatchCategorySelect"><option value="儿童画">儿童画</option><option value="推活">推活</option></select>
+              </label>
+              <button type="button" id="galleryBatchCategoryApplyBtn">设置大分类</button>
+            </div>
+            <div class="commission-tag-choices" id="galleryBatchTagChoices" role="group" aria-label="点击已有标签批量添加"></div>
+          </div>
+          <nav class="commission-pager gallery-pager hidden" id="galleryPager" aria-label="相册翻页">
+            <div class="commission-pager-head">
+              <strong id="galleryPagerCount">第 1 / 1 页 · 共 0 张</strong>
+              <label class="commission-page-size">每页
+                <select id="galleryPageSizeSelect" aria-label="每页显示多少张相册图片">
+                  <option value="12">12</option><option value="20">20</option><option value="40">40</option><option value="60">60</option>
+                </select> 张
+              </label>
+            </div>
+            <div class="commission-pager-nav">
+              <button type="button" data-gallery-page-nav="first">第一页</button>
+              <button type="button" data-gallery-page-nav="prev">‹ 上一页</button>
+              <label class="commission-page-jump">第 <input id="galleryPageInput" type="number" min="1" step="1" inputmode="numeric" aria-label="输入要跳到的相册页码"> / <span id="galleryPageTotal">1</span> 页</label>
+              <button type="button" data-gallery-page-nav="next">下一页 ›</button>
+              <button type="button" data-gallery-page-nav="last">最后一页</button>
+            </div>
+          </nav>
           <div class="novel-admin-bar hidden" id="novelAdminBar" role="region" aria-label="本地小说卡片管理">
             <span class="novel-admin-copy"><strong>本地小说工作室</strong><small>新建小说卡，点开卡片即可编辑标题、章节和正文</small></span>
             <span class="novel-admin-actions">
@@ -265,6 +310,7 @@
       </main>
 
       <button class="commission-back-top hidden" id="commissionBackTopBtn" type="button" aria-label="瀑布流回到最上面">↑ 回到顶部</button>
+      <button class="commission-back-top gallery-back-top hidden" id="galleryBackTopBtn" type="button" aria-label="相册瀑布流回到最上面">↑ 回到顶部</button>
 
       <div class="menu-scrim hidden" id="menuScrim" aria-hidden="true"></div>
 
@@ -433,6 +479,64 @@
             <button class="commission-secondary-btn" id="commissionDetailButtonBgBtn" type="button">设为约稿按钮背景图</button>
           </div>
           <p class="field-help">设为主页壁纸或按钮背景图后会进入现有裁剪框；确认取景后才会应用。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer crop-layer hidden" id="galleryUploadLayer" role="dialog" aria-modal="true" aria-labelledby="galleryUploadTitle">
+      <div class="commission-upload-dialog crop-dialog modal-pop">
+        <div class="modal-header" id="galleryUploadTitle">批量上传相册图片</div>
+        <div class="commission-upload-body">
+          <p class="crop-tip">一次可选多张图片 · 每张可单独选择大分类和自定义标签</p>
+          <div class="commission-upload-pick">
+            <button class="wallpaper-action" id="galleryUploadPickBtn" type="button">选择图片</button>
+            <span class="field-help" id="galleryUploadCount">还没选择图片</span>
+          </div>
+          <input id="galleryFilesInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+          <div class="gallery-bulk-category-row">
+            <label>统一大分类
+              <select id="galleryUploadCategorySelect"><option value="">不设置</option><option value="儿童画">儿童画</option><option value="推活">推活</option></select>
+            </label>
+            <button type="button" id="galleryUploadCategoryApplyBtn">应用到全部</button>
+          </div>
+          <div class="commission-bulk-tags">
+            <input id="galleryBulkTags" type="text" placeholder="给这一批统一加标签，用逗号分隔" aria-label="相册批量标签">
+            <button class="wallpaper-action" id="galleryBulkApplyBtn" type="button">应用到全部</button>
+          </div>
+          <div class="commission-tag-choices compact" id="galleryUploadTagChoices" role="group" aria-label="点击已有标签添加到整批"></div>
+          <div class="commission-draft-list" id="galleryDraftList"></div>
+          <div class="modal-actions">
+            <button class="btn-ghost" id="galleryUploadCancelBtn" type="button">取消</button>
+            <button class="btn-primary" id="galleryUploadSaveBtn" type="button" disabled>保存图片</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer commission-detail-layer hidden" id="galleryDetailLayer" role="dialog" aria-modal="true" aria-labelledby="galleryDetailHeading">
+      <div class="commission-detail-dialog crop-dialog modal-pop">
+        <div class="modal-header" id="galleryDetailHeading">相册图片详情</div>
+        <div class="commission-detail-body">
+          <button class="commission-detail-close" id="galleryDetailCloseBtn" type="button" aria-label="关闭相册图片详情">×</button>
+          <div class="commission-detail-image-wrap"><img id="galleryDetailImage" alt=""></div>
+          <div class="commission-detail-image-actions">
+            <button class="wallpaper-action" id="galleryReplaceBtn" type="button">替换图源</button>
+            <input id="galleryReplaceInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <span class="field-help">替换后会保留大分类和标签</span>
+          </div>
+          <label class="commission-detail-field">
+            <span>大分类</span>
+            <select id="galleryDetailCategory"><option value="儿童画">儿童画</option><option value="推活">推活</option></select>
+          </label>
+          <label class="commission-detail-field">
+            <span>自定义标签</span>
+            <input id="galleryDetailTags" type="text" placeholder="用逗号分隔，如：原创, 全身" autocomplete="off">
+          </label>
+          <div class="commission-tag-choices" id="galleryDetailTagChoices" role="group" aria-label="点击已有相册标签"></div>
+          <div class="commission-detail-save-row">
+            <button class="btn-primary" id="galleryDetailSaveBtn" type="button">保存修改</button>
+            <button class="commission-detail-delete-btn" id="galleryDetailDeleteBtn" type="button">删除这张图片</button>
+          </div>
         </div>
       </div>
     </div>

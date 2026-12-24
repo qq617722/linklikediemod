@@ -130,6 +130,25 @@
   let commissionDeletePending = false;
   let commissionPickApply = null;
   let commissionPickPage = 1;
+  const GALLERY_KEY = "personal-site-gallery-v1";
+  const GALLERY_TAGS_KEY = "personal-site-gallery-tags-v1";
+  const GALLERY_VIEW_KEY = "personal-site-gallery-view-v1";
+  const GALLERY_PAGE_SIZE_KEY = "personal-site-gallery-page-size-v1";
+  const GALLERY_CATEGORIES = ["儿童画", "推活"];
+  let galleryItems = [];
+  let galleryDraft = [];
+  let galleryView = "masonry";
+  let galleryPage = 1;
+  let galleryPageSize = 20;
+  let galleryTagFilter = "";
+  let galleryFilterOpen = false;
+  let galleryTagCreatorOpen = false;
+  let galleryCustomTags = [];
+  let galleryBatchMode = false;
+  const gallerySelected = new Set();
+  let galleryBatchDeleteArmed = false;
+  let galleryDetailId = null;
+  let galleryDeletePending = false;
   const MUSIC_KEY = "personal-site-music-v1";
   const MUSIC_STATE_KEY = "personal-site-music-state-v1";
   let musicTracks = [];
@@ -158,6 +177,14 @@
     if ([12, 20, 40, 60].includes(savedPageSize)) commissionPageSize = savedPageSize;
     const savedTags = JSON.parse(localStorage.getItem(COMMISSION_TAGS_KEY) || "[]");
     if (Array.isArray(savedTags)) commissionCustomTags = [...new Set(savedTags.map((tag) => String(tag || "").trim().replace(/^#+/, "")).filter(Boolean))].slice(0, 100);
+  } catch (e) {}
+  try {
+    const savedGalleryView = localStorage.getItem(GALLERY_VIEW_KEY);
+    if (savedGalleryView === "masonry" || savedGalleryView === "pages") galleryView = savedGalleryView;
+    const savedGalleryPageSize = Number(localStorage.getItem(GALLERY_PAGE_SIZE_KEY));
+    if ([12, 20, 40, 60].includes(savedGalleryPageSize)) galleryPageSize = savedGalleryPageSize;
+    const savedGalleryTags = JSON.parse(localStorage.getItem(GALLERY_TAGS_KEY) || "[]");
+    if (Array.isArray(savedGalleryTags)) galleryCustomTags = [...new Set(savedGalleryTags.map((tag) => String(tag || "").trim().replace(/^#+/, "")).filter(Boolean))].slice(0, 100);
   } catch (e) {}
   if (!settings.wallpaperCrops || typeof settings.wallpaperCrops !== "object") settings.wallpaperCrops = {};
 
@@ -295,7 +322,7 @@
 
   function canPublishMediaKey(key) {
     return key === "custom-wallpaper" || key === "commission-art"
-      || key.startsWith("theme:") || key.startsWith("novel:") || key.startsWith("commission:") || key.startsWith("oc:") || key.startsWith("music:");
+      || key.startsWith("theme:") || key.startsWith("novel:") || key.startsWith("commission:") || key.startsWith("gallery:") || key.startsWith("oc:") || key.startsWith("music:");
   }
 
   async function readAllMediaRecords() {
@@ -318,7 +345,7 @@
 
   function buildGuestLocalData() {
     const data = {};
-    for (const key of [OC_KEY, NOVELS_KEY, COMMISSIONS_KEY, COMMISSION_VIEW_KEY, COMMISSION_TAGS_KEY, MUSIC_KEY]) {
+    for (const key of [OC_KEY, NOVELS_KEY, COMMISSIONS_KEY, COMMISSION_VIEW_KEY, COMMISSION_TAGS_KEY, GALLERY_KEY, GALLERY_TAGS_KEY, GALLERY_VIEW_KEY, MUSIC_KEY]) {
       try {
         const value = localStorage.getItem(key);
         if (value !== null) data[key] = value;
@@ -468,6 +495,43 @@
         createdAt: item.createdAt || 0,
       }));
       localStorage.setItem(COMMISSIONS_KEY, JSON.stringify(metas));
+    } catch (e) {}
+  }
+
+  async function restoreGalleryItems() {
+    galleryItems = [];
+    let metas = [];
+    try { metas = JSON.parse(localStorage.getItem(GALLERY_KEY) || "[]"); } catch (e) {}
+    if (!Array.isArray(metas)) metas = [];
+    for (const meta of metas) {
+      if (!meta || !meta.id) continue;
+      try {
+        const guest = guestMedia(`gallery:${meta.id}`);
+        const record = guest ? null : await mediaGet(`gallery:${meta.id}`);
+        if (guest || (record && record.blob)) {
+          galleryItems.push({
+            id: String(meta.id),
+            category: GALLERY_CATEGORIES.includes(meta.category) ? meta.category : "儿童画",
+            tags: Array.isArray(meta.tags) ? meta.tags.map(String) : [],
+            fileName: String(meta.fileName || ""),
+            createdAt: Number(meta.createdAt) || 0,
+            url: guest ? guest.url : URL.createObjectURL(record.blob),
+          });
+        }
+      } catch (e) {}
+    }
+  }
+
+  function persistGalleryMeta() {
+    try {
+      const metas = galleryItems.map((item) => ({
+        id: item.id,
+        category: item.category || "儿童画",
+        tags: item.tags || [],
+        fileName: item.fileName || "",
+        createdAt: item.createdAt || 0,
+      }));
+      localStorage.setItem(GALLERY_KEY, JSON.stringify(metas));
     } catch (e) {}
   }
 
@@ -2683,10 +2747,12 @@
         const action = p.placeholder
           ? `data-placeholder-promo="${esc(p.placeholderText || p.title + "还没有内容。")}" aria-disabled="true"`
           : `data-section="${esc(p.section)}"`;
-        return `<div class="promo-card promo-gacha theme-${esc(p.theme || "sunset")}" role="group" ${action} aria-label="${esc(p.title)} / ${esc(p.artLabel || "游戏模式")}">
+        const leftAction = p.leftSection ? `data-section="${esc(p.leftSection)}"` : action;
+        const outerAction = p.leftSection ? "" : action;
+        return `<div class="promo-card promo-gacha theme-${esc(p.theme || "sunset")}" role="group" ${outerAction} aria-label="${esc(p.title)} / ${esc(p.artLabel || "游戏模式")}">
           ${p.ribbon ? `<span class="gacha-ribbon">${esc(p.ribbon)}</span>` : ""}
           <span class="gacha-module">
-            <button class="gacha-piece gacha-mode gacha-left" type="button" ${action} aria-label="${esc(p.title)}"><span class="gacha-left-art gacha-mode-image"></span></button>
+            <button class="gacha-piece gacha-mode gacha-left" type="button" ${leftAction} aria-label="${esc(p.leftLabel || p.title)}"><span class="gacha-left-art gacha-mode-image"></span>${p.leftLabel ? `<span class="gacha-album-label">${esc(p.leftLabel)}</span>` : ""}</button>
             <button class="gacha-piece gacha-mode gacha-right" type="button" ${action} aria-label="${esc(p.artLabel || "游戏模式")}"><span class="gacha-art" data-default-art="${esc(p.art || "")}"></span></button>
             <span class="gacha-stamina"><span>${esc(stamina.label || "PLAY Pt.")} <b>${esc(stamina.value || "120 / 120")}</b></span><i><em style="width:${fill}%"></em></i></span>
           </span>
@@ -3032,6 +3098,7 @@
 
   function tabsForSection(id) {
     if (id === "commissions" || id === "novels") return ["全部"];
+    if (id === "gallery") return ["全部", ...GALLERY_CATEGORIES];
     const section = C.sections[id];
     return section && section.tabs && section.tabs.length ? section.tabs : ["全部"];
   }
@@ -3926,6 +3993,7 @@
     if (!state.section) return;
     if (state.section === "oc") { renderOcMembers(); return; }
     if (state.section === "novels") { renderNovelCards(); return; }
+    if (state.section === "gallery") { renderGalleryCards(); return; }
     const section = C.sections[state.section];
     const allCards = filteredCards(section);
     const dynamicCommission = state.section === "commissions" && commissionItems.length > 0;
@@ -4029,6 +4097,13 @@
     commissionSelected.clear();
     commissionBatchDeleteArmed = false;
     commissionPage = 1;
+    galleryTagFilter = "";
+    galleryFilterOpen = false;
+    galleryTagCreatorOpen = false;
+    galleryBatchMode = false;
+    gallerySelected.clear();
+    galleryBatchDeleteArmed = false;
+    galleryPage = 1;
     state.tab = tabsForSection(id)[0] || "全部";
     state.query = "";
     state.ready = false;
@@ -4040,6 +4115,7 @@
     view.classList.toggle("oc-members-mode", id === "oc");
     view.classList.toggle("novels-mode", id === "novels");
     view.classList.toggle("commissions-mode", id === "commissions");
+    view.classList.toggle("gallery-mode", id === "gallery");
     const sectionSettingsMode = id === "oc" ? "oc" : (id === "commissions" ? "commission" : "");
     const sectionSettingsButton = $("#sectionHelp");
     sectionSettingsButton.classList.toggle("hidden", !sectionSettingsMode || READ_ONLY_SHARE);
@@ -4059,6 +4135,7 @@
     $("#sectionCards").innerHTML = loadingMarkup();
     renderTabs(section);
     updateCommissionControls();
+    updateGalleryControls();
     updateNovelAdminBar();
     $("#content").scrollTop = 0;
     document.title = `${section.title || "页面"}｜${C.site.name}`;
@@ -4068,7 +4145,7 @@
   }
 
   function layerIsOpen() {
-    return !$("#quickPanelLayer").classList.contains("hidden") || !$("#settingsLayer").classList.contains("hidden") || !$("#commissionUploadLayer").classList.contains("hidden") || !$("#commissionDetailLayer").classList.contains("hidden") || !$("#commissionPickLayer").classList.contains("hidden") || !$("#musicLayer").classList.contains("hidden") || !$("#contentEditorLayer").classList.contains("hidden") || !$("#ocEditorLayer").classList.contains("hidden") || !$("#novelStudioLayer").classList.contains("hidden");
+    return !$("#quickPanelLayer").classList.contains("hidden") || !$("#settingsLayer").classList.contains("hidden") || !$("#commissionUploadLayer").classList.contains("hidden") || !$("#commissionDetailLayer").classList.contains("hidden") || !$("#galleryUploadLayer").classList.contains("hidden") || !$("#galleryDetailLayer").classList.contains("hidden") || !$("#commissionPickLayer").classList.contains("hidden") || !$("#musicLayer").classList.contains("hidden") || !$("#contentEditorLayer").classList.contains("hidden") || !$("#ocEditorLayer").classList.contains("hidden") || !$("#novelStudioLayer").classList.contains("hidden");
   }
 
   function closeLayers() {
@@ -4080,6 +4157,8 @@
     $("#settingsLayer").classList.add("hidden");
     if (!$("#commissionUploadLayer").classList.contains("hidden")) closeCommissionUpload();
     if (!$("#commissionDetailLayer").classList.contains("hidden")) closeCommissionDetail();
+    if (!$("#galleryUploadLayer").classList.contains("hidden")) closeGalleryUpload();
+    if (!$("#galleryDetailLayer").classList.contains("hidden")) closeGalleryDetail();
     if (!$("#commissionPickLayer").classList.contains("hidden")) closeCommissionPicker();
     if (!$("#musicLayer").classList.contains("hidden")) closeMusicPlayer();
     if (hadSettings) drawWallpaper(settings.wallpaper);
@@ -5405,6 +5484,528 @@
     } catch (e) { toast("选取稿件失败：" + (e.message || e)); }
   }
 
+  function parseGalleryTags(value) { return parseCommissionTags(value); }
+  function newGalleryId() { return newOcId("gal"); }
+
+  function galleryKnownTags() {
+    const tags = [];
+    const add = (list) => (list || []).forEach((value) => {
+      const tag = String(value || "").trim();
+      if (tag && !tags.includes(tag)) tags.push(tag);
+    });
+    galleryItems.forEach((item) => add(item.tags));
+    galleryDraft.forEach((draft) => add(draft.tags));
+    add(galleryCustomTags);
+    return tags;
+  }
+
+  function persistGalleryCustomTags() {
+    try { localStorage.setItem(GALLERY_TAGS_KEY, JSON.stringify(galleryCustomTags)); } catch (e) {}
+  }
+
+  function galleryFilterTags() {
+    const tags = [];
+    galleryItems.forEach((item) => (item.tags || []).forEach((tag) => { if (tag && !tags.includes(tag)) tags.push(tag); }));
+    galleryCustomTags.forEach((tag) => { if (!tags.includes(tag)) tags.push(tag); });
+    return tags;
+  }
+
+  function addGalleryCustomTag(rawValue) {
+    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能添加标签。"); return; }
+    const tag = String(rawValue || "").trim().replace(/^#+/, "").replace(/\s+/g, " ").slice(0, 24);
+    if (!tag) { toast("请输入标签名称。"); return; }
+    if (galleryKnownTags().includes(tag)) { toast(`标签「${tag}」已经存在。`); return; }
+    galleryCustomTags.push(tag);
+    persistGalleryCustomTags();
+    galleryTagCreatorOpen = false;
+    renderGalleryTagFilter();
+    toast(`已添加相册标签「${tag}」。`);
+  }
+
+  function toggleGalleryTagInInput(input, tag) {
+    if (!input || !tag) return;
+    const tags = parseGalleryTags(input.value);
+    const index = tags.indexOf(tag);
+    if (index >= 0) tags.splice(index, 1); else tags.push(tag);
+    input.value = tags.join(", ");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  function renderGalleryTagChoices() {
+    const detailBox = $("#galleryDetailTagChoices");
+    if (detailBox) {
+      const active = parseGalleryTags(($("#galleryDetailTags") || {}).value || "");
+      const tags = galleryKnownTags();
+      detailBox.innerHTML = tags.length
+        ? tags.map((tag) => `<button class="commission-tag-choice${active.includes(tag) ? " is-active" : ""}" type="button" data-gallery-detail-tag="${esc(tag)}" aria-pressed="${active.includes(tag)}">${esc(tag)}</button>`).join("")
+        : `<span class="commission-tag-empty">还没有相册标签，输入后保存即可复用</span>`;
+    }
+    const uploadBox = $("#galleryUploadTagChoices");
+    if (uploadBox) {
+      const tags = galleryKnownTags();
+      uploadBox.innerHTML = tags.length
+        ? tags.map((tag) => `<button class="commission-tag-choice" type="button" data-gallery-upload-tag="${esc(tag)}">${esc(tag)}</button>`).join("")
+        : `<span class="commission-tag-empty">还没有相册标签；保存第一枚标签后就能直接点选</span>`;
+    }
+  }
+
+  function renderGalleryTagFilter() {
+    const panel = $("#galleryTagFilterPanel");
+    if (!panel) return;
+    const active = state.section === "gallery";
+    panel.classList.toggle("hidden", !(active && galleryFilterOpen));
+    if (!active) return;
+    const tags = galleryFilterTags();
+    if (galleryTagFilter && !tags.includes(galleryTagFilter)) galleryTagFilter = "";
+    const button = $("#sectionFilterBtn");
+    if (button) {
+      button.classList.toggle("is-active", galleryFilterOpen || !!galleryTagFilter);
+      button.setAttribute("aria-expanded", String(galleryFilterOpen));
+      button.title = "按标签筛选相册";
+    }
+    const addControl = READ_ONLY_SHARE ? "" : (galleryTagCreatorOpen
+      ? `<form class="commission-tag-add-form" id="galleryTagAddForm"><input id="galleryTagCreatorInput" type="text" maxlength="24" placeholder="输入标签，回车添加" autocomplete="off" aria-label="自定义相册标签名称"><button type="submit">添加</button><button type="button" data-gallery-tag-cancel>取消</button></form>`
+      : `<button class="commission-tag-add-btn" type="button" data-gallery-tag-add>+tag</button>`);
+    panel.innerHTML = `<span class="commission-filter-label">标签筛选</span><button class="commission-filter-chip${!galleryTagFilter ? " is-active" : ""}" type="button" data-gallery-tag-filter="" aria-pressed="${!galleryTagFilter}">全部</button>${tags.map((tag) => `<button class="commission-filter-chip${galleryTagFilter === tag ? " is-active" : ""}" type="button" data-gallery-tag-filter="${esc(tag)}" aria-pressed="${galleryTagFilter === tag}">${esc(tag)}</button>`).join("")}${addControl}`;
+    if (galleryTagCreatorOpen) {
+      const input = $("#galleryTagCreatorInput");
+      if (input) setTimeout(() => input.focus(), 0);
+    }
+  }
+
+  function filteredGalleryItems() {
+    let items = galleryItems.slice();
+    if (state.tab && state.tab !== "全部") items = items.filter((item) => item.category === state.tab);
+    if (galleryTagFilter) items = items.filter((item) => (item.tags || []).includes(galleryTagFilter));
+    return items;
+  }
+
+  function galleryPageItems(allItems) {
+    if (galleryView !== "pages") return allItems;
+    const pages = Math.max(1, Math.ceil(allItems.length / galleryPageSize));
+    galleryPage = Math.max(1, Math.min(pages, galleryPage));
+    const start = (galleryPage - 1) * galleryPageSize;
+    return allItems.slice(start, start + galleryPageSize);
+  }
+
+  function currentGalleryVisibleItems() { return galleryPageItems(filteredGalleryItems()); }
+
+  function galleryCardMarkup(item) {
+    const tags = (item.tags || []).map((tag) => `<span>${esc(tag)}</span>`).join("");
+    const selected = gallerySelected.has(item.id);
+    const checkbox = galleryBatchMode && !READ_ONLY_SHARE
+      ? `<label class="commission-select-box" title="选择这张图片"><input type="checkbox" data-gallery-select="${esc(item.id)}"${selected ? " checked" : ""} aria-label="选择这张图片"><span aria-hidden="true"></span></label>`
+      : "";
+    return `<div class="commission-item${selected ? " is-selected" : ""}" data-gallery-item="${esc(item.id)}">
+      <button class="commission-card" type="button" data-gallery-open="${esc(item.id)}" aria-label="${esc((item.tags || []).join("、") || "相册图片")}">
+        <span class="commission-photo"><img src="${esc(item.url)}" alt="相册图片" loading="lazy"></span>
+        <span class="commission-body"><span class="gallery-card-category">${esc(item.category || "儿童画")}</span>${tags ? `<span class="tag-list">${tags}</span>` : ""}</span>
+      </button>
+      ${checkbox}
+    </div>`;
+  }
+
+  function renderGalleryCards() {
+    if (state.section !== "gallery") return;
+    const allItems = filteredGalleryItems();
+    const items = galleryPageItems(allItems);
+    $("#sectionCount").textContent = `${allItems.length} 张`;
+    const container = $("#sectionCards");
+    container.className = `section-cards commission-masonry gallery-masonry commission-view-${galleryView}`;
+    container.innerHTML = items.length
+      ? items.map(galleryCardMarkup).join("")
+      : `<div class="empty-state"><div class="loading-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span>${galleryItems.length ? "这个分类下还没有图片" : "还没有相册图片，点「＋ 上传图片」开始收藏。"}</span></div>`;
+    state.ready = true;
+    updateGalleryControls();
+  }
+
+  function updateGalleryBatchState() {
+    const active = state.section === "gallery";
+    const available = active && galleryItems.length > 0 && !READ_ONLY_SHARE;
+    const existing = new Set(galleryItems.map((item) => item.id));
+    [...gallerySelected].forEach((id) => { if (!existing.has(id)) gallerySelected.delete(id); });
+    if (!available) { galleryBatchMode = false; gallerySelected.clear(); galleryBatchDeleteArmed = false; }
+    const toggle = $("#galleryBatchToggleBtn");
+    if (toggle) {
+      toggle.classList.toggle("hidden", !available);
+      toggle.textContent = galleryBatchMode ? "退出批量" : "批量管理";
+      toggle.setAttribute("aria-pressed", String(available && galleryBatchMode));
+    }
+    const bar = $("#galleryBatchBar");
+    if (!bar) return;
+    const show = available && galleryBatchMode;
+    bar.classList.toggle("hidden", !show);
+    if (!show) return;
+    $("#galleryBatchCount").textContent = `已选 ${gallerySelected.size} 张`;
+    $("#galleryBatchDeleteBtn").textContent = galleryBatchDeleteArmed ? `再点一次确认删除（${gallerySelected.size} 张）` : "删除所选";
+    $("#galleryBatchDeleteBtn").disabled = !gallerySelected.size;
+    $("#galleryBatchAddTagBtn").disabled = !gallerySelected.size;
+    $("#galleryBatchCategoryApplyBtn").disabled = !gallerySelected.size;
+    const visible = currentGalleryVisibleItems();
+    $("#galleryBatchSelectAllBtn").textContent = visible.length && visible.every((item) => gallerySelected.has(item.id)) ? "取消全选" : "全选";
+    const choices = $("#galleryBatchTagChoices");
+    const tags = galleryKnownTags();
+    if (choices) choices.innerHTML = tags.length
+      ? tags.map((tag) => `<button class="commission-tag-choice" type="button" data-gallery-batch-tag="${esc(tag)}">${esc(tag)}</button>`).join("")
+      : `<span class="commission-tag-empty">保存第一枚相册标签后，这里会变成可直接点击的标签按钮</span>`;
+  }
+
+  function updateGalleryPager() {
+    const pager = $("#galleryPager");
+    if (!pager) return;
+    const active = state.section === "gallery" && galleryItems.length > 0 && galleryView === "pages";
+    pager.classList.toggle("hidden", !active);
+    if (!active) return;
+    const allItems = filteredGalleryItems();
+    const pages = Math.max(1, Math.ceil(allItems.length / galleryPageSize));
+    galleryPage = Math.max(1, Math.min(pages, galleryPage));
+    $("#galleryPagerCount").textContent = `第 ${galleryPage} / ${pages} 页 · 共 ${allItems.length} 张`;
+    $("#galleryPageTotal").textContent = String(pages);
+    const input = $("#galleryPageInput");
+    input.max = String(pages);
+    input.value = String(galleryPage);
+    $("#galleryPageSizeSelect").value = String(galleryPageSize);
+    const atFirst = galleryPage <= 1;
+    const atLast = galleryPage >= pages || !allItems.length;
+    $$("#galleryPager [data-gallery-page-nav]").forEach((button) => {
+      const action = button.dataset.galleryPageNav;
+      button.disabled = (action === "first" || action === "prev") ? atFirst : atLast;
+    });
+  }
+
+  function updateGalleryBackTop() {
+    const button = $("#galleryBackTopBtn");
+    if (!button) return;
+    const show = state.section === "gallery" && galleryItems.length > 0 && galleryView === "masonry" && $("#content").scrollTop > 140;
+    button.classList.toggle("hidden", !show);
+  }
+
+  function updateGalleryControls() {
+    const active = state.section === "gallery";
+    const controls = $("#galleryControls");
+    if (controls) controls.classList.toggle("hidden", !active);
+    $("#galleryBackTopBtn").classList.toggle("hidden", !active || galleryView !== "masonry" || $("#content").scrollTop <= 140);
+    if (!active) { $("#galleryTagFilterPanel").classList.add("hidden"); return; }
+    $("#galleryViewToggle").classList.toggle("hidden", !galleryItems.length);
+    $$("#galleryViewToggle [data-gallery-view]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.galleryView === galleryView)));
+    renderGalleryTagFilter();
+    updateGalleryPager();
+    updateGalleryBatchState();
+    updateGalleryBackTop();
+  }
+
+  function refreshGalleryView() {
+    renderTabs(C.sections.gallery);
+    if (state.section === "gallery") renderCards();
+    else updateGalleryControls();
+  }
+
+  function goGalleryPage(action) {
+    if (state.section !== "gallery" || galleryView !== "pages") return;
+    const allItems = filteredGalleryItems();
+    const pages = Math.max(1, Math.ceil(allItems.length / galleryPageSize));
+    let next = galleryPage;
+    if (action === "first") next = 1;
+    else if (action === "prev") next = galleryPage - 1;
+    else if (action === "next") next = galleryPage + 1;
+    else if (action === "last") next = pages;
+    else if (Number.isFinite(Number(action))) next = Number(action);
+    galleryPage = Math.max(1, Math.min(pages, next || 1));
+    gallerySelected.clear();
+    galleryBatchDeleteArmed = false;
+    renderCards();
+    const content = $("#content");
+    if (content.scrollTo) content.scrollTo({ top: 0, behavior: "smooth" }); else content.scrollTop = 0;
+  }
+
+  function galleryFileIsImage(file) { return !!file && (String(file.type || "").toLowerCase().startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp|avif)$/i.test(file.name || "")); }
+
+  function syncGalleryDraftFields() {
+    $$("#galleryDraftList .gallery-draft").forEach((row) => {
+      const index = Number(row.dataset.draftIndex);
+      const draft = galleryDraft[index];
+      if (!draft) return;
+      const tagsInput = row.querySelector(".gallery-draft-tags");
+      const categorySelect = row.querySelector(".gallery-draft-category");
+      if (tagsInput) draft.tags = parseGalleryTags(tagsInput.value);
+      if (categorySelect) draft.category = GALLERY_CATEGORIES.includes(categorySelect.value) ? categorySelect.value : "儿童画";
+    });
+  }
+
+  function renderGalleryDrafts() {
+    const list = $("#galleryDraftList");
+    const count = galleryDraft.length;
+    $("#galleryUploadCount").textContent = count ? `已选择 ${count} 张图片` : "还没选择图片";
+    const saveBtn = $("#galleryUploadSaveBtn");
+    saveBtn.disabled = count === 0;
+    saveBtn.textContent = count ? `保存 ${count} 张图片` : "保存图片";
+    if (!count) {
+      list.innerHTML = '<div class="commission-draft-empty">还没有选择图片。点上面的「选择图片」可以一次选多张。</div>';
+      renderGalleryTagChoices();
+      return;
+    }
+    const suggestedTags = galleryKnownTags();
+    list.innerHTML = galleryDraft.map((draft, index) => `
+      <div class="commission-draft gallery-draft" data-draft-index="${index}">
+        <img src="${esc(draft.url)}" alt="">
+        <div class="commission-draft-fields">
+          <label class="gallery-draft-category-wrap"><span>大分类</span><select class="gallery-draft-category" aria-label="第 ${index + 1} 张的大分类">${GALLERY_CATEGORIES.map((category) => `<option value="${esc(category)}"${(draft.category || "儿童画") === category ? " selected" : ""}>${esc(category)}</option>`).join("")}</select></label>
+          <input class="gallery-draft-tags" type="text" value="${esc((draft.tags || []).join(", "))}" placeholder="自定义标签，逗号分隔" aria-label="第 ${index + 1} 张的标签">
+          ${suggestedTags.length ? `<div class="commission-tag-choices compact">${suggestedTags.map((tag) => `<button class="commission-tag-choice${(draft.tags || []).includes(tag) ? " is-active" : ""}" type="button" data-gallery-draft-tag="${esc(tag)}" data-draft-index="${index}" aria-pressed="${(draft.tags || []).includes(tag)}">${esc(tag)}</button>`).join("")}</div>` : ""}
+          <span class="commission-draft-file">${esc(draft.file.name)} · ${(draft.file.size / 1048576).toFixed(1)} MB</span>
+        </div>
+        <button class="commission-draft-remove" type="button" data-gallery-draft-remove="${index}" aria-label="移除第 ${index + 1} 张">×</button>
+      </div>`).join("");
+    renderGalleryTagChoices();
+  }
+
+  function openGalleryUpload() {
+    if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能上传相册图片。"); return; }
+    galleryDraft = [];
+    $("#galleryBulkTags").value = "";
+    $("#galleryUploadCategorySelect").value = "";
+    $("#galleryFilesInput").value = "";
+    renderGalleryDrafts();
+    $("#galleryUploadLayer").classList.remove("hidden");
+  }
+
+  function closeGalleryUpload() {
+    galleryDraft.forEach((draft) => { if (draft.url) URL.revokeObjectURL(draft.url); });
+    galleryDraft = [];
+    $("#galleryDraftList").innerHTML = "";
+    $("#galleryBulkTags").value = "";
+    $("#galleryFilesInput").value = "";
+    $("#galleryUploadLayer").classList.add("hidden");
+  }
+
+  function addGalleryDrafts(files) {
+    let skipped = 0;
+    Array.from(files || []).forEach((file) => {
+      if (!galleryFileIsImage(file) || file.size > 80 * 1024 * 1024) { skipped += 1; return; }
+      galleryDraft.push({ id: newGalleryId(), file, url: URL.createObjectURL(file), tags: [], category: "儿童画" });
+    });
+    renderGalleryDrafts();
+    if (skipped) toast(`已忽略 ${skipped} 个不支持或超过 80MB 的文件。`);
+  }
+
+  function applyGalleryBulkTags() {
+    if (!galleryDraft.length) { toast("先选择要上传的图片。"); return; }
+    const tags = parseGalleryTags($("#galleryBulkTags").value);
+    if (!tags.length) { toast("请先填写要统一添加的标签。"); return; }
+    syncGalleryDraftFields();
+    galleryDraft.forEach((draft) => { draft.tags = parseGalleryTags([...(draft.tags || []), ...tags].join(",")); });
+    renderGalleryDrafts();
+    $("#galleryBulkTags").value = "";
+    toast(`已把标签加到这批 ${galleryDraft.length} 张图片。`);
+  }
+
+  function applyGalleryUploadCategory() {
+    if (!galleryDraft.length) { toast("先选择要上传的图片。"); return; }
+    const category = $("#galleryUploadCategorySelect").value;
+    if (!GALLERY_CATEGORIES.includes(category)) { toast("请先选择要统一设置的大分类。"); return; }
+    syncGalleryDraftFields();
+    galleryDraft.forEach((draft) => { draft.category = category; });
+    renderGalleryDrafts();
+    toast(`已把 ${galleryDraft.length} 张图片设为大分类「${category}」。`);
+  }
+
+  async function saveGalleryDrafts() {
+    if (!galleryDraft.length) return;
+    syncGalleryDraftFields();
+    const button = $("#galleryUploadSaveBtn");
+    if (button.disabled) return;
+    const drafts = galleryDraft.slice();
+    button.disabled = true;
+    button.textContent = "正在保存…";
+    try {
+      const saved = [];
+      for (const draft of drafts) {
+        await mediaPut(`gallery:${draft.id}`, { blob: draft.file, name: draft.file.name, type: draft.file.type || "image/png" });
+        saved.push({
+          id: draft.id,
+          category: GALLERY_CATEGORIES.includes(draft.category) ? draft.category : "儿童画",
+          tags: parseGalleryTags((draft.tags || []).join(",")),
+          fileName: draft.file.name,
+          createdAt: Date.now(),
+          url: draft.url,
+        });
+      }
+      galleryItems = [...saved, ...galleryItems];
+      persistGalleryMeta();
+      galleryDraft = [];
+      $("#galleryDraftList").innerHTML = "";
+      $("#galleryBulkTags").value = "";
+      $("#galleryUploadLayer").classList.add("hidden");
+      state.tab = "全部";
+      if (state.section === "gallery") { renderTabs(C.sections.gallery); renderCards(); }
+      updateGalleryControls();
+      toast(`已上传 ${saved.length} 张相册图片。`);
+    } catch (e) {
+      toast("保存相册图片失败：" + (e.message || e));
+      button.disabled = false;
+      button.textContent = `保存 ${galleryDraft.length} 张图片`;
+    }
+  }
+
+  function activeGalleryItem() { return galleryItems.find((item) => item.id === galleryDetailId) || null; }
+
+  function openGalleryDetail(id) {
+    const item = galleryItems.find((entry) => entry.id === id);
+    if (!item) return;
+    galleryDetailId = item.id;
+    const image = $("#galleryDetailImage");
+    image.src = item.url;
+    image.alt = "相册图片";
+    $("#galleryDetailCategory").value = item.category || "儿童画";
+    $("#galleryDetailCategory").disabled = READ_ONLY_SHARE;
+    $("#galleryDetailTags").value = (item.tags || []).join(", ");
+    $("#galleryDetailTags").readOnly = READ_ONLY_SHARE;
+    galleryDeletePending = false;
+    const deleteBtn = $("#galleryDetailDeleteBtn");
+    deleteBtn.classList.toggle("hidden", READ_ONLY_SHARE);
+    deleteBtn.textContent = "删除这张图片";
+    deleteBtn.classList.remove("is-confirming");
+    renderGalleryTagChoices();
+    $("#galleryDetailLayer").classList.remove("hidden");
+  }
+
+  function closeGalleryDetail() {
+    galleryDetailId = null;
+    galleryDeletePending = false;
+    const deleteBtn = $("#galleryDetailDeleteBtn");
+    if (deleteBtn) { deleteBtn.textContent = "删除这张图片"; deleteBtn.classList.remove("is-confirming"); }
+    $("#galleryDetailImage").removeAttribute("src");
+    $("#galleryDetailLayer").classList.add("hidden");
+  }
+
+  function saveGalleryDetail() {
+    const item = activeGalleryItem();
+    if (!item || READ_ONLY_SHARE) return;
+    const category = $("#galleryDetailCategory").value;
+    item.category = GALLERY_CATEGORIES.includes(category) ? category : "儿童画";
+    item.tags = parseGalleryTags($("#galleryDetailTags").value);
+    persistGalleryMeta();
+    closeGalleryDetail();
+    refreshGalleryView();
+    toast("相册图片信息已保存。");
+  }
+
+  async function deleteGalleryItems(ids) {
+    const targets = [...new Set(ids || [])].filter((id) => galleryItems.some((item) => item.id === id));
+    if (!targets.length || READ_ONLY_SHARE) return 0;
+    await Promise.all(targets.map((id) => mediaDelete(`gallery:${id}`).catch(() => {})));
+    const targetSet = new Set(targets);
+    galleryItems.forEach((item) => {
+      if (!targetSet.has(item.id)) return;
+      gallerySelected.delete(item.id);
+      if (item.url && item.url.startsWith("blob:")) { try { URL.revokeObjectURL(item.url); } catch (e) {} }
+    });
+    galleryItems = galleryItems.filter((item) => !targetSet.has(item.id));
+    if (galleryDetailId && targetSet.has(galleryDetailId)) closeGalleryDetail();
+    if (galleryTagFilter && !galleryItems.some((item) => (item.tags || []).includes(galleryTagFilter))) galleryTagFilter = "";
+    galleryBatchDeleteArmed = false;
+    persistGalleryMeta();
+    refreshGalleryView();
+    return targets.length;
+  }
+
+  async function requestDeleteGalleryDetail() {
+    const item = activeGalleryItem();
+    if (!item || READ_ONLY_SHARE) return;
+    const button = $("#galleryDetailDeleteBtn");
+    if (!galleryDeletePending) {
+      galleryDeletePending = true;
+      button.textContent = "再点一次确认删除";
+      button.classList.add("is-confirming");
+      toast("再点一次「确认删除」，这张图片会从相册和游客发布包中移除。");
+      return;
+    }
+    galleryDeletePending = false;
+    const count = await deleteGalleryItems([item.id]);
+    if (count) toast("已删除这张相册图片。");
+  }
+
+  async function replaceGalleryDetailImage(file) {
+    const item = activeGalleryItem();
+    if (!item || !file || READ_ONLY_SHARE) return;
+    if (!galleryFileIsImage(file)) { toast("替换图源请选择图片文件。"); return; }
+    if (file.size > 80 * 1024 * 1024) { toast("文件太大了，请控制在 80MB 以内。"); return; }
+    try {
+      await mediaPut(`gallery:${item.id}`, { blob: file, name: file.name, type: file.type || "image/png" });
+      const oldUrl = item.url;
+      item.url = URL.createObjectURL(file);
+      item.fileName = file.name;
+      persistGalleryMeta();
+      $("#galleryDetailImage").src = item.url;
+      if (oldUrl) URL.revokeObjectURL(oldUrl);
+      refreshGalleryView();
+      renderGalleryTagChoices();
+      toast("已替换这张相册图片的图源。");
+    } catch (e) { toast("替换图源失败：" + (e.message || e)); }
+  }
+
+  function toggleGallerySelection(id) {
+    if (!galleryItems.some((item) => item.id === id)) return;
+    if (gallerySelected.has(id)) gallerySelected.delete(id); else gallerySelected.add(id);
+    galleryBatchDeleteArmed = false;
+    renderCards();
+  }
+
+  function setGalleryBatchMode(open) {
+    if (READ_ONLY_SHARE) return;
+    galleryBatchMode = !!open;
+    gallerySelected.clear();
+    galleryBatchDeleteArmed = false;
+    renderCards();
+  }
+
+  function toggleAllVisibleGallery() {
+    const visible = currentGalleryVisibleItems();
+    const allSelected = visible.length && visible.every((item) => gallerySelected.has(item.id));
+    visible.forEach((item) => { if (allSelected) gallerySelected.delete(item.id); else gallerySelected.add(item.id); });
+    galleryBatchDeleteArmed = false;
+    renderCards();
+  }
+
+  function applyGalleryBatchTags(explicitValue) {
+    if (!gallerySelected.size) { toast("先勾选要加标签的相册图片。"); return; }
+    const input = $("#galleryBatchTagInput");
+    const tags = parseGalleryTags(explicitValue !== undefined ? explicitValue : (input ? input.value : ""));
+    if (!tags.length) { toast("请输入一个标签，或点下方的已有标签。"); return; }
+    galleryItems.forEach((item) => {
+      if (gallerySelected.has(item.id)) item.tags = parseGalleryTags([...(item.tags || []), ...tags].join(","));
+    });
+    if (input) input.value = "";
+    galleryBatchDeleteArmed = false;
+    persistGalleryMeta();
+    refreshGalleryView();
+    toast(`已给 ${gallerySelected.size} 张相册图片添加标签：${tags.join("、")}`);
+  }
+
+  function applyGalleryBatchCategory() {
+    if (!gallerySelected.size) { toast("先勾选要设置大分类的相册图片。"); return; }
+    const category = $("#galleryBatchCategorySelect").value;
+    if (!GALLERY_CATEGORIES.includes(category)) return;
+    galleryItems.forEach((item) => { if (gallerySelected.has(item.id)) item.category = category; });
+    galleryBatchDeleteArmed = false;
+    persistGalleryMeta();
+    refreshGalleryView();
+    toast(`已把 ${gallerySelected.size} 张相册图片设为大分类「${category}」。`);
+  }
+
+  async function requestDeleteSelectedGallery() {
+    if (!gallerySelected.size) { toast("先勾选要删除的相册图片。"); return; }
+    if (!galleryBatchDeleteArmed) {
+      galleryBatchDeleteArmed = true;
+      updateGalleryControls();
+      toast(`再点一次「确认删除」，将删除选中的 ${gallerySelected.size} 张相册图片。`);
+      return;
+    }
+    galleryBatchDeleteArmed = false;
+    const count = await deleteGalleryItems([...gallerySelected]);
+    if (count) toast(`已删除 ${count} 张相册图片。`);
+  }
+
   async function setCommissionAsWallpaper() {
     const item = activeCommissionItem();
     if (!item) return;
@@ -5897,6 +6498,11 @@
       const button = event.target.closest("[data-tab]");
       if (!button || !state.section) return;
       state.tab = button.dataset.tab;
+      if (state.section === "gallery") {
+        galleryPage = 1;
+        gallerySelected.clear();
+        galleryBatchDeleteArmed = false;
+      }
       renderTabs(C.sections[state.section]);
       if (state.ready) renderCards();
     });
@@ -5944,7 +6550,7 @@
       const content = $("#content");
       if (content.scrollTo) content.scrollTo({ top: 0, behavior: "smooth" }); else content.scrollTop = 0;
     });
-    $("#content").addEventListener("scroll", updateCommissionBackTop, { passive: true });
+    $("#content").addEventListener("scroll", () => { updateCommissionBackTop(); updateGalleryBackTop(); }, { passive: true });
     $("#commissionUploadOpenBtn").addEventListener("click", openCommissionUpload);
     $("#commissionUploadPickBtn").addEventListener("click", () => $("#commissionFilesInput").click());
     $("#commissionFilesInput").addEventListener("change", (event) => {
@@ -6020,6 +6626,11 @@
         renderCommissionTagFilter();
         return;
       }
+      if (state.section === "gallery" && galleryItems.length > 0) {
+        galleryFilterOpen = !galleryFilterOpen;
+        renderGalleryTagFilter();
+        return;
+      }
       toast("在搜索框里输入文字，就能筛选当前页面的卡片。");
     });
     $("#commissionTagFilterPanel").addEventListener("click", (event) => {
@@ -6065,9 +6676,158 @@
       const button = event.target.closest("[data-commission-batch-tag]");
       if (button) applyCommissionBatchTags(button.dataset.commissionBatchTag);
     });
+    $("#galleryTagFilterPanel").addEventListener("click", (event) => {
+      if (event.target.closest("[data-gallery-tag-add]")) {
+        galleryTagCreatorOpen = true;
+        renderGalleryTagFilter();
+        return;
+      }
+      if (event.target.closest("[data-gallery-tag-cancel]")) {
+        galleryTagCreatorOpen = false;
+        renderGalleryTagFilter();
+        return;
+      }
+      const chip = event.target.closest("[data-gallery-tag-filter]");
+      if (!chip) return;
+      galleryTagFilter = chip.dataset.galleryTagFilter || "";
+      galleryTagCreatorOpen = false;
+      gallerySelected.clear();
+      galleryBatchDeleteArmed = false;
+      galleryPage = 1;
+      renderGalleryCards();
+    });
+    $("#galleryTagFilterPanel").addEventListener("submit", (event) => {
+      if (event.target.id !== "galleryTagAddForm") return;
+      event.preventDefault();
+      const input = event.target.querySelector("#galleryTagCreatorInput");
+      addGalleryCustomTag(input ? input.value : "");
+    });
+    $("#galleryTagFilterPanel").addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || event.target.id !== "galleryTagCreatorInput") return;
+      event.preventDefault();
+      event.stopPropagation();
+      galleryTagCreatorOpen = false;
+      renderGalleryTagFilter();
+    });
+    $("#galleryViewToggle").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-gallery-view]");
+      if (!button) return;
+      galleryView = button.dataset.galleryView === "pages" ? "pages" : "masonry";
+      galleryPage = 1;
+      gallerySelected.clear();
+      galleryBatchDeleteArmed = false;
+      try { localStorage.setItem(GALLERY_VIEW_KEY, galleryView); } catch (e) {}
+      if (state.section === "gallery" && state.ready) renderCards();
+    });
+    $("#galleryPager").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-gallery-page-nav]");
+      if (button) goGalleryPage(button.dataset.galleryPageNav);
+    });
+    $("#galleryPageSizeSelect").addEventListener("change", (event) => {
+      const value = Number(event.target.value);
+      if (![12, 20, 40, 60].includes(value)) return;
+      galleryPageSize = value;
+      galleryPage = 1;
+      gallerySelected.clear();
+      galleryBatchDeleteArmed = false;
+      try { localStorage.setItem(GALLERY_PAGE_SIZE_KEY, String(value)); } catch (e) {}
+      if (state.section === "gallery" && state.ready) renderCards();
+    });
+    $("#galleryPageInput").addEventListener("change", (event) => {
+      const value = Number(event.target.value);
+      if (Number.isFinite(value)) goGalleryPage(value);
+    });
+    $("#galleryPageInput").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") { event.preventDefault(); event.target.blur(); }
+    });
+    $("#galleryBackTopBtn").addEventListener("click", () => {
+      const content = $("#content");
+      if (content.scrollTo) content.scrollTo({ top: 0, behavior: "smooth" }); else content.scrollTop = 0;
+    });
+    $("#galleryUploadOpenBtn").addEventListener("click", openGalleryUpload);
+    $("#galleryUploadPickBtn").addEventListener("click", () => $("#galleryFilesInput").click());
+    $("#galleryFilesInput").addEventListener("change", (event) => {
+      const files = Array.from(event.target.files || []);
+      event.target.value = "";
+      if (files.length) addGalleryDrafts(files);
+    });
+    $("#galleryBulkApplyBtn").addEventListener("click", applyGalleryBulkTags);
+    $("#galleryUploadCategoryApplyBtn").addEventListener("click", applyGalleryUploadCategory);
+    $("#galleryUploadCancelBtn").addEventListener("click", closeGalleryUpload);
+    $("#galleryUploadSaveBtn").addEventListener("click", saveGalleryDrafts);
+    $("#galleryUploadLayer").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeGalleryUpload(); });
+    const onGalleryDraftInput = (event) => {
+      const row = event.target.closest(".gallery-draft");
+      if (!row) return;
+      const draft = galleryDraft[Number(row.dataset.draftIndex)];
+      if (!draft) return;
+      if (event.target.classList.contains("gallery-draft-tags")) {
+        draft.tags = parseGalleryTags(event.target.value);
+        row.querySelectorAll("[data-gallery-draft-tag]").forEach((button) => {
+          const active = draft.tags.includes(button.dataset.galleryDraftTag);
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+      } else if (event.target.classList.contains("gallery-draft-category")) {
+        draft.category = GALLERY_CATEGORIES.includes(event.target.value) ? event.target.value : "儿童画";
+      }
+    };
+    $("#galleryDraftList").addEventListener("input", onGalleryDraftInput);
+    $("#galleryDraftList").addEventListener("change", onGalleryDraftInput);
+    $("#galleryDraftList").addEventListener("click", (event) => {
+      const tagButton = event.target.closest("[data-gallery-draft-tag]");
+      if (tagButton) {
+        const row = tagButton.closest(".gallery-draft");
+        const input = row && row.querySelector(".gallery-draft-tags");
+        if (input) { toggleGalleryTagInInput(input, tagButton.dataset.galleryDraftTag); renderGalleryDrafts(); }
+        return;
+      }
+      const remove = event.target.closest("[data-gallery-draft-remove]");
+      if (!remove) return;
+      const draft = galleryDraft[Number(remove.dataset.galleryDraftRemove)];
+      if (draft && draft.url) URL.revokeObjectURL(draft.url);
+      galleryDraft.splice(Number(remove.dataset.galleryDraftRemove), 1);
+      renderGalleryDrafts();
+    });
+    $("#galleryUploadTagChoices").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-gallery-upload-tag]");
+      if (!button) return;
+      $("#galleryBulkTags").value = button.dataset.galleryUploadTag;
+      applyGalleryBulkTags();
+    });
+    $("#galleryDetailLayer").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeGalleryDetail(); });
+    $("#galleryDetailCloseBtn").addEventListener("click", closeGalleryDetail);
+    $("#galleryDetailSaveBtn").addEventListener("click", saveGalleryDetail);
+    $("#galleryDetailDeleteBtn").addEventListener("click", requestDeleteGalleryDetail);
+    $("#galleryDetailTags").addEventListener("input", renderGalleryTagChoices);
+    $("#galleryDetailTagChoices").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-gallery-detail-tag]");
+      if (!button || READ_ONLY_SHARE) return;
+      const input = $("#galleryDetailTags");
+      toggleGalleryTagInInput(input, button.dataset.galleryDetailTag);
+      renderGalleryTagChoices();
+    });
+    $("#galleryReplaceBtn").addEventListener("click", () => $("#galleryReplaceInput").click());
+    $("#galleryReplaceInput").addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = "";
+      if (file) replaceGalleryDetailImage(file);
+    });
+    $("#galleryBatchToggleBtn").addEventListener("click", () => setGalleryBatchMode(!galleryBatchMode));
+    $("#galleryBatchCancelBtn").addEventListener("click", () => setGalleryBatchMode(false));
+    $("#galleryBatchSelectAllBtn").addEventListener("click", toggleAllVisibleGallery);
+    $("#galleryBatchAddTagBtn").addEventListener("click", () => applyGalleryBatchTags());
+    $("#galleryBatchDeleteBtn").addEventListener("click", requestDeleteSelectedGallery);
+    $("#galleryBatchCategoryApplyBtn").addEventListener("click", applyGalleryBatchCategory);
+    $("#galleryBatchTagChoices").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-gallery-batch-tag]");
+      if (button) applyGalleryBatchTags(button.dataset.galleryBatchTag);
+    });
     $("#sectionCards").addEventListener("change", (event) => {
       const checkbox = event.target.closest("[data-commission-select]");
       if (checkbox) toggleCommissionSelection(checkbox.dataset.commissionSelect);
+      const galleryCheckbox = event.target.closest("[data-gallery-select]");
+      if (galleryCheckbox) toggleGallerySelection(galleryCheckbox.dataset.gallerySelect);
     });
     $("#sectionHelp").addEventListener("click", () => {
       const mode = $("#sectionHelp").dataset.settingsMode;
@@ -6082,6 +6842,12 @@
       if (commission) {
         if (state.section === "commissions" && commissionBatchMode) toggleCommissionSelection(commission.dataset.commissionOpen);
         else openCommissionDetail(commission.dataset.commissionOpen);
+        return;
+      }
+      const gallery = event.target.closest("[data-gallery-open]");
+      if (gallery) {
+        if (state.section === "gallery" && galleryBatchMode) toggleGallerySelection(gallery.dataset.galleryOpen);
+        else openGalleryDetail(gallery.dataset.galleryOpen);
         return;
       }
       const novel = event.target.closest("[data-novel-open]");
@@ -6107,6 +6873,8 @@
         else if (!$("#contentEditorLayer").classList.contains("hidden")) requestCloseEditor();
         else if (!$("#commissionUploadLayer").classList.contains("hidden")) closeCommissionUpload();
         else if (!$("#commissionDetailLayer").classList.contains("hidden")) closeCommissionDetail();
+        else if (!$("#galleryUploadLayer").classList.contains("hidden")) closeGalleryUpload();
+        else if (!$("#galleryDetailLayer").classList.contains("hidden")) closeGalleryDetail();
         else if (!$("#musicLayer").classList.contains("hidden")) closeMusicPlayer();
         else if (layerIsOpen()) closeLayers();
         else if (state.menuOpen) setMainMenuState(false);
@@ -6132,6 +6900,7 @@
     }
     await restoreCustomWallpaper();
     await restoreCommissionItems();
+    await restoreGalleryItems();
     await restoreMusic();
     await restoreOcProfiles();
     updateOcSharedBackgroundControls();
@@ -6142,6 +6911,7 @@
     applySettings();
     drawCommissionArt();
     updateCommissionControls();
+    updateGalleryControls();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

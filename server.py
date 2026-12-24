@@ -45,7 +45,7 @@ PUBLISH_SESSION_DIR = CACHE / "publish-sessions"
 PUBLISH_SESSION_MAX_AGE = 6 * 60 * 60
 PUBLISH_LOCAL_KEYS = {
     "personal-site-home-v1", "personal-site-ocs-v1", "personal-site-commissions-v1",
-    "personal-site-commission-view-v1", "personal-site-commission-tags-v1", "personal-site-music-v1", "personal-site-music-state-v1", "personal-site-novels-v1",
+    "personal-site-commission-view-v1", "personal-site-commission-tags-v1", "personal-site-gallery-v1", "personal-site-gallery-tags-v1", "personal-site-gallery-view-v1", "personal-site-music-v1", "personal-site-music-state-v1", "personal-site-novels-v1",
 }
 PUBLISH_ASSET_MAX_BYTES = 200 * 1024 * 1024
 PUBLISH_TOTAL_MAX_BYTES = 2 * 1024 * 1024 * 1024
@@ -605,7 +605,7 @@ def _publish_cleanup(max_age=PUBLISH_SESSION_MAX_AGE):
 
 
 def _publish_media_key_allowed(key: str) -> bool:
-    return key in {"custom-wallpaper", "commission-art"} or key.startswith(("theme:", "novel:", "commission:", "oc:", "music:"))
+    return key in {"custom-wallpaper", "commission-art"} or key.startswith(("theme:", "novel:", "commission:", "gallery:", "oc:", "music:"))
 
 
 def publish_start(payload: dict) -> dict:

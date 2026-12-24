@@ -1315,6 +1315,43 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 #sectionView.novels-mode .section-tabs,
 #sectionView.novels-mode .section-toolbar { display: none !important; }
 
+/* Gallery library: same card engine as commissions, with extra category controls. */
+#sectionView.gallery-mode .section-toolbar { justify-content: flex-end; padding: 8px 13px 2px; }
+#sectionView.gallery-mode .section-toolbar .search-box { display: none; }
+.gallery-card-category { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; background: linear-gradient(100deg,#70a9dd,#9b94e6); color: #fff; font-size: 8px; font-weight: 800; line-height: 1.45; letter-spacing: .04em; box-shadow: 0 1px 4px rgba(78,105,170,.18); }
+.gallery-draft-category-wrap { display: flex; align-items: center; gap: 5px; color: #6e86a0; font-size: 8.5px; font-weight: 700; }
+.gallery-draft-category-wrap select { flex: 1 1 auto; min-width: 0; padding: 4px 6px; border: 1px solid #c9dbe9; border-radius: 8px; outline: none; background: #fff; color: #4f6680; font-size: 9px; font-weight: 700; }
+.gallery-bulk-category-row, .gallery-batch-category-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 5px; color: #6c85a0; font-size: 8.5px; font-weight: 700; }
+.gallery-bulk-category-row label, .gallery-batch-category-row label { display: inline-flex; align-items: center; gap: 4px; }
+.gallery-bulk-category-row select, .gallery-batch-category-row select { padding: 4px 6px; border: 1px solid #c6dbed; border-radius: 8px; background: #fff; color: #527492; font-size: 8.5px; font-weight: 700; }
+.gallery-bulk-category-row button, .gallery-batch-category-row button { padding: 5px 8px; border: 1px solid #c7dbee; border-radius: 8px; background: #fff; color: #5a7da4; font-size: 8px; font-weight: 800; }
+.gallery-batch-category-row button:disabled { opacity: .4; cursor: default; }
+.commission-detail-field select { width: 100%; padding: 8px 9px; border: 1px solid #c9dbe9; border-radius: 10px; outline: none; background: #f8fbfe; color: #48627d; font-size: 11px; font-weight: 700; }
+
+/* Tiny album caption inside the first game-mode button. */
+.promo-card.promo-gacha .gacha-album-label {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border: 1px solid rgba(255,255,255,.72);
+  border-radius: 999px;
+  background: linear-gradient(110deg, rgba(40,103,173,.56), rgba(80,93,181,.48));
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1.45;
+  letter-spacing: .11em;
+  text-shadow: 0 1px 2px rgba(25,46,98,.42);
+  box-shadow: 0 1px 4px rgba(32,61,115,.16);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  pointer-events: none;
+}
+
 /* ---------- local content studio ---------- */
 .editor-layer { inset: 0; z-index: 72; padding: 10px; background: rgba(40, 35, 52, .55); backdrop-filter: blur(5px) saturate(.88); }
 .editor-sheet {

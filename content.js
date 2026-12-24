@@ -93,6 +93,8 @@ window.SITE_CONTENT = {
       "ribbon": "Live Grand Prix 開催中",
       "art": "assets/wallpaper-megu.png",
       "artLabel": "school idol show",
+      "leftSection": "gallery",
+      "leftLabel": "相册",
       "placeholder": true,
       "placeholderText": "抽卡模块还没有内容，先作为占位按钮。"
     }
@@ -185,36 +187,10 @@ window.SITE_CONTENT = {
       "subtitle": "给图片、截图和想收藏的东西留一点位置。",
       "tabs": [
         "全部",
-        "截图",
-        "收藏"
+        "儿童画",
+        "推活"
       ],
-      "cards": [
-        {
-          "category": "截图",
-          "title": "首页参考",
-          "desc": "Link!Like! 的首页截图。这里的卡片先使用渐变占位，之后可以换成图片。",
-          "meta": "参考图 · 占位",
-          "tags": [
-            "UI",
-            "参考"
-          ],
-          "status": "SAMPLE",
-          "accent": "sky",
-          "href": ""
-        },
-        {
-          "category": "收藏",
-          "title": "一张还没放进去的图",
-          "desc": "把这里换成你真正想展示的图片或作品封面。",
-          "meta": "占位卡片",
-          "tags": [
-            "图片"
-          ],
-          "status": "PLACEHOLDER",
-          "accent": "rose",
-          "href": ""
-        }
-      ]
+      "cards": []
     },
     "links": {
       "eyebrow": "LINKS",
