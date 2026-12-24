@@ -107,12 +107,27 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
             </button>
           </div>
+          <div class="commission-tag-filter hidden" id="commissionTagFilterPanel" role="group" aria-label="按标签筛选稿件"></div>
           <div class="commission-controls hidden" id="commissionControls">
             <button class="commission-upload-btn" id="commissionUploadOpenBtn" type="button">＋ 上传稿件</button>
+            <button class="commission-batch-toggle" id="commissionBatchToggleBtn" type="button">批量管理</button>
             <div class="commission-view-toggle" id="commissionViewToggle" role="group" aria-label="约稿图片视图">
               <button type="button" data-commission-view="cards" aria-pressed="true">卡片</button>
               <button type="button" data-commission-view="gallery" aria-pressed="false">大图</button>
             </div>
+          </div>
+          <div class="commission-batch-bar hidden" id="commissionBatchBar" role="region" aria-label="批量管理稿件">
+            <div class="commission-batch-head">
+              <strong id="commissionBatchCount">已选 0 张</strong>
+              <button type="button" id="commissionBatchSelectAllBtn">全选</button>
+              <button type="button" id="commissionBatchCancelBtn">退出批量</button>
+            </div>
+            <div class="commission-batch-actions">
+              <input type="text" id="commissionBatchTagInput" placeholder="输入新标签，或点下方已有标签" autocomplete="off" aria-label="批量要添加的标签">
+              <button type="button" id="commissionBatchAddTagBtn">添加标签</button>
+              <button type="button" id="commissionBatchDeleteBtn" class="is-danger">删除所选</button>
+            </div>
+            <div class="commission-tag-choices" id="commissionBatchTagChoices" role="group" aria-label="点击已有标签批量添加"></div>
           </div>
           <div class="novel-admin-bar hidden" id="novelAdminBar" role="region" aria-label="本地小说卡片管理">
             <span class="novel-admin-copy"><strong>本地小说工作室</strong><small>新建小说卡，点开卡片即可编辑标题、章节和正文</small></span>
@@ -329,7 +344,7 @@
       <div class="commission-upload-dialog crop-dialog modal-pop">
         <div class="modal-header" id="commissionUploadTitle">批量上传稿件</div>
         <div class="commission-upload-body">
-          <p class="crop-tip">一次可选多张图片 · 每张可单独填写标题和自定义标签</p>
+          <p class="crop-tip">一次可选多张图片 · 每张可单独填写或直接点选已有标签</p>
           <div class="commission-upload-pick">
             <button class="wallpaper-action" id="commissionUploadPickBtn" type="button">选择图片</button>
             <span class="field-help" id="commissionUploadCount">还没选择图片</span>
@@ -339,6 +354,7 @@
             <input id="commissionBulkTags" type="text" placeholder="给这一批统一加标签，用逗号分隔" aria-label="批量标签">
             <button class="wallpaper-action" id="commissionBulkApplyBtn" type="button">应用到全部</button>
           </div>
+          <div class="commission-tag-choices compact" id="commissionUploadTagChoices" role="group" aria-label="点击已有标签添加到整批"></div>
           <div class="commission-draft-list" id="commissionDraftList"></div>
           <div class="modal-actions">
             <button class="btn-ghost" id="commissionUploadCancelBtn" type="button">取消</button>
@@ -357,18 +373,16 @@
           <div class="commission-detail-image-actions">
             <button class="wallpaper-action" id="commissionReplaceBtn" type="button">替换图源</button>
             <input id="commissionReplaceInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
-            <span class="field-help">替换后会保留当前名字和标签</span>
+            <span class="field-help">替换后会保留当前标签</span>
           </div>
-          <label class="commission-detail-field">
-            <span>稿件名字 <small>可留空 · 留空时页面不显示</small></span>
-            <input id="commissionDetailTitle" type="text" maxlength="80" placeholder="未填写名字" autocomplete="off">
-          </label>
           <label class="commission-detail-field">
             <span>自定义标签</span>
             <input id="commissionDetailTags" type="text" placeholder="用逗号分隔，如：原创, 全身" autocomplete="off">
           </label>
+          <div class="commission-tag-choices" id="commissionDetailTagChoices" role="group" aria-label="点击已有标签"></div>
           <div class="commission-detail-save-row">
             <button class="btn-primary" id="commissionDetailSaveBtn" type="button">保存修改</button>
+            <button class="commission-detail-delete-btn" id="commissionDetailDeleteBtn" type="button">删除这张稿件</button>
           </div>
           <div class="commission-detail-reuse">
             <button class="commission-secondary-btn" id="commissionDetailWallpaperBtn" type="button">设为主页壁纸</button>

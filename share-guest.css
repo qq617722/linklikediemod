@@ -6,8 +6,12 @@ html.share-guest #ocEditBtn,
 html.share-guest #ocArtEditBtn,
 html.share-guest #commissionReplaceBtn,
 html.share-guest #commissionDetailSaveBtn,
+html.share-guest #commissionDetailDeleteBtn,
 html.share-guest #commissionDetailWallpaperBtn,
 html.share-guest #commissionDetailButtonBgBtn,
+html.share-guest #commissionBatchToggleBtn,
+html.share-guest #commissionBatchBar,
+html.share-guest .commission-tag-choices,
 html.share-guest .oc-add-btn,
 html.share-guest .oc-edit-btn,
 html.share-guest .oc-art-edit-btn,
@@ -21,7 +25,6 @@ html.share-guest #commissionUploadLayer,
 html.share-guest #cropLayer {
   display: none !important;
 }
-html.share-guest #commissionDetailTitle,
 html.share-guest #commissionDetailTags {
   pointer-events: none;
   color: #6f8193;

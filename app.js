@@ -114,6 +114,12 @@
   let commissionDraft = [];
   let commissionView = "cards";
   let commissionDetailId = null;
+  let commissionTagFilter = "";
+  let commissionFilterOpen = false;
+  let commissionBatchMode = false;
+  const commissionSelected = new Set();
+  let commissionBatchDeleteArmed = false;
+  let commissionDeletePending = false;
   const MUSIC_KEY = "personal-site-music-v1";
   const MUSIC_STATE_KEY = "personal-site-music-state-v1";
   let musicTracks = [];
@@ -2724,14 +2730,7 @@
   }
 
   function tabsForSection(id) {
-    if (id === "commissions") {
-      if (!commissionItems.length) return ["全部"];
-      const tags = [];
-      commissionItems.forEach((item) => (item.tags || []).forEach((tag) => {
-        if (!tags.includes(tag)) tags.push(tag);
-      }));
-      return ["全部", ...tags];
-    }
+    if (id === "commissions") return ["全部"];
     const section = C.sections[id];
     return section && section.tabs && section.tabs.length ? section.tabs : ["全部"];
   }
@@ -3557,28 +3556,34 @@
   function filteredCards(section) {
     const dynamicCommission = state.section === "commissions" && commissionItems.length > 0;
     let cards = dynamicCommission ? commissionItems.slice() : (Array.isArray(section.cards) ? section.cards.slice() : []);
-    if (state.tab && state.tab !== "全部") {
+    if (dynamicCommission) {
+      if (commissionTagFilter) cards = cards.filter((item) => (item.tags || []).includes(commissionTagFilter));
+    } else if (state.tab && state.tab !== "全部") {
       cards = dynamicCommission
         ? cards.filter((c) => (c.tags || []).includes(state.tab))
         : cards.filter((c) => c.category === state.tab);
     }
     const q = state.query.trim().toLowerCase();
     if (q) {
-      cards = cards.filter((c) => [c.title, c.desc, c.meta, c.status, ...(c.tags || [])].join(" ").toLowerCase().includes(q));
+      cards = cards.filter((c) => (dynamicCommission ? [...(c.tags || []), c.fileName || ""] : [c.title, c.desc, c.meta, c.status, ...(c.tags || [])]).join(" ").toLowerCase().includes(q));
     }
     return cards;
   }
 
   function commissionCardMarkup(item) {
-    const title = String(item.title || "").trim();
     const tags = (item.tags || []).map((tag) => `<span>${esc(tag)}</span>`).join("");
-    const body = title || tags
-      ? `<span class="commission-body">${title ? `<span class="commission-title">${esc(title)}</span>` : ""}${tags ? `<span class="tag-list">${tags}</span>` : ""}</span>`
+    const selected = commissionSelected.has(item.id);
+    const body = tags ? `<span class="commission-body"><span class="tag-list">${tags}</span></span>` : "";
+    const checkbox = commissionBatchMode && !READ_ONLY_SHARE
+      ? `<label class="commission-select-box" title="选择这张稿件"><input type="checkbox" data-commission-select="${esc(item.id)}"${selected ? " checked" : ""} aria-label="选择这张稿件"><span aria-hidden="true"></span></label>`
       : "";
-    return `<button class="commission-card" type="button" data-commission-open="${esc(item.id)}" data-commission-id="${esc(item.id)}" aria-label="${esc(title || "约稿图片")}">
-      <span class="commission-photo"><img src="${esc(item.url)}" alt="${esc(title || "约稿图片")}" loading="lazy"></span>
-      ${body}
-    </button>`;
+    return `<div class="commission-item${selected ? " is-selected" : ""}" data-commission-item="${esc(item.id)}">
+      <button class="commission-card" type="button" data-commission-open="${esc(item.id)}" data-commission-id="${esc(item.id)}" aria-label="${esc((item.tags || []).join("、") || "约稿图片")}">
+        <span class="commission-photo"><img src="${esc(item.url)}" alt="约稿图片" loading="lazy"></span>
+        ${body}
+      </button>
+      ${checkbox}
+    </div>`;
   }
 
   function cardMarkup(card) {
@@ -3615,6 +3620,7 @@
       : `<div class="empty-state"><div class="loading-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span>没有找到匹配的内容</span></div>`;
     state.ready = true;
     updateNovelAdminBar();
+    if (state.section === "commissions") updateCommissionControls();
   }
 
   function updateCommissionControls() {
@@ -3624,6 +3630,7 @@
     $$("#commissionViewToggle [data-commission-view]").forEach((button) => {
       button.setAttribute("aria-pressed", String(button.dataset.commissionView === commissionView));
     });
+    updateCommissionBatchState();
   }
 
   function updateNovelAdminBar() {
@@ -3646,6 +3653,11 @@
     state.ocId = null;
     state.ocVariantId = null;
     state.ocListScrollTop = 0;
+    commissionTagFilter = "";
+    commissionFilterOpen = false;
+    commissionBatchMode = false;
+    commissionSelected.clear();
+    commissionBatchDeleteArmed = false;
     state.tab = tabsForSection(id)[0] || "全部";
     state.query = "";
     state.ready = false;
@@ -4494,6 +4506,94 @@
     return [...new Set(String(value || "").split(/[,，]/).map((tag) => tag.trim().replace(/^#+/, "")).filter(Boolean))].slice(0, 14);
   }
 
+  function commissionKnownTags() {
+    const tags = [];
+    const add = (list) => (list || []).forEach((value) => {
+      const tag = String(value || "").trim();
+      if (tag && !tags.includes(tag)) tags.push(tag);
+    });
+    commissionItems.forEach((item) => add(item.tags));
+    commissionDraft.forEach((draft) => add(draft.tags));
+    return tags;
+  }
+
+  function toggleCommissionTagInInput(input, tag) {
+    if (!input || !tag) return;
+    const tags = parseCommissionTags(input.value);
+    const index = tags.indexOf(tag);
+    if (index >= 0) tags.splice(index, 1); else tags.push(tag);
+    input.value = tags.join(", ");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  function renderCommissionTagChoices() {
+    const detailBox = $("#commissionDetailTagChoices");
+    if (detailBox) {
+      const active = parseCommissionTags(($("#commissionDetailTags") || {}).value || "");
+      const tags = commissionKnownTags();
+      detailBox.innerHTML = tags.length
+        ? tags.map((tag) => `<button class="commission-tag-choice${active.includes(tag) ? " is-active" : ""}" type="button" data-commission-detail-tag="${esc(tag)}" aria-pressed="${active.includes(tag)}">${esc(tag)}</button>`).join("")
+        : `<span class="commission-tag-empty">还没有已有标签，输入后保存即可在其它稿件里直接点选</span>`;
+    }
+    const uploadBox = $("#commissionUploadTagChoices");
+    if (uploadBox) {
+      const tags = commissionKnownTags();
+      uploadBox.innerHTML = tags.length
+        ? tags.map((tag) => `<button class="commission-tag-choice" type="button" data-commission-upload-tag="${esc(tag)}">${esc(tag)}</button>`).join("")
+        : `<span class="commission-tag-empty">还没有已有标签；保存第一枚标签后，下次可以直接点选</span>`;
+    }
+  }
+
+  function renderCommissionTagFilter() {
+    const panel = $("#commissionTagFilterPanel");
+    const button = $("#sectionFilterBtn");
+    if (!panel || !button) return;
+    const active = state.section === "commissions" && commissionItems.length > 0;
+    const tags = [];
+    commissionItems.forEach((item) => (item.tags || []).forEach((tag) => { if (!tags.includes(tag)) tags.push(tag); }));
+    if (commissionTagFilter && !tags.includes(commissionTagFilter)) commissionTagFilter = "";
+    button.classList.toggle("is-active", active && (commissionFilterOpen || !!commissionTagFilter));
+    button.setAttribute("aria-expanded", String(active && commissionFilterOpen));
+    button.title = active ? "按标签筛选" : "筛选";
+    panel.classList.toggle("hidden", !(active && commissionFilterOpen));
+    if (!active) return;
+    panel.innerHTML = `<span class="commission-filter-label">标签筛选</span><button class="commission-filter-chip${!commissionTagFilter ? " is-active" : ""}" type="button" data-commission-tag-filter="" aria-pressed="${!commissionTagFilter}">全部</button>${tags.map((tag) => `<button class="commission-filter-chip${commissionTagFilter === tag ? " is-active" : ""}" type="button" data-commission-tag-filter="${esc(tag)}" aria-pressed="${commissionTagFilter === tag}">${esc(tag)}</button>`).join("")}${tags.length ? "" : `<small class="commission-filter-empty">还没有标签，给稿件保存标签后会出现在这里</small>`}`;
+  }
+
+  function updateCommissionBatchState() {
+    const active = state.section === "commissions";
+    const hasItems = active && commissionItems.length > 0;
+    const available = hasItems && !READ_ONLY_SHARE;
+    const existing = new Set(commissionItems.map((item) => item.id));
+    [...commissionSelected].forEach((id) => { if (!existing.has(id)) commissionSelected.delete(id); });
+    if (!available) { commissionBatchMode = false; commissionSelected.clear(); commissionBatchDeleteArmed = false; }
+    const toggle = $("#commissionBatchToggleBtn");
+    if (toggle) {
+      toggle.classList.toggle("hidden", !available);
+      toggle.textContent = commissionBatchMode ? "退出批量" : "批量管理";
+      toggle.setAttribute("aria-pressed", String(available && commissionBatchMode));
+    }
+    const bar = $("#commissionBatchBar");
+    if (bar) {
+      const show = available && commissionBatchMode;
+      bar.classList.toggle("hidden", !show);
+      if (show) {
+        $("#commissionBatchCount").textContent = `已选 ${commissionSelected.size} 张`;
+        $("#commissionBatchDeleteBtn").textContent = commissionBatchDeleteArmed ? `再点一次确认删除（${commissionSelected.size} 张）` : `删除所选`;
+        $("#commissionBatchDeleteBtn").disabled = commissionSelected.size === 0;
+        $("#commissionBatchAddTagBtn").disabled = commissionSelected.size === 0;
+        const visible = filteredCards(C.sections.commissions);
+        $("#commissionBatchSelectAllBtn").textContent = visible.length && visible.every((item) => commissionSelected.has(item.id)) ? "取消全选" : "全选";
+        const choices = $("#commissionBatchTagChoices");
+        const tags = commissionKnownTags();
+        if (choices) choices.innerHTML = tags.length
+          ? tags.map((tag) => `<button class="commission-tag-choice" type="button" data-commission-batch-tag="${esc(tag)}">${esc(tag)}</button>`).join("")
+          : `<span class="commission-tag-empty">保存第一枚自定义标签后，这里会变成可直接点击的标签按钮</span>`;
+      }
+    }
+    renderCommissionTagFilter();
+  }
+
   function newCommissionId() {
     return (window.crypto && typeof window.crypto.randomUUID === "function")
       ? window.crypto.randomUUID()
@@ -4513,9 +4613,7 @@
       const index = Number(row.dataset.draftIndex);
       const draft = commissionDraft[index];
       if (!draft) return;
-      const titleInput = row.querySelector(".commission-draft-title");
       const tagsInput = row.querySelector(".commission-draft-tags");
-      if (titleInput) draft.title = titleInput.value;
       if (tagsInput) draft.tags = parseCommissionTags(tagsInput.value);
     });
   }
@@ -4529,18 +4627,21 @@
     saveBtn.textContent = count ? `保存 ${count} 张稿件` : "保存稿件";
     if (!count) {
       list.innerHTML = '<div class="commission-draft-empty">还没有选择图片。点上面的「选择图片」可以一次选多张。</div>';
+      renderCommissionTagChoices();
       return;
     }
+    const suggestedTags = commissionKnownTags();
     list.innerHTML = commissionDraft.map((draft, index) => `
       <div class="commission-draft" data-draft-index="${index}">
         <img src="${esc(draft.url)}" alt="">
         <div class="commission-draft-fields">
-          <input class="commission-draft-title" type="text" maxlength="80" value="${esc(draft.title)}" placeholder="稿件名字（可留空，不显示）" aria-label="第 ${index + 1} 张的标题">
           <input class="commission-draft-tags" type="text" value="${esc((draft.tags || []).join(", "))}" placeholder="自定义标签，逗号分隔（如：原创, 全身）" aria-label="第 ${index + 1} 张的标签">
+          ${suggestedTags.length ? `<div class="commission-tag-choices compact">${suggestedTags.map((tag) => `<button class="commission-tag-choice${(draft.tags || []).includes(tag) ? " is-active" : ""}" type="button" data-commission-draft-tag="${esc(tag)}" data-draft-index="${index}" aria-pressed="${(draft.tags || []).includes(tag)}">${esc(tag)}</button>`).join("")}</div>` : ""}
           <span class="commission-draft-file">${esc(draft.file.name)} · ${(draft.file.size / 1048576).toFixed(1)} MB</span>
         </div>
         <button class="commission-draft-remove" type="button" data-draft-remove="${index}" aria-label="移除第 ${index + 1} 张">×</button>
       </div>`).join("");
+    renderCommissionTagChoices();
   }
 
   function openCommissionUpload() {
@@ -4604,8 +4705,8 @@
         await mediaPut(`commission:${draft.id}`, { blob: draft.file, name: draft.file.name, type: draft.file.type });
         saved.push({
           id: draft.id,
-          title: String(draft.title || "").trim().slice(0, 80),
-          titleCustom: !!String(draft.title || "").trim(),
+          title: "",
+          titleCustom: false,
           tags: parseCommissionTags((draft.tags || []).join(",")),
           fileName: draft.file.name,
           createdAt: Date.now(),
@@ -4642,16 +4743,23 @@
     commissionDetailId = item.id;
     const image = $("#commissionDetailImage");
     image.src = item.url;
-    image.alt = item.title || "约稿图片";
-    $("#commissionDetailTitle").value = item.title || "";
+    image.alt = "约稿图片";
     $("#commissionDetailTags").value = (item.tags || []).join(", ");
-    $("#commissionDetailTitle").readOnly = READ_ONLY_SHARE;
     $("#commissionDetailTags").readOnly = READ_ONLY_SHARE;
+    commissionDeletePending = false;
+    const deleteBtn = $("#commissionDetailDeleteBtn");
+    deleteBtn.classList.toggle("hidden", READ_ONLY_SHARE);
+    deleteBtn.textContent = "删除这张稿件";
+    deleteBtn.classList.remove("is-confirming");
+    renderCommissionTagChoices();
     $("#commissionDetailLayer").classList.remove("hidden");
   }
 
   function closeCommissionDetail() {
     commissionDetailId = null;
+    commissionDeletePending = false;
+    const deleteBtn = $("#commissionDetailDeleteBtn");
+    if (deleteBtn) { deleteBtn.textContent = "删除这张稿件"; deleteBtn.classList.remove("is-confirming"); }
     $("#commissionDetailImage").removeAttribute("src");
     $("#commissionDetailImage").alt = "";
     $("#commissionReplaceInput").value = "";
@@ -4669,13 +4777,102 @@
   function saveCommissionDetail() {
     const item = activeCommissionItem();
     if (!item) return;
-    item.title = String($("#commissionDetailTitle").value || "").trim().slice(0, 80);
-    item.titleCustom = !!item.title;
     item.tags = parseCommissionTags($("#commissionDetailTags").value);
     persistCommissionMeta();
     closeCommissionDetail();
     refreshCommissionView();
     toast("稿件信息已保存。");
+  }
+
+  async function deleteCommissionItems(ids) {
+    const targets = [...new Set(ids || [])].filter((id) => commissionItems.some((item) => item.id === id));
+    if (!targets.length || READ_ONLY_SHARE) return 0;
+    await Promise.all(targets.map((id) => mediaDelete(`commission:${id}`).catch(() => {})));
+    const targetSet = new Set(targets);
+    commissionItems.forEach((item) => {
+      if (!targetSet.has(item.id)) return;
+      commissionSelected.delete(item.id);
+      if (item.url && item.url.startsWith("blob:")) { try { URL.revokeObjectURL(item.url); } catch (e) {} }
+    });
+    commissionItems = commissionItems.filter((item) => !targetSet.has(item.id));
+    if (commissionDetailId && targetSet.has(commissionDetailId)) closeCommissionDetail();
+    if (commissionTagFilter && !commissionItems.some((item) => (item.tags || []).includes(commissionTagFilter))) commissionTagFilter = "";
+    commissionBatchDeleteArmed = false;
+    persistCommissionMeta();
+    refreshCommissionView();
+    return targets.length;
+  }
+
+  async function requestDeleteCommissionDetail() {
+    const item = activeCommissionItem();
+    if (!item || READ_ONLY_SHARE) return;
+    const button = $("#commissionDetailDeleteBtn");
+    if (!commissionDeletePending) {
+      commissionDeletePending = true;
+      button.textContent = "再点一次确认删除";
+      button.classList.add("is-confirming");
+      toast("再点一次「确认删除」，这张稿件会从本地和游客发布包中移除。");
+      return;
+    }
+    commissionDeletePending = false;
+    const count = await deleteCommissionItems([item.id]);
+    if (count) toast("已删除这张稿件。");
+  }
+
+  function toggleCommissionSelection(id) {
+    if (!commissionItems.some((item) => item.id === id)) return;
+    if (commissionSelected.has(id)) commissionSelected.delete(id); else commissionSelected.add(id);
+    commissionBatchDeleteArmed = false;
+    renderCards();
+    updateCommissionControls();
+  }
+
+  function setCommissionBatchMode(open) {
+    if (READ_ONLY_SHARE) return;
+    commissionBatchMode = !!open;
+    commissionSelected.clear();
+    commissionBatchDeleteArmed = false;
+    renderCards();
+    updateCommissionControls();
+  }
+
+  function toggleAllVisibleCommissions() {
+    const visible = filteredCards(C.sections.commissions);
+    const allSelected = visible.length && visible.every((item) => commissionSelected.has(item.id));
+    visible.forEach((item) => { if (allSelected) commissionSelected.delete(item.id); else commissionSelected.add(item.id); });
+    commissionBatchDeleteArmed = false;
+    renderCards();
+    updateCommissionControls();
+  }
+
+  function applyCommissionBatchTags(explicitValue) {
+    if (!commissionSelected.size) { toast("先勾选要加标签的稿件。"); return; }
+    const input = $("#commissionBatchTagInput");
+    const tags = parseCommissionTags(explicitValue !== undefined ? explicitValue : (input ? input.value : ""));
+    if (!tags.length) { toast("请输入一个标签，或点下方的已有标签。"); return; }
+    commissionItems.forEach((item) => {
+      if (!commissionSelected.has(item.id)) return;
+      item.tags = parseCommissionTags([...(item.tags || []), ...tags].join(","));
+      item.titleCustom = false;
+    });
+    if (input) input.value = "";
+    commissionBatchDeleteArmed = false;
+    persistCommissionMeta();
+    refreshCommissionView();
+    toast(`已给 ${commissionSelected.size} 张稿件添加标签：${tags.join("、")}`);
+  }
+
+  async function requestDeleteSelectedCommissions() {
+    if (!commissionSelected.size) { toast("先勾选要删除的稿件。"); return; }
+    if (!commissionBatchDeleteArmed) {
+      commissionBatchDeleteArmed = true;
+      updateCommissionControls();
+      toast(`再点一次「确认删除」，将删除选中的 ${commissionSelected.size} 张稿件。`);
+      return;
+    }
+    commissionBatchDeleteArmed = false;
+    const count = await deleteCommissionItems([...commissionSelected]);
+    if (count) toast(`已删除 ${count} 张稿件。`);
   }
 
   async function replaceCommissionDetailImage(file) {
@@ -4691,7 +4888,7 @@
       persistCommissionMeta();
       const image = $("#commissionDetailImage");
       image.src = item.url;
-      image.alt = item.title || "约稿图片";
+      image.alt = "约稿图片";
       if (oldUrl) URL.revokeObjectURL(oldUrl);
       refreshCommissionView();
       toast("已替换这张稿件的图源。");
@@ -5179,10 +5376,26 @@
       if (!row) return;
       const draft = commissionDraft[Number(row.dataset.draftIndex)];
       if (!draft) return;
-      if (event.target.classList.contains("commission-draft-title")) draft.title = event.target.value;
-      else if (event.target.classList.contains("commission-draft-tags")) draft.tags = parseCommissionTags(event.target.value);
+      if (event.target.classList.contains("commission-draft-tags")) {
+        draft.tags = parseCommissionTags(event.target.value);
+        row.querySelectorAll("[data-commission-draft-tag]").forEach((button) => {
+          const active = draft.tags.includes(button.dataset.commissionDraftTag);
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+      }
     });
     $("#commissionDraftList").addEventListener("click", (event) => {
+      const tagButton = event.target.closest("[data-commission-draft-tag]");
+      if (tagButton) {
+        const row = tagButton.closest(".commission-draft");
+        const input = row && row.querySelector(".commission-draft-tags");
+        if (input) {
+          toggleCommissionTagInInput(input, tagButton.dataset.commissionDraftTag);
+          renderCommissionDrafts();
+        }
+        return;
+      }
       const remove = event.target.closest("[data-draft-remove]");
       if (!remove) return;
       const draft = commissionDraft[Number(remove.dataset.draftRemove)];
@@ -5193,6 +5406,21 @@
     $("#commissionDetailLayer").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeCommissionDetail(); });
     $("#commissionDetailCloseBtn").addEventListener("click", closeCommissionDetail);
     $("#commissionDetailSaveBtn").addEventListener("click", saveCommissionDetail);
+    $("#commissionDetailDeleteBtn").addEventListener("click", requestDeleteCommissionDetail);
+    $("#commissionDetailTags").addEventListener("input", renderCommissionTagChoices);
+    $("#commissionDetailTagChoices").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-commission-detail-tag]");
+      if (!button || READ_ONLY_SHARE) return;
+      const input = $("#commissionDetailTags");
+      toggleCommissionTagInInput(input, button.dataset.commissionDetailTag);
+      renderCommissionTagChoices();
+    });
+    $("#commissionUploadTagChoices").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-commission-upload-tag]");
+      if (!button) return;
+      $("#commissionBulkTags").value = button.dataset.commissionUploadTag;
+      applyCommissionBulkTags();
+    });
     $("#commissionReplaceBtn").addEventListener("click", () => $("#commissionReplaceInput").click());
     $("#commissionReplaceInput").addEventListener("change", (event) => {
       const file = event.target.files && event.target.files[0];
@@ -5201,7 +5429,36 @@
     });
     $("#commissionDetailWallpaperBtn").addEventListener("click", setCommissionAsWallpaper);
     $("#commissionDetailButtonBgBtn").addEventListener("click", setCommissionAsButtonArt);
-    $("#sectionFilterBtn").addEventListener("click", () => toast("在搜索框里输入文字，就能筛选当前页面的卡片。"));
+    $("#sectionFilterBtn").addEventListener("click", () => {
+      if (state.section === "commissions" && commissionItems.length > 0) {
+        commissionFilterOpen = !commissionFilterOpen;
+        renderCommissionTagFilter();
+        return;
+      }
+      toast("在搜索框里输入文字，就能筛选当前页面的卡片。");
+    });
+    $("#commissionTagFilterPanel").addEventListener("click", (event) => {
+      const chip = event.target.closest("[data-commission-tag-filter]");
+      if (!chip) return;
+      commissionTagFilter = chip.dataset.commissionTagFilter || "";
+      commissionSelected.clear();
+      commissionBatchDeleteArmed = false;
+      renderCards();
+      updateCommissionControls();
+    });
+    $("#commissionBatchToggleBtn").addEventListener("click", () => setCommissionBatchMode(!commissionBatchMode));
+    $("#commissionBatchCancelBtn").addEventListener("click", () => setCommissionBatchMode(false));
+    $("#commissionBatchSelectAllBtn").addEventListener("click", toggleAllVisibleCommissions);
+    $("#commissionBatchAddTagBtn").addEventListener("click", () => applyCommissionBatchTags());
+    $("#commissionBatchDeleteBtn").addEventListener("click", requestDeleteSelectedCommissions);
+    $("#commissionBatchTagChoices").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-commission-batch-tag]");
+      if (button) applyCommissionBatchTags(button.dataset.commissionBatchTag);
+    });
+    $("#sectionCards").addEventListener("change", (event) => {
+      const checkbox = event.target.closest("[data-commission-select]");
+      if (checkbox) toggleCommissionSelection(checkbox.dataset.commissionSelect);
+    });
     $("#sectionHelp").addEventListener("click", () => openSection("about"));
     $("#sectionCards").addEventListener("click", (event) => {
       const createOc = event.target.closest("[data-oc-create]");
@@ -5209,7 +5466,11 @@
       const ocCard = event.target.closest("[data-oc-open]");
       if (ocCard) { openOcDetail(ocCard.dataset.ocOpen); return; }
       const commission = event.target.closest("[data-commission-open]");
-      if (commission) { openCommissionDetail(commission.dataset.commissionOpen); return; }
+      if (commission) {
+        if (state.section === "commissions" && commissionBatchMode) toggleCommissionSelection(commission.dataset.commissionOpen);
+        else openCommissionDetail(commission.dataset.commissionOpen);
+        return;
+      }
       const novel = event.target.closest("[data-novel-open]");
       if (novel) { openNovelStudio(novel.dataset.novelOpen); return; }
       const placeholder = event.target.closest("[data-placeholder]");
