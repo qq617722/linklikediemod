@@ -56,7 +56,9 @@
   const OC_KEY = "personal-site-ocs-v1";
   const NOVELS_KEY = "personal-site-novels-v1";
   let novelProfiles = [];
-  const novelStudioState = { open: false, reading: false, isNew: false, draft: null, original: "", pendingDelete: false, view: "chapters", chapterIndex: 0 };
+  const novelStudioState = { open: false, reading: false, isNew: false, draft: null, original: "", pendingDelete: false, view: "chapters", chapterIndex: 0, sectionIndex: 0, pendingSectionDelete: false };
+  let novelAssetUrls = new Map();
+  let novelImageTarget = null;
   const OC_IMAGE_MAX_BYTES = 120 * 1024 * 1024;
   const OC_CROP_DEFAULT_ZOOM = 100;
   const OC_ART_SCALE_MIN = 1;
@@ -265,7 +267,7 @@
 
   function canPublishMediaKey(key) {
     return key === "custom-wallpaper" || key === "commission-art"
-      || key.startsWith("theme:") || key.startsWith("commission:") || key.startsWith("oc:") || key.startsWith("music:");
+      || key.startsWith("theme:") || key.startsWith("novel:") || key.startsWith("commission:") || key.startsWith("oc:") || key.startsWith("music:");
   }
 
   async function readAllMediaRecords() {
@@ -2679,10 +2681,19 @@
 
   function normalizeNovelChapter(raw, index = 0) {
     const source = raw && typeof raw === "object" ? raw : {};
+    let sections = (Array.isArray(source.sections) ? source.sections : []).map((item, sectionIndex) => {
+      const section = item && typeof item === "object" ? item : {};
+      const legacyBody = String(section.body || source.body || "");
+      const html = typeof section.bodyHtml === "string" ? section.bodyHtml : (legacyBody ? legacyBody.split(/\n+/).filter(Boolean).map((line) => `<p>${esc(line)}</p>`).join("") : "<p></p>");
+      return { id: String(section.id || "").trim() || newNovelId("section"), title: String(section.title || "").trim().slice(0, 100) || `${index + 1}-${sectionIndex + 1}`, bodyHtml: html.slice(0, 800000) };
+    });
+    if (!sections.length) sections = [{ id: newNovelId("section"), title: `${index + 1}-1`, bodyHtml: String(source.body || "").split(/\n+/).filter(Boolean).map((line) => `<p>${esc(line)}</p>`).join("") || "<p></p>" }];
     return {
       id: String(source.id || "").trim() || newNovelId("chapter"),
       title: String(source.title || "").trim().slice(0, 100) || `第${index + 1}章`,
-      body: String(source.body || "").slice(0, 400000),
+      summary: String(source.summary || "").slice(0, 300),
+      imageName: String(source.imageName || ""),
+      sections,
     };
   }
 
@@ -2698,6 +2709,7 @@
       category: String(source.category || "连载中").trim().slice(0, 24) || "连载中",
       status: String(source.status || "NOVEL").trim().slice(0, 18) || "NOVEL",
       accent: accents.includes(source.accent) ? source.accent : accents[index % accents.length],
+      coverImageName: String(source.coverImageName || ""),
       chapters,
     };
   }
@@ -2737,16 +2749,85 @@
     return novelProfiles.find((item) => item.id === id) || null;
   }
 
+  function novelMediaKey(kind, profileId, chapterId = "", sectionId = "") {
+    if (kind === "cover") return `novel:${profileId}:cover`;
+    if (kind === "chapter") return `novel:${profileId}:chapter:${chapterId}`;
+    return `novel:${profileId}:chapter:${chapterId}:section:${sectionId}`;
+  }
+
+  function novelMediaKeysFor(profile) {
+    const keys = [novelMediaKey("cover", profile.id)];
+    (profile.chapters || []).forEach((chapter) => {
+      keys.push(novelMediaKey("chapter", profile.id, chapter.id));
+      (chapter.sections || []).forEach((section) => keys.push(novelMediaKey("section", profile.id, chapter.id, section.id)));
+    });
+    return keys;
+  }
+
+  function novelAssetUrl(key) {
+    const entry = novelAssetUrls.get(key);
+    return entry ? entry.url : "";
+  }
+
+  async function restoreNovelAssets() {
+    for (const entry of novelAssetUrls.values()) {
+      if (entry.owned && entry.url.startsWith("blob:")) { try { URL.revokeObjectURL(entry.url); } catch (e) {} }
+    }
+    novelAssetUrls = new Map();
+    for (const profile of novelProfiles) {
+      for (const key of novelMediaKeysFor(profile)) {
+        const guest = guestMedia(key);
+        if (guest) { novelAssetUrls.set(key, { url: guest.url, name: guest.name || "已上传图片", owned: false }); continue; }
+        try {
+          const record = await mediaGet(key);
+          if (record && record.blob) novelAssetUrls.set(key, { url: URL.createObjectURL(record.blob), name: record.name || "已上传图片", owned: true });
+        } catch (e) {}
+      }
+    }
+  }
+
+  function novelPlainText(html) {
+    const holder = document.createElement("div");
+    holder.innerHTML = String(html || "");
+    return (holder.textContent || "").replace(/\u00a0/g, " ");
+  }
+
+  function sanitizeNovelHtml(html) {
+    const allowed = new Set(["P", "BR", "B", "STRONG", "I", "EM", "U", "S", "STRIKE", "SPAN", "DIV", "FONT", "H2", "H3", "UL", "OL", "LI", "BLOCKQUOTE"]);
+    const holder = document.createElement("div");
+    holder.innerHTML = String(html || "");
+    const clean = (parent) => {
+      Array.from(parent.childNodes).forEach((node) => {
+        if (node.nodeType === 3) return;
+        if (node.nodeType !== 1) { node.remove(); return; }
+        if (["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "LINK", "META"].includes(node.tagName)) { node.remove(); return; }
+        clean(node);
+        if (!allowed.has(node.tagName)) { const fragment = document.createDocumentFragment(); while (node.firstChild) fragment.appendChild(node.firstChild); node.replaceWith(fragment); return; }
+        Array.from(node.attributes).forEach((attr) => {
+          if (node.tagName === "FONT" && attr.name === "size" && /^[1-7]$/.test(attr.value)) return;
+          if (attr.name === "style") {
+            const safe = attr.value.split(";").map((part) => part.trim()).filter((part) => /^(font-weight|font-style|text-decoration|color|background-color|font-size|text-align|margin-left)\s*:\s*[#(),.%\w\s-]+$/i.test(part));
+            node.setAttribute("style", safe.join(";"));
+          } else node.removeAttribute(attr.name);
+        });
+        if (node.tagName === "A") node.removeAttribute("href");
+      });
+    };
+    clean(holder);
+    return holder.innerHTML;
+  }
+
   function novelWordCount(profile) {
-    return (profile.chapters || []).reduce((total, chapter) => total + String(chapter.body || "").replace(/\s+/g, "").length, 0);
+    return (profile.chapters || []).reduce((total, chapter) => total + (chapter.sections || []).reduce((sum2, section) => sum2 + novelPlainText(section.bodyHtml).replace(/\s+/g, "").length, 0), 0);
   }
 
   function novelCardMarkup(profile) {
     const chapters = profile.chapters || [];
-    const firstText = chapters.map((chapter) => String(chapter.body || "").replace(/\s+/g, " ").trim()).find(Boolean) || "";
+    const firstText = chapters.flatMap((chapter) => chapter.sections || []).map((section) => novelPlainText(section.bodyHtml).replace(/\s+/g, " ").trim()).find(Boolean) || "";
     const excerpt = profile.summary || firstText.slice(0, 100) || "点开即可编辑章节标题与正文。";
+    const cover = novelAssetUrl(novelMediaKey("cover", profile.id));
     return `<button class="content-card novel-card accent-${esc(profile.accent || "lavender")}" type="button" data-novel-open="${esc(profile.id)}" aria-label="打开小说：${esc(profile.title)}">
-      <div class="card-art"><span>${esc(profile.status || "NOVEL")}</span></div>
+      <div class="card-art">${cover ? `<img class="novel-cover-img" src="${esc(cover)}" alt="">` : ""}<span>${esc(profile.status || "NOVEL")}</span></div>
       <div class="card-body">
         <span class="card-status">${esc(profile.status || "NOVEL")}</span>
         <h2 class="card-title">${esc(profile.title)}</h2>
@@ -2797,16 +2878,44 @@
         ${READ_ONLY_SHARE ? "" : `<button type="button" id="novelEditFullBtn">编辑小说 / 章节</button>`}
       </div>
       <div class="novel-outline-list">${chapters.map((chapter, index) => {
-        const excerpt = String(chapter.body || "").replace(/\s+/g, " ").trim();
-        const count = String(chapter.body || "").replace(/\s+/g, "").length;
+        const excerpt = (chapter.sections || []).map((section) => novelPlainText(section.bodyHtml).replace(/\s+/g, " ").trim()).join(" ").trim();
+        const count = (chapter.sections || []).reduce((sum, section) => sum + novelPlainText(section.bodyHtml).replace(/\s+/g, "").length, 0);
+        const chapterImage = novelAssetUrl(novelMediaKey("chapter", draft.id, chapter.id));
         return `<button class="novel-outline-row" type="button" data-novel-chapter-open="${index}">
           <span class="novel-outline-label">${index === chapters.length - 1 && chapters.length > 1 ? "终章" : `第${index + 1}章`}</span>
           <span class="novel-outline-node" aria-hidden="true"></span>
-          <span class="novel-outline-card">
+          <span class="novel-outline-card${chapterImage ? " has-image" : ""}">${chapterImage ? `<img class="novel-chapter-bg" src="${esc(chapterImage)}" alt="">` : ""}
             <span class="novel-outline-num">${String(index + 1).padStart(2, "0")}</span>
             <span class="novel-outline-copy"><strong>${esc(chapter.title)}</strong><small>${excerpt ? esc(excerpt.slice(0, 46)) : "本章还没有正文，点开等待更新"}${excerpt ? "…" : ""}</small></span>
-            <span class="novel-outline-side"><small>${count} 字</small><b aria-hidden="true">›</b></span>
+            <span class="novel-outline-side"><small>${(chapter.sections || []).length} 段 · ${count} 字</small><b aria-hidden="true">›</b></span>
           </span>
+        </button>`;
+      }).join("")}</div>`;
+    body.scrollTop = 0;
+  }
+
+  function renderNovelSections() {
+    const draft = novelStudioState.draft;
+    const ci = Math.max(0, Math.min((draft.chapters || []).length - 1, novelStudioState.chapterIndex));
+    novelStudioState.chapterIndex = ci;
+    const chapter = draft.chapters[ci];
+    const chapterImage = novelAssetUrl(novelMediaKey("chapter", draft.id, chapter.id));
+    $("#novelStudioHeading").textContent = draft.title;
+    $("#novelStudioScope").textContent = `第 ${ci + 1} 章 · ${chapter.title}`;
+    $("#novelStudioFooter").classList.add("hidden");
+    const body = $("#novelStudioBody");
+    body.innerHTML = `<section class="novel-section-hero${chapterImage ? " has-image" : ""}">${chapterImage ? `<img src="${esc(chapterImage)}" alt="">` : ""}
+        <div><button type="button" id="novelBackChaptersBtn">‹ 章节列表</button><small>CHAPTER ${String(ci + 1).padStart(2, "0")}</small><h3>${esc(chapter.title)}</h3>${chapter.summary ? `<p>${esc(chapter.summary)}</p>` : ""}</div>
+        ${READ_ONLY_SHARE ? "" : `<span class="novel-section-admin"><button type="button" id="novelEditFullBtn">编辑章节</button><button type="button" data-novel-section-add="${ci}">＋ 新建小分段</button></span>`}
+      </section>
+      <div class="novel-subsection-grid">${(chapter.sections || []).map((section, si) => {
+        const image = novelAssetUrl(novelMediaKey("section", draft.id, chapter.id, section.id));
+        const count = novelPlainText(section.bodyHtml).replace(/\s+/g, "").length;
+        return `<button type="button" class="novel-subsection-card${image ? " has-image" : ""}" data-novel-section-open="${si}">
+          ${image ? `<img src="${esc(image)}" alt="">` : ""}
+          <span class="novel-subsection-code">${ci + 1}-${si + 1}</span>
+          <strong>${esc(section.title)}</strong>
+          <small>${count ? `${count} 字 · 点击阅读` : "点击查看正文"}</small>
         </button>`;
       }).join("")}</div>`;
     body.scrollTop = 0;
@@ -2815,35 +2924,95 @@
   function renderNovelReaderChapter() {
     const draft = novelStudioState.draft;
     const chapters = draft.chapters || [];
-    const index = Math.max(0, Math.min(chapters.length - 1, novelStudioState.chapterIndex));
-    novelStudioState.chapterIndex = index;
-    const chapter = chapters[index];
+    const ci = Math.max(0, Math.min(chapters.length - 1, novelStudioState.chapterIndex));
+    novelStudioState.chapterIndex = ci;
+    const chapter = chapters[ci];
+    const sections = chapter.sections || [];
+    const si = Math.max(0, Math.min(sections.length - 1, novelStudioState.sectionIndex));
+    novelStudioState.sectionIndex = si;
+    const section = sections[si];
+    const count = novelPlainText(section.bodyHtml).replace(/\s+/g, "").length;
     $("#novelStudioHeading").textContent = draft.title;
-    $("#novelStudioScope").textContent = `第 ${index + 1} / ${chapters.length} 章`;
+    $("#novelStudioScope").textContent = `${ci + 1}-${si + 1} · ${section.title}`;
     $("#novelStudioFooter").classList.add("hidden");
     const body = $("#novelStudioBody");
-    const count = String(chapter.body || "").replace(/\s+/g, "").length;
-    body.innerHTML = `<article class="novel-reading">
+    body.innerHTML = `<article class="novel-reading-page">
       <div class="novel-reading-top">
-        <button type="button" id="novelBackChaptersBtn">‹ 章节列表</button>
-        ${READ_ONLY_SHARE ? "" : `<button type="button" id="novelEditFullBtn">编辑章节</button>`}
+        <button type="button" id="novelBackSectionsBtn">‹ 小分段列表</button>
+        ${READ_ONLY_SHARE ? "" : `<button type="button" id="novelEditSectionBtn">编辑本段正文</button>`}
       </div>
-      <header class="novel-reading-head">
-        <small>CHAPTER ${String(index + 1).padStart(2, "0")}</small>
-        <h2>${esc(chapter.title)}</h2>
-        <span>${count} 字</span>
-      </header>
-      <div class="novel-reading-body">${novelParagraphs(chapter.body)}</div>
-      <footer class="novel-reading-pager">
-        <button type="button" id="novelPrevChapterBtn"${index === 0 ? " disabled" : ""}>‹ 上一章</button>
-        <span>${index + 1} / ${chapters.length}</span>
-        <button type="button" id="novelNextChapterBtn"${index === chapters.length - 1 ? " disabled" : ""}>下一章 ›</button>
-      </footer>
+      <div class="novel-paper">
+        <header class="novel-reading-head"><small>${ci + 1}-${si + 1} · ${esc(chapter.title)}</small><h2>${esc(section.title)}</h2><span>${count} 字</span></header>
+        <div class="novel-rich-content" id="novelReaderContent">${sanitizeNovelHtml(section.bodyHtml)}</div>
+        <footer class="novel-reading-pager">
+          <button type="button" id="novelPrevSectionBtn"${si === 0 ? " disabled" : ""}>‹ 上一段</button>
+          <span>${ci + 1}-${si + 1} · ${si + 1} / ${sections.length}</span>
+          <button type="button" id="novelNextSectionBtn"${si === sections.length - 1 ? " disabled" : ""}>下一段 ›</button>
+        </footer>
+      </div>
     </article>`;
     body.scrollTop = 0;
   }
 
+  function renderNovelSectionEditor() {
+    const draft = novelStudioState.draft;
+    const ci = novelStudioState.chapterIndex;
+    const si = novelStudioState.sectionIndex;
+    const chapter = draft.chapters[ci];
+    const section = chapter.sections[si];
+    const image = novelAssetUrl(novelMediaKey("section", draft.id, chapter.id, section.id));
+    $("#novelStudioHeading").textContent = chapter.title;
+    $("#novelStudioScope").textContent = `富文本正文 · ${ci + 1}-${si + 1}`;
+    $("#novelStudioFooter").classList.add("hidden");
+    const body = $("#novelStudioBody");
+    body.innerHTML = `<div class="novel-rt-head">
+        <button type="button" id="novelSectionBackBtn">‹ 小分段列表</button>
+        <span class="novel-rt-image-actions">
+          <button type="button" data-novel-image-pick="section">${image ? "更换小分段图片" : "上传小分段图片"}</button>
+          ${image ? `<button type="button" data-novel-image-remove="section">移除图片</button>` : ""}
+          <button type="button" data-novel-section-delete="${si}">${novelStudioState.pendingSectionDelete ? "再点一次确认删除本段" : "删除本段"}</button>
+        </span>
+      </div>
+      ${image ? `<img class="novel-rt-cover-preview" src="${esc(image)}" alt="">` : ""}
+      <label class="editor-field"><span>小分段标题（编号 ${ci + 1}-${si + 1}）</span><input id="novelSectionTitleInput" type="text" maxlength="100" value="${esc(section.title)}" placeholder="例如 相遇 / 序章"></label>
+      <div class="novel-rt-toolbar" role="toolbar" aria-label="富文本工具">
+        <button type="button" data-rt-cmd="bold" title="加粗"><b>B</b></button>
+        <button type="button" data-rt-cmd="italic" title="斜体"><i>I</i></button>
+        <button type="button" data-rt-cmd="underline" title="下划线"><u>U</u></button>
+        <button type="button" data-rt-cmd="strikeThrough" title="删除线"><s>S</s></button>
+        <span class="novel-rt-sep"></span>
+        <button type="button" data-rt-size="2" title="小号字">小</button>
+        <button type="button" data-rt-size="3" title="标准字号">标准</button>
+        <button type="button" data-rt-size="5" title="大号字">大</button>
+        <button type="button" data-rt-size="6" title="特大字">特大</button>
+        <span class="novel-rt-sep"></span>
+        <button type="button" data-rt-block="h2" title="大标题">H2</button>
+        <button type="button" data-rt-block="h3" title="小标题">H3</button>
+        <button type="button" data-rt-block="p" title="正文段落">正文</button>
+        <button type="button" data-rt-block="blockquote" title="引用">引用</button>
+        <span class="novel-rt-sep"></span>
+        <button type="button" data-rt-cmd="insertUnorderedList" title="无序列表">• 列表</button>
+        <button type="button" data-rt-cmd="insertOrderedList" title="有序列表">1. 列表</button>
+        <button type="button" data-rt-cmd="justifyLeft" title="左对齐">左</button>
+        <button type="button" data-rt-cmd="justifyCenter" title="居中">中</button>
+        <button type="button" data-rt-cmd="justifyRight" title="右对齐">右</button>
+        <span class="novel-rt-sep"></span>
+        <button type="button" data-rt-color="#d84b6b" class="rt-color-dot" style="color:#d84b6b" title="玫红文字">●</button>
+        <button type="button" data-rt-color="#3c78d8" class="rt-color-dot" style="color:#3c78d8" title="蓝色文字">●</button>
+        <button type="button" data-rt-color="#2c9b7b" class="rt-color-dot" style="color:#2c9b7b" title="绿色文字">●</button>
+        <button type="button" data-rt-highlight="#ffe08a" class="rt-color-dot" style="color:#b38a23" title="黄色高亮">●</button>
+        <button type="button" data-rt-cmd="undo" title="撤销">↶</button>
+        <button type="button" data-rt-cmd="redo" title="重做">↷</button>
+        <button type="button" data-rt-cmd="removeFormat" title="清除格式">清除</button>
+      </div>
+      <div class="novel-rt-editor" id="novelRichEditor" contenteditable="true" spellcheck="false">${sanitizeNovelHtml(section.bodyHtml) || "<p><br></p>"}</div>
+      <div class="novel-rt-actions"><button type="button" id="novelSectionCancelBtn">取消</button><button type="button" id="novelSectionSaveBtn">保存本段正文</button></div>`;
+    body.scrollTop = 0;
+  }
+
   function renderNovelStudio() {
+    if (novelStudioState.view === "sections") { renderNovelSections(); return; }
+    if (novelStudioState.view === "sectionEditor") { renderNovelSectionEditor(); return; }
     if (novelStudioState.view === "chapters") { renderNovelChapterList(); return; }
     if (novelStudioState.view === "reader") { renderNovelReaderChapter(); return; }
     const body = $("#novelStudioBody");
@@ -2877,21 +3046,23 @@
         <h3>小说信息</h3>
         <label class="editor-field"><span>小说标题</span><input id="novelTitleInput" data-novel-title type="text" maxlength="100" value="${esc(draft.title)}" placeholder="输入小说标题" autocomplete="off"></label>
         <label class="editor-field"><span>简介（可选）</span><textarea id="novelSummaryInput" data-novel-summary rows="2" maxlength="500" placeholder="显示在小说卡片上的简介；留空则显示第一章正文开头。">${esc(draft.summary)}</textarea></label>
+        <div class="novel-cover-edit">${novelAssetUrl(novelMediaKey("cover", draft.id)) ? `<img src="${esc(novelAssetUrl(novelMediaKey("cover", draft.id)))}" alt="">` : ""}<button type="button" data-novel-image-pick="cover">${novelAssetUrl(novelMediaKey("cover", draft.id)) ? "更换小说封面图" : "上传小说封面图"}</button></div>
       </div>
       <div class="novel-chapters-head">
-        <div><strong>章节卡片</strong><small>共 <b id="novelChapterCount">${draft.chapters.length}</b> 章 · 每张卡片编辑一个章节的标题和正文</small></div>
+        <div><strong>章节卡片</strong><small>共 <b id="novelChapterCount">${draft.chapters.length}</b> 章 · 标题与封图，点下方小分段编辑富文本</small></div>
         <button id="novelAddChapterBtn" type="button">＋ 添加章节</button>
       </div>
       <div id="novelChapterList">${draft.chapters.map((chapter, index) => `<section class="novel-chapter-card" data-novel-chapter="${index}">
         <div class="novel-chapter-head">
           <span class="novel-chapter-num">${String(index + 1).padStart(2, "0")}</span>
           <input data-novel-chapter-title="${index}" type="text" maxlength="100" value="${esc(chapter.title)}" placeholder="章节标题" aria-label="第 ${index + 1} 章标题">
+          <button type="button" data-novel-image-pick="chapter" data-novel-chapter-index="${index}" title="上传/更换章节卡图片" aria-label="上传第 ${index + 1} 章图片">图</button>
           <button type="button" data-novel-chapter-move="-1" data-novel-chapter-index="${index}" title="上移章节" aria-label="上移第 ${index + 1} 章"${index === 0 ? " disabled" : ""}>↑</button>
           <button type="button" data-novel-chapter-move="1" data-novel-chapter-index="${index}" title="下移章节" aria-label="下移第 ${index + 1} 章"${index === draft.chapters.length - 1 ? " disabled" : ""}>↓</button>
           <button type="button" class="novel-chapter-remove" data-novel-chapter-remove="${index}" title="删除章节" aria-label="删除第 ${index + 1} 章">×</button>
         </div>
-        <textarea data-novel-chapter-body="${index}" rows="9" placeholder="在这里写这一章的正文…" aria-label="第 ${index + 1} 章正文">${esc(chapter.body)}</textarea>
-        <div class="novel-chapter-foot"><span>${READ_ONLY_SHARE ? "只读" : "正文"}</span><small data-novel-chapter-count="${index}">${String(chapter.body || "").replace(/\s+/g, "").length} 字</small></div>
+        <div class="novel-chapter-sections">${(chapter.sections || []).map((section, si) => `<button type="button" data-novel-section-edit="${index}:${si}">${index + 1}-${si + 1} · ${esc(section.title)}</button>`).join("")}<button type="button" class="add-section" data-novel-section-add="${index}">＋ 小分段</button></div>
+        <div class="novel-chapter-foot"><span>${(chapter.sections || []).length} 个小分段</span><small>${(chapter.sections || []).reduce((sum, section) => sum + novelPlainText(section.bodyHtml).replace(/\s+/g, "").length, 0)} 字</small></div>
       </section>`).join("")}</div>`;
     body.scrollTop = 0;
   }
@@ -2904,6 +3075,8 @@
     novelStudioState.isNew = !profile;
     novelStudioState.view = profile ? "chapters" : "editor";
     novelStudioState.chapterIndex = 0;
+    novelStudioState.sectionIndex = 0;
+    novelStudioState.pendingSectionDelete = false;
     novelStudioState.draft = profile ? deepCloneContent(profile) : normalizeNovelProfile({ title: "新小说", summary: "", category: "连载中", status: "NOVEL", chapters: [{ id: newNovelId("chapter"), title: "第一章", body: "" }] });
     novelStudioState.original = profile ? JSON.stringify(profile) : "";
     novelStudioState.pendingDelete = false;
@@ -2920,6 +3093,8 @@
     novelStudioState.isNew = false;
     novelStudioState.view = "chapters";
     novelStudioState.chapterIndex = 0;
+    novelStudioState.sectionIndex = 0;
+    novelStudioState.pendingSectionDelete = false;
     novelStudioState.draft = profile;
     novelStudioState.original = JSON.stringify(profile);
     novelStudioState.pendingDelete = false;
@@ -2945,6 +3120,8 @@
     novelStudioState.isNew = false;
     novelStudioState.view = "chapters";
     novelStudioState.chapterIndex = 0;
+    novelStudioState.sectionIndex = 0;
+    novelStudioState.pendingSectionDelete = false;
     novelStudioState.pendingDelete = false;
     $("#novelStudioLayer").classList.add("hidden");
   }
@@ -3027,7 +3204,8 @@
     const openChapter = event.target.closest("[data-novel-chapter-open]");
     if (openChapter) {
       novelStudioState.chapterIndex = Number(openChapter.dataset.novelChapterOpen);
-      novelStudioState.view = "reader";
+      novelStudioState.sectionIndex = 0;
+      novelStudioState.view = "sections";
       renderNovelStudio();
       return;
     }
@@ -3036,16 +3214,88 @@
       renderNovelStudio();
       return;
     }
-    if (event.target.closest("#novelPrevChapterBtn")) {
-      novelStudioState.chapterIndex = Math.max(0, novelStudioState.chapterIndex - 1);
+    if (event.target.closest("#novelBackSectionsBtn") || event.target.closest("#novelSectionBackBtn")) {
+      novelStudioState.view = "sections";
       renderNovelStudio();
       return;
     }
-    if (event.target.closest("#novelNextChapterBtn")) {
-      novelStudioState.chapterIndex = Math.min(draft.chapters.length - 1, novelStudioState.chapterIndex + 1);
+    const openSection = event.target.closest("[data-novel-section-open]");
+    if (openSection) {
+      novelStudioState.sectionIndex = Number(openSection.dataset.novelSectionOpen);
+      novelStudioState.view = "reader";
       renderNovelStudio();
       return;
     }
+    if (event.target.closest("#novelPrevSectionBtn")) {
+      novelStudioState.sectionIndex = Math.max(0, novelStudioState.sectionIndex - 1);
+      renderNovelStudio();
+      return;
+    }
+    if (event.target.closest("#novelNextSectionBtn")) {
+      const sections = draft.chapters[novelStudioState.chapterIndex].sections || [];
+      novelStudioState.sectionIndex = Math.min(sections.length - 1, novelStudioState.sectionIndex + 1);
+      renderNovelStudio();
+      return;
+    }
+    if (event.target.closest("#novelEditSectionBtn") && !READ_ONLY_SHARE) {
+      novelStudioState.pendingSectionDelete = false;
+      novelStudioState.view = "sectionEditor";
+      renderNovelStudio();
+      return;
+    }
+    if (event.target.closest("#novelSectionCancelBtn")) {
+      novelStudioState.view = "sections";
+      renderNovelStudio();
+      return;
+    }
+    if (event.target.closest("#novelSectionSaveBtn")) { saveNovelSectionEditor(); return; }
+    const sectionDelete = event.target.closest("[data-novel-section-delete]");
+    if (sectionDelete) { deleteNovelSection(); return; }
+    const editPill = event.target.closest("[data-novel-section-edit]");
+    if (editPill && !READ_ONLY_SHARE) {
+      const [ci, si] = editPill.dataset.novelSectionEdit.split(":").map(Number);
+      novelStudioState.chapterIndex = ci;
+      novelStudioState.sectionIndex = si;
+      novelStudioState.view = "sectionEditor";
+      renderNovelStudio();
+      return;
+    }
+    const addSection = event.target.closest("[data-novel-section-add]");
+    if (addSection && !READ_ONLY_SHARE) {
+      const ci = Number(addSection.dataset.novelSectionAdd);
+      const chapter = draft.chapters[ci];
+      const nextNumber = chapter.sections.length + 1;
+      chapter.sections.push({ id: newNovelId("section"), title: `${ci + 1}-${nextNumber}`, bodyHtml: "<p><br></p>" });
+      novelStudioState.chapterIndex = ci;
+      novelStudioState.sectionIndex = chapter.sections.length - 1;
+      novelStudioState.view = "sectionEditor";
+      renderNovelStudio();
+      return;
+    }
+    const rt = event.target.closest("[data-rt-cmd],[data-rt-block],[data-rt-size],[data-rt-color],[data-rt-highlight]");
+    if (rt) {
+      const editor = $("#novelRichEditor");
+      if (!editor) return;
+      editor.focus();
+      document.execCommand("styleWithCSS", false, true);
+      if (rt.dataset.rtCmd) document.execCommand(rt.dataset.rtCmd, false, null);
+      else if (rt.dataset.rtBlock) document.execCommand("formatBlock", false, "<" + rt.dataset.rtBlock + ">");
+      else if (rt.dataset.rtSize) document.execCommand("fontSize", false, rt.dataset.rtSize);
+      else if (rt.dataset.rtColor) document.execCommand("foreColor", false, rt.dataset.rtColor);
+      else if (rt.dataset.rtHighlight) document.execCommand("hiliteColor", false, rt.dataset.rtHighlight);
+      editor.focus();
+      return;
+    }
+    const imagePick = event.target.closest("[data-novel-image-pick]");
+    if (imagePick) {
+      const imageChapterIndex = imagePick.dataset.novelChapterIndex !== undefined ? Number(imagePick.dataset.novelChapterIndex) : novelStudioState.chapterIndex;
+      novelImageTarget = { kind: imagePick.dataset.novelImagePick, chapterIndex: imageChapterIndex, sectionIndex: novelStudioState.sectionIndex };
+      const input = $("#novelImageFileInput");
+      input.value = "";
+      input.click();
+      return;
+    }
+    if (event.target.closest("[data-novel-image-remove]")) { removeNovelImage("section"); return; }
     if (event.target.closest("#novelEditFullBtn") && !READ_ONLY_SHARE) {
       const focusIndex = novelStudioState.chapterIndex;
       novelStudioState.view = "editor";
@@ -3056,7 +3306,8 @@
     }
     if (novelStudioState.reading) return;
     if (event.target.closest("#novelAddChapterBtn")) {
-      draft.chapters.push({ id: newNovelId("chapter"), title: `第${draft.chapters.length + 1}章`, body: "" });
+      const ci = draft.chapters.length;
+      draft.chapters.push({ id: newNovelId("chapter"), title: `第${ci + 1}章`, summary: "", imageName: "", sections: [{ id: newNovelId("section"), title: `${ci + 1}-1`, bodyHtml: "<p><br></p>" }] });
       renderNovelStudio();
       const cards = $$("#novelChapterList .novel-chapter-card");
       if (cards.length && cards[cards.length - 1].scrollIntoView) cards[cards.length - 1].scrollIntoView({ block: "nearest" });
@@ -3078,6 +3329,117 @@
       draft.chapters.splice(target, 0, chapter);
       renderNovelStudio();
     }
+  }
+
+  function syncNovelSectionEditorToDraft() {
+    if (novelStudioState.view !== "sectionEditor" || novelStudioState.reading) return;
+    const draft = novelStudioState.draft;
+    const chapter = draft && draft.chapters[novelStudioState.chapterIndex];
+    const section = chapter && chapter.sections[novelStudioState.sectionIndex];
+    if (!section) return;
+    const title = $("#novelSectionTitleInput");
+    const editor = $("#novelRichEditor");
+    if (title) section.title = title.value;
+    if (editor) section.bodyHtml = sanitizeNovelHtml(editor.innerHTML) || "<p><br></p>";
+  }
+
+  function saveNovelSectionEditor() {
+    if (READ_ONLY_SHARE || novelStudioState.view !== "sectionEditor") return;
+    syncNovelSectionEditorToDraft();
+    const draft = deepCloneContent(novelStudioState.draft);
+    const ci = novelStudioState.chapterIndex;
+    const si = novelStudioState.sectionIndex;
+    const section = draft.chapters[ci].sections[si];
+    section.title = String(section.title || "").trim() || `${ci + 1}-${si + 1}`;
+    const ready = normalizeNovelProfile(draft, novelProfiles.length);
+    const index = novelProfiles.findIndex((item) => item.id === ready.id);
+    if (index >= 0) novelProfiles[index] = ready; else novelProfiles.push(ready);
+    try { persistNovelProfiles(); } catch (e) {
+      if (index >= 0) novelProfiles[index] = JSON.parse(novelStudioState.original || "null") || novelProfiles[index]; else novelProfiles.pop();
+      toast("保存正文失败：浏览器本地存储空间可能不足。");
+      return;
+    }
+    novelStudioState.draft = ready;
+    novelStudioState.original = JSON.stringify(ready);
+    novelStudioState.isNew = false;
+    novelStudioState.view = "sections";
+    renderNovelStudio();
+    toast("小分段正文已保存。");
+  }
+
+  function deleteNovelSection() {
+    if (READ_ONLY_SHARE || novelStudioState.reading) return;
+    const draft = novelStudioState.draft;
+    const ci = novelStudioState.chapterIndex;
+    const si = novelStudioState.sectionIndex;
+    const sections = draft.chapters[ci].sections;
+    if (!novelStudioState.pendingSectionDelete) {
+      novelStudioState.pendingSectionDelete = true;
+      const btn = $("[data-novel-section-delete]");
+      if (btn) btn.textContent = "再点一次确认删除本段";
+      return;
+    }
+    if (sections.length <= 1) { toast("至少保留一个小分段。"); return; }
+    const removed = sections.splice(si, 1)[0];
+    mediaDelete(novelMediaKey("section", draft.id, draft.chapters[ci].id, removed.id)).catch(() => {});
+    const ready = normalizeNovelProfile(deepCloneContent(draft), novelProfiles.length);
+    const index = novelProfiles.findIndex((item) => item.id === ready.id);
+    if (index >= 0) novelProfiles[index] = ready; else novelProfiles.push(ready);
+    try { persistNovelProfiles(); } catch (e) { toast("删除失败，请稍后重试。"); return; }
+    novelStudioState.draft = ready;
+    novelStudioState.original = JSON.stringify(ready);
+    novelStudioState.isNew = false;
+    novelStudioState.pendingSectionDelete = false;
+    novelStudioState.sectionIndex = Math.max(0, si - 1);
+    novelStudioState.view = "sections";
+    renderNovelStudio();
+    toast("已删除这个小分段。");
+  }
+
+  async function saveNovelImageFile(file) {
+    const target = novelImageTarget;
+    novelImageTarget = null;
+    if (!file || !target || READ_ONLY_SHARE) return;
+    if (!String(file.type || "").startsWith("image/")) { toast("请选择图片文件。"); return; }
+    if (file.size > 40 * 1024 * 1024) { toast("图片请控制在 40MB 以内。"); return; }
+    if (novelStudioState.view === "sectionEditor") syncNovelSectionEditorToDraft();
+    const draft = novelStudioState.draft;
+    const ci = target.chapterIndex ?? novelStudioState.chapterIndex;
+    const chapter = draft.chapters[target.kind === "cover" ? 0 : ci];
+    let key = "", section = null;
+    if (target.kind === "cover") key = novelMediaKey("cover", draft.id);
+    else if (target.kind === "chapter") key = novelMediaKey("chapter", draft.id, chapter.id);
+    else {
+      section = chapter.sections[novelStudioState.sectionIndex];
+      key = novelMediaKey("section", draft.id, chapter.id, section.id);
+    }
+    try {
+      await mediaPut(key, { blob: file, name: file.name, type: file.type, kind: "image" });
+      const old = novelAssetUrls.get(key);
+      if (old && old.owned && old.url.startsWith("blob:")) { try { URL.revokeObjectURL(old.url); } catch (e) {} }
+      novelAssetUrls.set(key, { url: URL.createObjectURL(file), name: file.name, owned: true });
+      if (target.kind === "cover") draft.coverImageName = file.name;
+      else if (target.kind === "chapter") chapter.imageName = file.name;
+      else if (section) section.imageName = file.name;
+      if (novelStudioState.view === "editor") updateNovelStudioChrome();
+      toast("图片已保存到本浏览器。");
+      renderNovelStudio();
+    } catch (e) { toast("保存图片失败：" + (e.message || e)); }
+  }
+
+  function removeNovelImage(kind) {
+    if (READ_ONLY_SHARE) return;
+    if (novelStudioState.view === "sectionEditor") syncNovelSectionEditorToDraft();
+    const draft = novelStudioState.draft;
+    const chapter = draft.chapters[novelStudioState.chapterIndex];
+    const section = chapter.sections[novelStudioState.sectionIndex];
+    const key = novelMediaKey(kind, draft.id, chapter.id, section.id);
+    mediaDelete(key).catch(() => {});
+    const old = novelAssetUrls.get(key);
+    if (old && old.owned && old.url.startsWith("blob:")) { try { URL.revokeObjectURL(old.url); } catch (e) {} }
+    if (old) novelAssetUrls.delete(key);
+    if (section) section.imageName = "";
+    renderNovelStudio();
   }
 
   function filteredCards(section) {
@@ -4466,6 +4828,12 @@
     $("#novelStudioLayer").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeNovelStudio(); });
     $("#novelStudioBody").addEventListener("input", handleNovelStudioInput);
     $("#novelStudioBody").addEventListener("click", handleNovelStudioClick);
+    $("#novelStudioBody").addEventListener("mousedown", (event) => { if (event.target.closest(".novel-rt-toolbar")) event.preventDefault(); });
+    $("#novelImageFileInput").addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = "";
+      if (file) saveNovelImageFile(file);
+    });
     $("#wallpaperUploadBtn").addEventListener("click", () => $("#wallpaperFile").click());
     $("#wallpaperFile").addEventListener("change", (event) => {
       const file = event.target.files && event.target.files[0];
@@ -4707,6 +5075,7 @@
     await restoreMusic();
     await restoreOcProfiles();
     await restoreNovelProfiles();
+    await restoreNovelAssets();
     await restoreThemeAssets();
     applyGachaTheme();
     applySettings();

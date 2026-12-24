@@ -613,6 +613,59 @@ svg { display: block; }
 .novel-reading-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid #e6edf4; color: #8ea1b4; font-size: 9px; }
 .novel-reading-pager button { padding: 7px 10px; border: 1px solid #cfdfee; border-radius: 9px; background: #f8fbff; color: #557997; font-size: 9.5px; font-weight: 800; }
 .novel-reading-pager button:disabled { opacity: .34; }
+.novel-cover-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+.novel-card .card-art span { position: relative; z-index: 1; }
+.novel-outline-card { position: relative; overflow: hidden; }
+.novel-chapter-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .8; }
+.novel-outline-card.has-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(41, 53, 84, .69), rgba(41, 53, 84, .22)); }
+.novel-outline-card > *:not(.novel-chapter-bg) { position: relative; z-index: 1; }
+.novel-outline-card.has-image .novel-outline-copy strong { color: #fff; }
+.novel-outline-card.has-image .novel-outline-copy small, .novel-outline-card.has-image .novel-outline-side { color: rgba(255,255,255,.82); }
+.novel-outline-card.has-image .novel-outline-side b { color: #fff; }
+.novel-cover-edit { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.novel-cover-edit img { width: 64px; height: 48px; object-fit: cover; border-radius: 8px; }
+.novel-cover-edit button, .novel-chapter-head [data-novel-image-pick] { padding: 5px 8px; border: 1px solid #caddec; border-radius: 8px; background: #f4f9fe; color: #5d7c99; font-size: 9px; font-weight: 800; }
+.novel-chapter-sections { display: flex; flex-wrap: wrap; gap: 5px; }
+.novel-chapter-sections button { padding: 5px 8px; border: 1px solid #d8cba9; border-radius: 8px; background: #fffaf0; color: #806b49; font-size: 9px; font-weight: 700; }
+.novel-chapter-sections button.add-section { border-color: #c4d9ef; background: #eff7ff; color: #5b82b1; }
+.novel-section-hero { position: relative; overflow: hidden; display: flex; justify-content: space-between; gap: 8px; margin-bottom: 11px; padding: 12px; border: 1px solid #d6e3f0; border-radius: 16px; background: linear-gradient(120deg, #edf5ff, #f3efff); }
+.novel-section-hero.has-image > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.novel-section-hero.has-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(36,46,74,.78), rgba(36,46,74,.28)); }
+.novel-section-hero > div, .novel-section-admin { position: relative; z-index: 1; }
+.novel-section-hero.has-image { color: #fff; }
+.novel-section-hero button { padding: 5px 8px; border: 1px solid #c7d9eb; border-radius: 8px; background: rgba(255,255,255,.88); color: #567694; font-size: 9px; font-weight: 800; }
+.novel-section-hero small { display: block; margin-top: 8px; font: 700 8px Georgia, serif; letter-spacing: .12em; opacity: .8; }
+.novel-section-hero h3 { margin: 2px 0 4px; font: 700 20px/1.35 "Noto Serif SC", "Songti SC", SimSun, serif; }
+.novel-section-hero p { margin: 0; font-size: 10px; line-height: 1.55; opacity: .86; }
+.novel-section-admin { display: flex; flex: 0 0 auto; align-items: flex-start; flex-wrap: wrap; justify-content: flex-end; gap: 5px; max-width: 46%; }
+.novel-subsection-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.novel-subsection-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 4px; min-height: 130px; padding: 11px; overflow: hidden; border: 1px solid #cdd8ee; border-radius: 15px; background: linear-gradient(145deg, #eef4ff, #f7f0ff); color: #4c6286; text-align: left; box-shadow: 0 4px 11px rgba(66,81,122,.11); }
+.novel-subsection-card > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.novel-subsection-card.has-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(27,38,62,.05) 20%, rgba(27,38,62,.72)); }
+.novel-subsection-card > :not(img) { position: relative; z-index: 1; }
+.novel-subsection-card.has-image { color: #fff; }
+.novel-subsection-code { align-self: flex-start; margin-bottom: auto; padding: 3px 7px; border-radius: 7px; background: rgba(255,255,255,.76); color: #5d79a1; font-size: 9px; font-weight: 900; }
+.novel-subsection-card strong { font: 700 14px/1.4 "Noto Serif SC", "Songti SC", SimSun, serif; }
+.novel-subsection-card small { font-size: 8px; opacity: .76; }
+.novel-rt-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.novel-rt-head > button, .novel-rt-image-actions button, .novel-rt-actions button { padding: 6px 8px; border: 1px solid #cddfee; border-radius: 8px; background: #f5faff; color: #5a7a98; font-size: 9px; font-weight: 800; }
+.novel-rt-image-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.novel-rt-image-actions [data-novel-image-remove], .novel-rt-image-actions [data-novel-section-delete] { border-color: #efd7cf; background: #fff8f5; color: #a67869; }
+.novel-rt-cover-preview { display: block; width: 100%; max-height: 120px; object-fit: cover; border-radius: 11px; }
+.novel-rt-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 7px; border: 1px solid #d4e2ef; border-radius: 11px; background: #f4f9fe; }
+.novel-rt-toolbar button { min-width: 29px; height: 28px; padding: 0 6px; border: 1px solid #d2e0ed; border-radius: 7px; background: #fff; color: #506b86; font-size: 9.5px; font-weight: 700; }
+.novel-rt-toolbar button:hover { border-color: #9fbde0; background: #eef6ff; }
+.novel-rt-sep { width: 1px; height: 20px; margin: 0 2px; background: #cfdeec; }
+.novel-rt-editor { min-height: 280px; padding: 15px 14px; border: 1px solid #cbdcea; border-radius: 12px; background: #fffdf8; color: #3f5265; font: 400 13px/1.9 "Noto Serif SC", "Songti SC", SimSun, serif; outline: none; overflow-wrap: anywhere; }
+.novel-rt-editor:focus { border-color: #8fb3dd; box-shadow: 0 0 0 3px rgba(126,162,211,.14); }
+.novel-rt-editor p { margin: 0 0 .8em; }
+.novel-rt-editor h2, .novel-reading-body h2, .novel-rich-content h2 { font-size: 21px; line-height: 1.45; margin: .5em 0; color: #3a5069; }
+.novel-rt-editor h3, .novel-rich-content h3 { font-size: 16px; line-height: 1.5; margin: .55em 0; color: #405a74; }
+.novel-rt-editor blockquote, .novel-rich-content blockquote { margin: .8em 0; padding: 8px 12px; border-left: 3px solid #a5bce3; background: #f5f8ff; color: #617893; }
+.novel-rich-content p { margin: 0 0 1.05em; color: #3f5265; font: 400 13px/2.05 "Noto Serif SC", "Songti SC", SimSun, serif; text-indent: 2em; text-align: justify; overflow-wrap: anywhere; }
+.novel-rich-content p[style*="text-align: center"], .novel-rich-content h2[style*="text-align: center"], .novel-rich-content h3[style*="text-align: center"] { text-indent: 0; }
+.novel-rt-actions { display: flex; justify-content: flex-end; gap: 7px; }
+.novel-rt-actions #novelSectionSaveBtn { border-color: transparent; background: linear-gradient(100deg, #72a4df, #9893e5); color: #fff; }
 @media (max-width: 380px) { .novel-chapters-head { align-items: flex-start; } .novel-studio-sheet .editor-foot { gap: 6px; } }
 .commission-upload-btn { padding: 6px 11px; border: 1px solid rgba(255, 255, 255, .9); border-radius: 13px; background: linear-gradient(100deg, #69aee0, #8d9de8); color: #fff; font-size: 10px; font-weight: 800; box-shadow: 0 3px 8px rgba(99, 130, 190, .22); }
 .commission-view-toggle { display: flex; gap: 2px; padding: 2px; border: 1px solid rgba(100, 132, 158, .16); border-radius: 14px; background: rgba(255, 255, 255, .78); }
