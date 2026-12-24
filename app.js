@@ -2613,8 +2613,8 @@
       $("#wallpaperCropFrame").setAttribute("aria-label", "约稿按钮背景图的固定比例裁剪区域");
     } else {
       $("#cropTitle").textContent = "裁剪壁纸";
-    $("#cropRatioText").textContent = "取景框与首页壁纸为同一比例（424 : 920）";
-    $("#wallpaperCropFrame").style.aspectRatio = "424 / 920";
+    $("#cropRatioText").textContent = "取景框与状态栏到菜单之间的首页壁纸显示区域同比例（424 : 760）";
+    $("#wallpaperCropFrame").style.aspectRatio = "424 / 760";
       $("#wallpaperCropFrame").setAttribute("aria-label", "固定比例的壁纸裁剪区域");
     }
     draftWallpaperId = id;
@@ -3821,7 +3821,7 @@
   }
 
   function themeCropSpec(key) {
-    if (key.startsWith("theme:wallpaper:")) return { title: "裁剪预设壁纸", aspect: 424 / 920, ratioText: "取景框与首页竖屏壁纸显示比例一致 · 可拖动、缩放、旋转" };
+    if (key.startsWith("theme:wallpaper:")) return { title: "裁剪预设壁纸", aspect: 424 / 760, ratioText: "裁剪范围是状态栏下方到菜单圆角之间的壁纸显示区域 · 可拖动、缩放、旋转" };
     const selector = key === GACHA_LEFT_THEME_KEY ? ".gacha-left" : ".gacha-art";
     const el = document.querySelector(selector);
     const measured = el && el.clientHeight ? el.clientWidth / el.clientHeight : 2;
