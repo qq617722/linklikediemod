@@ -2271,3 +2271,8 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .phone.compact-tight .oc-info-card { padding: 7px 10px; border-radius: 14px; }
 .phone.compact-tight .oc-info-row { grid-template-columns: 76px minmax(0, 1fr); gap: 8px; padding: 1.5px 0; font-size: 11px; line-height: 1.38; }
 .phone.compact-tight .novel-chapter-carousel .novel-outline-item { flex-basis: max(150px, calc((var(--phone-height, 920px) - 500px) * .75)); }
+
+/* Reading view: PART labels live on the outer vertical axis; keep the image card clean. */
+.novel-subsection-card > .novel-subsection-code,
+.novel-subsection-card > strong,
+.novel-subsection-card > small { display: none; }

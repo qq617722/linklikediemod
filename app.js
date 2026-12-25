@@ -3464,7 +3464,7 @@
         return `<div class="novel-subsection-item">
           <span class="novel-part-label">PART ${si + 1}</span>
           <span class="novel-part-node" aria-hidden="true"></span>
-          <button type="button" class="novel-subsection-card${image ? " has-image" : ""}" data-novel-section-open="${si}">
+          <button type="button" class="novel-subsection-card${image ? " has-image" : ""}" data-novel-section-open="${si}" aria-label="${esc(`${ci + 1}-${si + 1} ${section.title || "章节分段"}，点击阅读`)}">
           ${image ? `<img src="${esc(image)}" alt="">` : ""}
           <span class="novel-subsection-code">${ci + 1}-${si + 1}</span>
           <strong>${esc(section.title)}</strong>
