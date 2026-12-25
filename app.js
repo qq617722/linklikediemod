@@ -6405,6 +6405,202 @@
     toast("已恢复默认外观。");
   }
 
+  // Button feedback: three distinct interface sounds extracted from the owner's game recording.
+  // Mapping follows the observed game logic:
+  //   reveal = bring up the main interface / navigation sheet (long, rounded, sustained)
+  //   tap    = light switch, back, cancel or ordinary small button (short, crisp)
+  //   shift  = enter a page or confirm, open a dialog / switch context (medium shimmer)
+  // They are presentation feedback only: playback never changes what the control does.
+  const SFX_STORAGE_KEY = "personal-site-sfx-v1";
+  const SFX_ASSETS = {
+    reveal: { src: "assets/sfx/reveal.wav", gain: 0.30 },
+    tap: { src: "assets/sfx/tap.wav", gain: 0.30 },
+    shift: { src: "assets/sfx/shift.wav", gain: 0.66 }
+  };
+  const sfxState = {
+    enabled: true, context: null, output: null, raw: {}, buffers: {}, prefetch: null,
+    decoding: null, played: [], error: ""
+  };
+  try {
+    const savedSfx = JSON.parse(localStorage.getItem(SFX_STORAGE_KEY) || "null");
+    if (savedSfx && typeof savedSfx === "object") sfxState.enabled = savedSfx.enabled !== false;
+  } catch (e) {}
+  window.__personalSiteSfx = sfxState;
+
+  function persistSfxPreference() {
+    try { localStorage.setItem(SFX_STORAGE_KEY, JSON.stringify({ enabled: sfxState.enabled })); } catch (e) {}
+  }
+
+  function updateSfxToggle() {
+    const button = $("#sfxToggle");
+    if (!button) return;
+    const title = sfxState.enabled ? "按钮反馈音：开（点击关闭）" : "按钮反馈音：关（点击开启）";
+    button.setAttribute("aria-pressed", String(sfxState.enabled));
+    button.setAttribute("aria-label", title);
+    button.title = title;
+  }
+
+  function sfxSetEnabled(next) {
+    sfxState.enabled = !!next;
+    persistSfxPreference();
+    updateSfxToggle();
+  }
+
+  function sfxContext() {
+    if (sfxState.context) return sfxState.context;
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) return null;
+    try {
+      const context = new AudioCtor({ latencyHint: "interactive" });
+      const output = context.createGain();
+      output.gain.value = 1;
+      output.connect(context.destination);
+      sfxState.context = context;
+      sfxState.output = output;
+      return context;
+    } catch (e) {
+      sfxState.error = String(e && e.message || e);
+      return null;
+    }
+  }
+
+  function sfxPrefetch() {
+    if (sfxState.prefetch) return sfxState.prefetch;
+    sfxState.prefetch = Promise.all(Object.keys(SFX_ASSETS).map(async (kind) => {
+      try {
+        const response = await fetch(SFX_ASSETS[kind].src);
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        sfxState.raw[kind] = await response.arrayBuffer();
+      } catch (e) {
+        sfxState.error = "load " + kind + ": " + String(e && e.message || e);
+      }
+    }));
+    return sfxState.prefetch;
+  }
+
+  function sfxEnsureBuffers(context) {
+    if (!context) return Promise.resolve();
+    if (sfxState.decoding) return sfxState.decoding;
+    sfxState.decoding = sfxPrefetch().then(async () => {
+      await Promise.all(Object.keys(SFX_ASSETS).map(async (kind) => {
+        if (sfxState.buffers[kind] || !sfxState.raw[kind]) return;
+        try {
+          const decoded = await context.decodeAudioData(sfxState.raw[kind].slice(0));
+          if (decoded && decoded.numberOfChannels > 0 && decoded.duration > 0) sfxState.buffers[kind] = decoded;
+        } catch (e) {
+          sfxState.error = "decode " + kind + ": " + String(e && e.message || e);
+        }
+      }));
+    }).finally(() => { sfxState.decoding = null; });
+    return sfxState.decoding;
+  }
+
+  function sfxUnlock() {
+    const context = sfxContext();
+    if (!context) return;
+    if (context.state === "suspended") {
+      try {
+        const resuming = context.resume();
+        if (resuming && typeof resuming.catch === "function") resuming.catch(() => {});
+      } catch (e) {}
+    }
+    if (sfxState.enabled) sfxEnsureBuffers(context).catch(() => {});
+  }
+
+  function sfxEmit(kind, label = "") {
+    if (!sfxState.enabled) return false;
+    const asset = SFX_ASSETS[kind];
+    if (!asset) return false;
+    const context = sfxContext();
+    if (!context || !sfxState.output) return false;
+    if (context.state === "suspended") {
+      try {
+        const resuming = context.resume();
+        if (resuming && typeof resuming.catch === "function") resuming.catch(() => {});
+      } catch (e) {}
+    }
+    const buffer = sfxState.buffers[kind];
+    if (!buffer) {
+      // Audio may still be decoding on the very first gesture; finish that same request after it arrives.
+      sfxEnsureBuffers(context).then(() => {
+        if (sfxState.enabled && sfxState.buffers[kind]) sfxEmit(kind, label);
+      }).catch(() => {});
+      return false;
+    }
+    try {
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      const level = context.createGain();
+      level.gain.value = asset.gain;
+      source.connect(level);
+      level.connect(sfxState.output);
+      source.onended = () => {
+        try { source.disconnect(); level.disconnect(); } catch (e) {}
+      };
+      source.start(0);
+      sfxState.played.push({ kind, label: String(label).slice(0, 48), at: Math.round(performance.now()) });
+      if (sfxState.played.length > 48) sfxState.played.splice(0, sfxState.played.length - 48);
+      return true;
+    } catch (e) {
+      sfxState.error = "play " + kind + ": " + String(e && e.message || e);
+      return false;
+    }
+  }
+
+  function sfxControlFromEvent(event) {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return null;
+    const control = target.closest("button, a[href], summary, select, input[type='checkbox'], input[type='radio'], input[type='button'], input[type='submit'], input[type='reset'], [role='button'], [role='tab'], [data-section], [data-action]");
+    if (!control) return null;
+    if (control.matches(":disabled, [aria-disabled='true']") || control.closest(".hidden, [hidden]")) return null;
+    return control;
+  }
+
+  function sfxKindFor(control) {
+    if (control.id === "navMenu") return control.getAttribute("aria-expanded") === "true" ? "tap" : "reveal";
+    if (control.id === "navHome") return state.section || state.ocId ? "reveal" : "tap";
+    if (control.matches("[data-action='quick-panel'], [data-action='home']")) return "reveal";
+    if (control.matches("#settingsBtn, #musicBtn, #sectionHelp, .btn-primary, [data-section], [data-action='settings'], [data-action='editor'], [data-action='share-export']")) return "shift";
+    return "tap";
+  }
+
+  function initSfx() {
+    updateSfxToggle();
+    document.addEventListener("pointerdown", (event) => { if (event.isTrusted) sfxUnlock(); }, true);
+    window.addEventListener("keydown", (event) => {
+      if (event.isTrusted && (event.key === "Enter" || event.key === " ")) sfxUnlock();
+    }, true);
+    document.addEventListener("click", (event) => {
+      if (!event.isTrusted) return;
+      const control = sfxControlFromEvent(event);
+      if (control) {
+        if (control.id === "sfxToggle") return;
+        sfxEmit(sfxKindFor(control), control.getAttribute("aria-label") || control.id || control.dataset.action || control.dataset.section || control.textContent.trim().replace(/\s+/g, " "));
+        return;
+      }
+      // Clicking the scrim / dialog backdrop is the game-like “dismiss” gesture.
+      const target = event.target instanceof Element ? event.target : null;
+      if (target && target.matches(".layer, .menu-scrim")) sfxEmit("tap", "dismiss backdrop");
+    }, true);
+    const toggle = $("#sfxToggle");
+    if (toggle) toggle.addEventListener("click", () => {
+      if (sfxState.enabled) {
+        // Audible confirmation while switching off; switching on previews the crisp tap afterwards.
+        sfxEmit("tap", "sound off");
+        sfxSetEnabled(false);
+      } else {
+        sfxSetEnabled(true);
+        sfxUnlock();
+        sfxEmit("tap", "sound on");
+      }
+    });
+    sfxPrefetch();
+    if (sfxState.enabled) {
+      const context = sfxContext();
+      if (context) sfxEnsureBuffers(context).catch(() => {});
+    }
+  }
+
   function handleAction(el) {
     if (el.dataset.section) { openSection(el.dataset.section); return; }
     if (el.dataset.action === "quick-panel") { openQuickPanel(); return; }
@@ -7240,6 +7436,7 @@
   async function init() {
     renderStatic();
     bindEvents();
+    initSfx();
     setMainMenuState(false);
     updateClock();
     setInterval(updateClock, 1000);

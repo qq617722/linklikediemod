@@ -1,0 +1,35 @@
+{
+  "reveal": {
+    "file": "reveal.wav",
+    "sourceStart": 3.0575,
+    "sourceEnd": 3.7852,
+    "sampleRate": 48000,
+    "samples": 34930,
+    "durationMs": 727.7,
+    "peak": 0.9,
+    "rmsDbfsBeforePlaybackGain": -16.25,
+    "bytes": 69904
+  },
+  "tap": {
+    "file": "tap.wav",
+    "sourceStart": 8.2413,
+    "sourceEnd": 8.5685,
+    "sampleRate": 48000,
+    "samples": 15706,
+    "durationMs": 327.2,
+    "peak": 0.9,
+    "rmsDbfsBeforePlaybackGain": -16.55,
+    "bytes": 31456
+  },
+  "shift": {
+    "file": "shift.wav",
+    "sourceStart": 7.2574,
+    "sourceEnd": 7.7326,
+    "sampleRate": 48000,
+    "samples": 22810,
+    "durationMs": 475.2,
+    "peak": 0.9,
+    "rmsDbfsBeforePlaybackGain": -25.1,
+    "bytes": 45664
+  }
+}

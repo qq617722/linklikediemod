@@ -2418,3 +2418,12 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .46), inset 0 0 0 1px rgba(255, 255, 255, .22), inset 0 0 17px rgba(255, 255, 255, .16);
 }
 .promo-card.promo-gacha .gacha-right { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 1px rgba(255, 255, 255, .18), inset 0 0 16px rgba(186, 207, 255, .16); }
+
+/* Button feedback · the third home utility disc switches the recorded interface sounds on/off. */
+#sfxToggle { position: relative; color: #4f91d4; }
+#sfxToggle svg { stroke: url(#roundMusicGrad); filter: drop-shadow(0 1px 1px rgba(74, 145, 208, .2)); }
+#sfxToggle .sfx-off-icon { display: none; }
+#sfxToggle[aria-pressed="false"] { color: #8298b2; background: linear-gradient(145deg, rgba(249, 251, 255, .94) 0%, rgba(233, 241, 251, .88) 55%, rgba(222, 232, 246, .82) 100%); }
+#sfxToggle[aria-pressed="false"] .sfx-on-icon { display: none; }
+#sfxToggle[aria-pressed="false"] .sfx-off-icon { display: block; }
+#sfxToggle[aria-pressed="false"] svg { opacity: .62; filter: none; }
