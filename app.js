@@ -2912,8 +2912,8 @@
       if (customWallpaper.kind === "video") isVideo = true;
       else imageUrl = customWallpaperUrl;
     } else if (themeAsset) {
+      imageUrl = themeAsset.url;
       if (themeAsset.kind === "video") isVideo = true;
-      else imageUrl = themeAsset.url;
     } else if (draftWallpaperId === "wallpaper-engine") {
       imageUrl = `${wallpaperEngineUrl}${wallpaperEngineVersion ? `?v=${wallpaperEngineVersion}` : ""}`;
     } else if (draftWallpaperId === "commission-art") {
