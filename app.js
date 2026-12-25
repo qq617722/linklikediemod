@@ -295,7 +295,7 @@
   let commissionDeletePending = false;
   let commissionPickApply = null;
   let commissionPickPage = 1;
-  // Per-visit display order. A fresh Fisher–Yates shuffle is drawn only when the module is opened.
+  // Per-visit random order for unpinned items. Pinned items always stay in their fixed front block.
   let commissionShuffleOrder = [];
   const GALLERY_KEY = "personal-site-gallery-v1";
   const GALLERY_TAGS_KEY = "personal-site-gallery-tags-v1";
@@ -4384,8 +4384,8 @@
     renderNovelStudio();
   }
 
-  // Each visit to commissions or the gallery gets a new unbiased Fisher–Yates display order.
-  // Pinned meta remains as a visual ★ marker but is deliberately never consulted for ordering.
+  // Each visit to commissions or the gallery gets a new unbiased Fisher–Yates display order
+  // for unpinned items. Pinned items are excluded from that random ranking and stay fixed first.
   function shuffledIdOrder(items) {
     const order = items.map((item) => item.id);
     for (let i = order.length - 1; i > 0; i -= 1) {
@@ -4398,11 +4398,18 @@
   function orderedByVisitShuffle(items, order) {
     const positions = new Map();
     order.forEach((id, index) => positions.set(String(id), index));
-    // Items added during the current visit (not present when shuffled) follow the shuffled set
-    // in their natural order; the next open shuffles them together with everything else.
+    // Pinned items: fixed front block in stable pinnedAt order, never touched by the shuffle.
+    // Unpinned items: the visit's random ranking. Items newly uploaded during this visit have
+    // no rank yet and follow the shuffled set naturally; the next open shuffles them too.
     return items.map((item, index) => ({
       item, index, position: positions.has(String(item.id)) ? positions.get(String(item.id)) : Number.MAX_SAFE_INTEGER
-    })).sort((a, b) => a.position - b.position || a.index - b.index).map((entry) => entry.item);
+    })).sort((a, b) => {
+      const aPinned = a.item.pinned === true;
+      const bPinned = b.item.pinned === true;
+      if (aPinned !== bPinned) return aPinned ? -1 : 1;
+      if (aPinned) return (Number(a.item.pinnedAt) || 0) - (Number(b.item.pinnedAt) || 0) || a.index - b.index;
+      return a.position - b.position || a.index - b.index;
+    }).map((entry) => entry.item);
   }
 
   function shuffleCommissionOrder() {
@@ -5881,7 +5888,7 @@
     persistCommissionMeta();
     if (commissionDetailId === id) updateCommissionDetailPinButton(item);
     refreshCommissionView();
-    toast(item.pinned ? "已标记置顶 ★（只作标记，不改变随机顺序）。" : "已取消置顶标记（不改变随机顺序）。");
+    toast(item.pinned ? "已置顶，将固定显示在约稿列表最前面，不受随机排序影响。" : "已取消置顶，将随未置顶图片参与随机排序。");
   }
 
   function toggleCommissionSelection(id) {
@@ -6693,7 +6700,7 @@
     persistGalleryMeta();
     if (galleryDetailId === id) updateGalleryDetailPinButton(item);
     refreshGalleryView();
-    toast(item.pinned ? "已标记置顶 ★（只作标记，不改变随机顺序）。" : "已取消置顶标记（不改变随机顺序）。");
+    toast(item.pinned ? "已置顶，将固定显示在相册列表最前面，不受随机排序影响。" : "已取消置顶，将随未置顶图片参与随机排序。");
   }
 
   async function replaceGalleryDetailImage(file) {
