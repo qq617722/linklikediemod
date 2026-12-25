@@ -229,18 +229,15 @@
       ? window.visualViewport.height
       : viewportHeight;
     const scale = Math.min(1.25, Math.max(.35, viewportWidth / 424));
-    const designHeight = Math.max(676, Math.min(920, visibleHeight / scale));
+    const designHeight = 920;
     const canvasHeight = designHeight * scale;
     const toolbarAllowance = Math.max(0, viewportHeight - visibleHeight);
     root.style.setProperty("--phone-width", "424px");
     root.style.setProperty("--phone-height", `${designHeight}px`);
     root.style.setProperty("--phone-scale", String(scale));
     root.style.setProperty("--phone-top", `${Math.max(0, (visibleHeight - canvasHeight) / 2)}px`);
-    document.body.style.height = `${canvasHeight > visibleHeight ? canvasHeight + toolbarAllowance : visibleHeight}px`;
-    if (phone) {
-      phone.classList.toggle("compact-canvas", designHeight < 918);
-      phone.classList.toggle("compact-tight", designHeight < 740);
-    }
+    document.body.style.height = `${canvasHeight + toolbarAllowance}px`;
+    if (phone) phone.classList.remove("compact-canvas", "compact-tight");
   }
 
   function openMediaDB() {
