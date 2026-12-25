@@ -2230,3 +2230,12 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .subpage-menu-host { padding: 130px 0 0; justify-content: flex-start; }
 .subpage-menu-host .home-panel { overscroll-behavior: contain; }
 .phone.menu-open .content { overflow-y: hidden; }
+
+/* Desktop uses the same width-driven scaled canvas as narrow windows, with a larger
+   560px cap. Keep the top anchored and allow page scrolling when the window is shorter. */
+@media (min-width: 481px) {
+  html { scrollbar-width: none; -ms-overflow-style: none; }
+  html::-webkit-scrollbar { display: none; }
+  body { display: block; padding: 0; overflow-x: hidden; overflow-y: visible; }
+  .phone { left: 50%; top: var(--phone-top, 0px); transform: translateX(-50%) scale(var(--phone-scale, 1)); transform-origin: top center; }
+}

@@ -211,27 +211,22 @@
   function fitPhone() {
     const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
     const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
-    if (viewportWidth <= 480) {
-      const root = document.documentElement;
-      const visibleHeight = window.visualViewport && window.visualViewport.height > 0
-        ? window.visualViewport.height
-        : viewportHeight;
-      // Fill the available width on every narrow window; the same composition scales as one canvas.
-      const scale = Math.min(1.25, Math.max(.35, viewportWidth / 424));
-      const canvasHeight = 920 * scale;
-      // On iOS Safari the visible viewport can be shorter than the layout viewport while its
-      // bottom toolbar is shown. Reserve that difference as scroll room so the bottom nav can
-      // still be brought above the toolbar instead of shrinking the whole page.
-      const toolbarAllowance = Math.max(0, viewportHeight - visibleHeight);
-      root.style.setProperty("--phone-scale", String(scale));
-      root.style.setProperty("--phone-top", `${Math.max(0, (visibleHeight - canvasHeight) / 2)}px`);
-      document.body.style.height = `${canvasHeight + toolbarAllowance}px`;
-      return;
-    }
-    document.documentElement.style.removeProperty("--phone-top");
-    document.body.style.removeProperty("height");
-    const scale = Math.min(1, (window.innerHeight - 36) / 920, (window.innerWidth - 36) / 424);
-    document.documentElement.style.setProperty("--phone-scale", String(Math.max(.5, scale)));
+    const root = document.documentElement;
+    const visibleHeight = window.visualViewport && window.visualViewport.height > 0
+      ? window.visualViewport.height
+      : viewportHeight;
+    // One virtual canvas for every window: narrow windows fill their width, while wide
+    // desktop windows show it larger (up to a readable 560px) instead of leaving it tiny.
+    const targetWidth = Math.min(viewportWidth, 560);
+    const scale = Math.min(1.35, Math.max(.35, targetWidth / 424));
+    const canvasHeight = 920 * scale;
+    // On iOS Safari the visible viewport can be shorter than the layout viewport while its
+    // bottom toolbar is shown. Reserve that difference as scroll room so the bottom nav can
+    // still be brought above the toolbar instead of shrinking the whole page.
+    const toolbarAllowance = Math.max(0, viewportHeight - visibleHeight);
+    root.style.setProperty("--phone-scale", String(scale));
+    root.style.setProperty("--phone-top", `${Math.max(0, (visibleHeight - canvasHeight) / 2)}px`);
+    document.body.style.height = `${canvasHeight + toolbarAllowance}px`;
   }
 
   function openMediaDB() {
