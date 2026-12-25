@@ -7,8 +7,8 @@
   <meta name="description" content="一个正在搭建中的个人主页。">
   <title>你的名字｜个人主页</title>
   <meta name="robots" content="noindex,nofollow,noarchive">
-  <link rel="stylesheet" href="style.css?v=20261226-button-sfx">
-  <link rel="stylesheet" href="share-guest.css?v=20261226-button-sfx">
+  <link rel="stylesheet" href="style.css?v=20261226-clock-customizer">
+  <link rel="stylesheet" href="share-guest.css?v=20261226-clock-customizer">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -91,15 +91,10 @@
               <button class="round-btn music-btn" id="musicBtn" type="button" aria-label="打开音乐播放器" title="音乐播放器">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
               </button>
-              <button class="round-btn sfx-btn" id="sfxToggle" type="button" aria-label="按钮反馈音：开（点击关闭）" aria-pressed="true" title="按钮反馈音：开（点击关闭）">
-                <svg class="sfx-on-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-                <svg class="sfx-off-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m16 9 6 6M22 9l-6 6"/></svg>
-              </button>
             </div>
-            <div class="hero-clock" id="heroClock" aria-hidden="true">
-              <div class="hero-date" id="bigDate">12/22 TUE</div>
-              <div class="hero-time" id="bigTime">21:52</div>
-            </div>
+            <button class="hero-clock" id="heroClock" type="button" aria-haspopup="dialog" title="点击自定义时钟样式与颜色">
+              <span class="clock-render clock-style-outline" id="heroClockView" aria-hidden="true"></span>
+            </button>
           </div>
 
           <div class="home-panel" id="homeMenu">
@@ -417,6 +412,18 @@
             <div id="themeAssetControls"></div>
             <input id="themeAssetFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden>
           </div>
+          <div class="clock-setting-block">
+            <div class="clock-setting-pill">时钟定制 <small>CLOCK CUSTOM</small></div>
+            <button class="clock-entry-btn" id="clockStyleOpenBtn" type="button" aria-haspopup="dialog">
+              <span class="clock-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.4V12l3.1 2"/></svg></span>
+              <span class="clock-entry-copy"><b>选择时钟样式与颜色</b><small id="clockCurrentLabel">双行描边 · 冰青</small></span>
+              <span class="clock-entry-arrow" aria-hidden="true">›</span>
+            </button>
+          </div>
+          <label class="check-row sfx-setting-row" for="sfxEnabledInput">
+            <input type="checkbox" id="sfxEnabledInput">
+            <span><b>按钮反馈音</b><small id="sfxSettingHint">轻触、切换与弹层反馈已开启 · 已与 BGM 音量配平</small></span>
+          </label>
           <label class="check-row"><input type="checkbox" id="showClockInput"><span><b>首页大时钟</b></span></label>
           <label class="check-row"><input type="checkbox" id="showGreetingInput"><span><b>首页简介</b></span></label>
           <label class="check-row"><input type="checkbox" id="showWallpaperGrainInput"><span><b>首页壁纸暗纹</b></span></label>
@@ -427,6 +434,25 @@
           <button class="reset-btn" id="settingsReset" type="button">恢复默认外观</button>
         </div>
       </form>
+    </div>
+
+    <div class="layer clock-layer hidden" id="clockLayer" role="dialog" aria-modal="true" aria-labelledby="clockTitle">
+      <div class="clock-dialog modal-pop" id="clockDialog">
+        <div class="clock-dialog-title" id="clockTitle">时钟</div>
+        <div class="clock-dialog-inner">
+          <div class="clock-preview-row">
+            <button class="clock-arrow" id="clockPrevBtn" type="button" aria-label="上一种时钟样式" title="上一种样式"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 3.5 6 12l9.2 8.5 1.9-1.9L9.8 12l7.3-6.6Z"/></svg></button>
+            <div class="clock-preview" id="clockPreview" aria-hidden="true"></div>
+            <button class="clock-arrow" id="clockNextBtn" type="button" aria-label="下一种时钟样式" title="下一种样式"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.8 3.5 9.2 8.5-9.2 8.5-1.9-1.9L14.2 12 6.9 5.4Z"/></svg></button>
+          </div>
+          <div class="clock-dots" id="clockDots" aria-hidden="true"></div>
+          <div class="clock-swatches" id="clockSwatches" role="radiogroup" aria-label="时钟配色"></div>
+          <div class="clock-actions">
+            <button class="clock-cancel-btn" id="clockCancelBtn" type="button">取消</button>
+            <button class="btn-primary clock-ok-btn" id="clockOkBtn" type="button">OK</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="layer crop-layer hidden" id="cropLayer" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
@@ -717,6 +743,6 @@
   <noscript>这个首页需要启用 JavaScript 才能显示 content.js 中的内容。</noscript>
   <script src="content.js"></script>
   <script src="share-seed.js"></script>
-  <script src="share-bootstrap.js?v=20261226-button-sfx"></script>
+  <script src="share-bootstrap.js?v=20261226-clock-customizer"></script>
 </body>
 </html>

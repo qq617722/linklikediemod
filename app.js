@@ -100,6 +100,113 @@
   const wallpaperIsAllowed = (id) => C.wallpapers.some((w) => w.id === id) || id === "custom" || id === "wallpaper-engine";
   if (!wallpaperIsAllowed(settings.wallpaper)) settings.wallpaper = C.wallpapers[0].id;
 
+  // Clock customizer modelled on the recorded game UI: six clock faces, ten color themes per face.
+  // Each theme has a time color (primary) and a date color (secondary). The vertical and banner
+  // faces use a gradient for the time / banner; their swatches show the game's diagonal two-tone fill.
+  const CLOCK_STYLES = [
+    {
+      id: "outline", name: "双行描边",
+      themes: [
+        { name: "纯白", primary: "#ffffff", secondary: "#ffffff" },
+        { name: "樱粉", primary: "#ffbbea", secondary: "#ffffff" },
+        { name: "冰青", primary: "#75e0fe", secondary: "#ffffff" },
+        { name: "奶油黄", primary: "#fce384", secondary: "#ffffff" },
+        { name: "嫩芽绿", primary: "#b6f695", secondary: "#ffffff" },
+        { name: "雾蓝", primary: "#81899f", secondary: "#ffffff" },
+        { name: "桃红", primary: "#fa44a9", secondary: "#ffbbea" },
+        { name: "宝石蓝", primary: "#4e76d6", secondary: "#77e0fe" },
+        { name: "蜜橘", primary: "#ff9b0d", secondary: "#fbe286" },
+        { name: "翡翠", primary: "#00b362", secondary: "#b3f894" }
+      ]
+    },
+    {
+      id: "vertical", name: "竖排流光",
+      themes: [
+        { name: "霜白", primary: "#ffffff", secondary: "#ffffff", gradient: "linear-gradient(90deg,#ffffff,#ffffff)" },
+        { name: "青柠薄荷", primary: "#7be1bd", secondary: "#ffffff", gradient: "linear-gradient(90deg,#9be58b 0%,#68e1ca 100%)" },
+        { name: "晴海", primary: "#5ea9f7", secondary: "#ffffff", gradient: "linear-gradient(90deg,#65c9ff 0%,#5a9cf7 100%)" },
+        { name: "紫藤", primary: "#bf82fc", secondary: "#ffffff", gradient: "linear-gradient(90deg,#e58cff 0%,#b980fc 100%)" },
+        { name: "珊瑚", primary: "#ff946c", secondary: "#ffffff", gradient: "linear-gradient(90deg,#ff788f 0%,#ffa066 100%)" },
+        { name: "夜樱", primary: "#ff5b97", secondary: "#3f4a5e", gradient: "linear-gradient(90deg,#3f4a5e 0%,#41516a 22%,#ff5b97 100%)" },
+        { name: "暗潮", primary: "#00d3a8", secondary: "#3f4a5e", gradient: "linear-gradient(90deg,#3f4a5e 0%,#40596a 22%,#00d3a8 100%)" },
+        { name: "深海", primary: "#2e95f1", secondary: "#3f4a5e", gradient: "linear-gradient(90deg,#3f4a5e 0%,#405b78 22%,#2e95f1 100%)" },
+        { name: "霓虹紫", primary: "#e77bf5", secondary: "#3f4a5e", gradient: "linear-gradient(90deg,#3f4a5e 0%,#5d5276 22%,#e77bf5 100%)" },
+        { name: "熔橙", primary: "#ff8a3a", secondary: "#3f4a5e", gradient: "linear-gradient(90deg,#3f4a5e 0%,#5c5264 22%,#ff8a3a 100%)" }
+      ]
+    },
+    {
+      id: "condensed", name: "窄体潮字",
+      themes: [
+        { name: "纯白", primary: "#ffffff", secondary: "#ffffff" },
+        { name: "冰川青", primary: "#00c5ec", secondary: "#9fbbc7" },
+        { name: "薄荷绿", primary: "#39de88", secondary: "#a0bbc5" },
+        { name: "莓果粉", primary: "#ff7bae", secondary: "#a0bbc5" },
+        { name: "青柠", primary: "#d0f47a", secondary: "#a3b8c4" },
+        { name: "可可", primary: "#4f3a41", secondary: "#4f3a41" },
+        { name: "葡萄", primary: "#be52c1", secondary: "#4f3a41" },
+        { name: "孔雀", primary: "#00a291", secondary: "#4f3940" },
+        { name: "玫红", primary: "#c92969", secondary: "#4e3a40" },
+        { name: "落日", primary: "#f46425", secondary: "#4f3a3f" }
+      ]
+    },
+    {
+      id: "banner", name: "极光横幅",
+      themes: [
+        { name: "青柠汽水", primary: "#65e0a3", secondary: "#ffffff", gradient: "linear-gradient(90deg,#84e784 0%,#55ddc9 100%)" },
+        { name: "海盐晚霞", primary: "#9fc7e6", secondary: "#ffffff", gradient: "linear-gradient(90deg,#8fd7e6 0%,#9cc8e7 38%,#ada7e5 76%,#b1a8e3 100%)" },
+        { name: "香芋葡萄", primary: "#d690fa", secondary: "#ffffff", gradient: "linear-gradient(90deg,#c98df6 0%,#e39bfb 55%,#f1b0ff 100%)" },
+        { name: "蜜桃苏打", primary: "#ffa88e", secondary: "#ffffff", gradient: "linear-gradient(90deg,#ff8fa3 0%,#ffa58d 48%,#ffc17f 100%)" },
+        { name: "晴空青柠", primary: "#86d5c5", secondary: "#ffffff", gradient: "linear-gradient(90deg,#c8e174 0%,#7bd8ba 48%,#62c4e3 100%)" },
+        { name: "极光薄荷", primary: "#35b2a4", secondary: "#4f6270", gradient: "linear-gradient(90deg,#28b6a7 0%,#36a9a2 32%,#557c8b 68%,#4f6270 100%)" },
+        { name: "暮色蔷薇", primary: "#be7aaa", secondary: "#4f6270", gradient: "linear-gradient(90deg,#a86191 0%,#bd7aa9 28%,#766b86 64%,#4f6270 100%)" },
+        { name: "蓝调黄昏", primary: "#7497c8", secondary: "#4f6270", gradient: "linear-gradient(90deg,#5b86c4 0%,#789ac7 30%,#617d9b 68%,#4f6270 100%)" },
+        { name: "琥珀森林", primary: "#c59451", secondary: "#4f6270", gradient: "linear-gradient(90deg,#b47b3c 0%,#c69c50 30%,#70857a 68%,#4f6270 100%)" },
+        { name: "雾光钢蓝", primary: "#7e97aa", secondary: "#4f6270", gradient: "linear-gradient(90deg,#70899e 0%,#7c93a8 30%,#637a8b 68%,#4f6270 100%)" }
+      ]
+    },
+    {
+      id: "feather", name: "轻盈细线",
+      themes: [
+        { name: "纯白", primary: "#ffffff", secondary: "#ffffff" },
+        { name: "浅空蓝", primary: "#85d5ea", secondary: "#aec8d5" },
+        { name: "珊瑚粉", primary: "#fc9bac", secondary: "#aec8d6" },
+        { name: "青柠", primary: "#bfe96d", secondary: "#afc8d4" },
+        { name: "丁香紫", primary: "#cca8e5", secondary: "#afc7d6" },
+        { name: "暮色灰", primary: "#6b717f", secondary: "#6b717f" },
+        { name: "暗夜紫", primary: "#955bd2", secondary: "#85899c" },
+        { name: "莓果红", primary: "#cb4479", secondary: "#7f8594" },
+        { name: "深海蓝", primary: "#2580c9", secondary: "#7c8598" },
+        { name: "陶土橙", primary: "#c25e44", secondary: "#808696" }
+      ]
+    },
+    {
+      id: "script", name: "手写斜笺",
+      themes: [
+        { name: "纯白", primary: "#ffffff", secondary: "#ffffff" },
+        { name: "浅空蓝", primary: "#85d5ea", secondary: "#aec8d5" },
+        { name: "珊瑚粉", primary: "#fc9bac", secondary: "#aec8d6" },
+        { name: "青柠", primary: "#bfe96d", secondary: "#afc8d4" },
+        { name: "丁香紫", primary: "#cca8e5", secondary: "#afc7d6" },
+        { name: "暮色灰", primary: "#6b717f", secondary: "#6b717f" },
+        { name: "暗夜紫", primary: "#955bd2", secondary: "#85899c" },
+        { name: "莓果红", primary: "#cb4479", secondary: "#7f8594" },
+        { name: "深海蓝", primary: "#2580c9", secondary: "#7c8598" },
+        { name: "陶土橙", primary: "#c25e44", secondary: "#808696" }
+      ]
+    }
+  ];
+  const DEFAULT_CLOCK_STYLE = "outline";
+  const DEFAULT_CLOCK_COLOR = 2;
+  let clockDraft = null;
+  let clockNow = null;
+  let clockReturnFocus = null;
+  function normalizeClockSettings() {
+    if (!CLOCK_STYLES.some((style) => style.id === settings.clockStyle)) settings.clockStyle = DEFAULT_CLOCK_STYLE;
+    const color = Number(settings.clockColor);
+    settings.clockColor = Number.isInteger(color) && color >= 0 && color < 10 ? color : DEFAULT_CLOCK_COLOR;
+  }
+  normalizeClockSettings();
+
   const state = { section: null, tab: "", query: "", ready: false, menuOpen: false, loadingTimer: null, toastTimer: null, ocId: null, ocVariantId: null, ocListScrollTop: 0 };
   const EDITOR_ACCENTS = [
     ["mint", "薄荷绿"], ["lavender", "薰衣草"], ["aqua", "湖水蓝"],
@@ -254,15 +361,57 @@
     state.toastTimer = setTimeout(() => el.classList.remove("is-visible"), 2600);
   }
 
+  function clockStyleIndex(id) {
+    const index = CLOCK_STYLES.findIndex((style) => style.id === id);
+    return index < 0 ? 0 : index;
+  }
+
+  function renderClockInto(element, styleIndex, colorIndex, data = clockNow) {
+    if (!element || !data) return;
+    const style = CLOCK_STYLES[styleIndex] || CLOCK_STYLES[0];
+    const theme = style.themes[colorIndex] || style.themes[0];
+    element.classList.add("clock-render");
+    CLOCK_STYLES.forEach((item) => element.classList.remove(`clock-style-${item.id}`));
+    element.classList.add(`clock-style-${style.id}`);
+    element.style.setProperty("--clock-primary", theme.primary);
+    element.style.setProperty("--clock-secondary", theme.secondary);
+    element.style.setProperty("--clock-gradient", theme.gradient || `linear-gradient(90deg, ${theme.primary}, ${theme.primary})`);
+    if (style.id === "outline") {
+      element.innerHTML = `<span class="clock-stack"><span class="clock-stack-time"><span>${data.hh}</span><span>${data.mm}</span></span><span class="clock-caption">${data.date}</span></span>`;
+    } else if (style.id === "vertical") {
+      element.innerHTML = `<span class="clock-caption clock-vertical-date">${data.date}</span><span class="clock-vertical-time">${data.time}</span>`;
+    } else if (style.id === "banner") {
+      element.innerHTML = `<span class="clock-banner"><span class="clock-main">${data.time}</span><span class="clock-caption">${data.date}</span></span>`;
+    } else {
+      element.innerHTML = `<span class="clock-main">${data.time}</span><span class="clock-caption">${data.date}</span>`;
+    }
+  }
+
+  function renderClockSurfaces(data = clockNow) {
+    if (!data) return;
+    const homeView = $("#heroClockView");
+    if (homeView) renderClockInto(homeView, clockStyleIndex(settings.clockStyle), settings.clockColor, data);
+    const hero = $("#heroClock");
+    if (hero) {
+      hero.dataset.clockStyle = CLOCK_STYLES[clockStyleIndex(settings.clockStyle)].id;
+      hero.setAttribute("aria-label", `当前时间 ${data.time}，${data.date}。点击自定义时钟样式与颜色`);
+    }
+    if (clockDraft && !$("#clockLayer").classList.contains("hidden")) {
+      renderClockInto($("#clockPreview"), clockDraft.styleIndex, clockDraft.colorIndex, data);
+    }
+  }
+
   function updateClock() {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, "0");
     const mm = String(now.getMinutes()).padStart(2, "0");
     const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-    const time = `${hh}:${mm}`;
-    $("#sysTime").textContent = time;
-    $("#bigTime").textContent = time;
-    $("#bigDate").textContent = `${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${days[now.getDay()]}`;
+    clockNow = {
+      hh, mm, time: `${hh}:${mm}`,
+      date: `${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${days[now.getDay()]}`
+    };
+    $("#sysTime").textContent = clockNow.time;
+    renderClockSurfaces(clockNow);
   }
 
   function fitPhone() {
@@ -2860,6 +3009,8 @@
     $("#app").classList.toggle("bio-off", !settings.showGreeting);
     $("#app").classList.toggle("wallpaper-grain-off", settings.showWallpaperGrain === false);
     $("#siteBio").classList.toggle("is-hidden", !settings.showGreeting);
+    renderClockSurfaces();
+    updateClockSettingsEntry();
   }
 
   function persistSettings() {
@@ -4416,11 +4567,12 @@
   }
 
   function layerIsOpen() {
-    return !$("#quickPanelLayer").classList.contains("hidden") || !$("#settingsLayer").classList.contains("hidden") || !$("#commissionUploadLayer").classList.contains("hidden") || !$("#commissionDetailLayer").classList.contains("hidden") || !$("#galleryUploadLayer").classList.contains("hidden") || !$("#galleryDetailLayer").classList.contains("hidden") || !$("#commissionPickLayer").classList.contains("hidden") || !$("#musicLayer").classList.contains("hidden") || !$("#contentEditorLayer").classList.contains("hidden") || !$("#ocEditorLayer").classList.contains("hidden") || !$("#novelStudioLayer").classList.contains("hidden");
+    return !$("#clockLayer").classList.contains("hidden") || !$("#quickPanelLayer").classList.contains("hidden") || !$("#settingsLayer").classList.contains("hidden") || !$("#commissionUploadLayer").classList.contains("hidden") || !$("#commissionDetailLayer").classList.contains("hidden") || !$("#galleryUploadLayer").classList.contains("hidden") || !$("#galleryDetailLayer").classList.contains("hidden") || !$("#commissionPickLayer").classList.contains("hidden") || !$("#musicLayer").classList.contains("hidden") || !$("#contentEditorLayer").classList.contains("hidden") || !$("#ocEditorLayer").classList.contains("hidden") || !$("#novelStudioLayer").classList.contains("hidden");
   }
 
   function closeLayers() {
     const hadSettings = !$("#settingsLayer").classList.contains("hidden");
+    if (!$("#clockLayer").classList.contains("hidden")) closeClockPicker();
     if (!$("#contentEditorLayer").classList.contains("hidden")) closeContentEditorImmediately();
     if (!$("#ocEditorLayer").classList.contains("hidden")) closeOcEditorImmediately();
     if (!$("#novelStudioLayer").classList.contains("hidden")) closeNovelStudio(true);
@@ -4481,6 +4633,7 @@
 
   function goBack() {
     if (ocArtPlacement) { cancelOcArtPlacement(); return; }
+    if (!$("#clockLayer").classList.contains("hidden")) { closeClockPicker(); return; }
     if (!$("#quickPanelLayer").classList.contains("hidden")) { closeLayers(); return; }
     if (state.menuOpen) { setMainMenuState(false); return; }
     if (!$("#commissionPickLayer").classList.contains("hidden")) { closeCommissionPicker(); return; }
@@ -6396,6 +6549,7 @@
   function resetSettings() {
     settings = Object.assign({}, C.defaults || {});
     settings.wallpaperCrops = {};
+    normalizeClockSettings();
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     renderWallpaperOptions();
     applySettings();
@@ -6413,13 +6567,16 @@
   // They are presentation feedback only: playback never changes what the control does.
   const SFX_STORAGE_KEY = "personal-site-sfx-v1";
   const SFX_ASSETS = {
-    reveal: { src: "assets/sfx/reveal.wav", gain: 0.30 },
-    tap: { src: "assets/sfx/tap.wav", gain: 0.30 },
-    shift: { src: "assets/sfx/shift.wav", gain: 0.66 }
+    // Rebalanced after measuring the bundled BGM library: roughly −36 dBFS RMS for tap/reveal
+    // and −40 dBFS RMS for the brighter transient-heavy shimmer, well below music at normal volume.
+    reveal: { src: "assets/sfx/reveal.wav", gain: 0.105 },
+    tap: { src: "assets/sfx/tap.wav", gain: 0.105 },
+    shift: { src: "assets/sfx/shift.wav", gain: 0.18 }
   };
   const sfxState = {
     enabled: true, context: null, output: null, raw: {}, buffers: {}, prefetch: null,
-    decoding: null, played: [], error: ""
+    decoding: null, played: [], error: "",
+    gains: { reveal: SFX_ASSETS.reveal.gain, tap: SFX_ASSETS.tap.gain, shift: SFX_ASSETS.shift.gain }
   };
   try {
     const savedSfx = JSON.parse(localStorage.getItem(SFX_STORAGE_KEY) || "null");
@@ -6432,12 +6589,10 @@
   }
 
   function updateSfxToggle() {
-    const button = $("#sfxToggle");
-    if (!button) return;
-    const title = sfxState.enabled ? "按钮反馈音：开（点击关闭）" : "按钮反馈音：关（点击开启）";
-    button.setAttribute("aria-pressed", String(sfxState.enabled));
-    button.setAttribute("aria-label", title);
-    button.title = title;
+    const input = $("#sfxEnabledInput");
+    if (input) input.checked = sfxState.enabled;
+    const hint = $("#sfxSettingHint");
+    if (hint) hint.textContent = sfxState.enabled ? "轻触、切换与弹层反馈已开启 · 已与 BGM 音量配平" : "已静音 · BGM 与按钮功能不受影响";
   }
 
   function sfxSetEnabled(next) {
@@ -6560,7 +6715,7 @@
     if (control.id === "navMenu") return control.getAttribute("aria-expanded") === "true" ? "tap" : "reveal";
     if (control.id === "navHome") return state.section || state.ocId ? "reveal" : "tap";
     if (control.matches("[data-action='quick-panel'], [data-action='home']")) return "reveal";
-    if (control.matches("#settingsBtn, #musicBtn, #sectionHelp, .btn-primary, [data-section], [data-action='settings'], [data-action='editor'], [data-action='share-export']")) return "shift";
+    if (control.matches("#settingsBtn, #musicBtn, #sectionHelp, #heroClock, #clockStyleOpenBtn, .btn-primary, [data-section], [data-action='settings'], [data-action='editor'], [data-action='share-export']")) return "shift";
     return "tap";
   }
 
@@ -6574,7 +6729,7 @@
       if (!event.isTrusted) return;
       const control = sfxControlFromEvent(event);
       if (control) {
-        if (control.id === "sfxToggle") return;
+        if (control.id === "sfxEnabledInput") return;
         sfxEmit(sfxKindFor(control), control.getAttribute("aria-label") || control.id || control.dataset.action || control.dataset.section || control.textContent.trim().replace(/\s+/g, " "));
         return;
       }
@@ -6582,9 +6737,9 @@
       const target = event.target instanceof Element ? event.target : null;
       if (target && target.matches(".layer, .menu-scrim")) sfxEmit("tap", "dismiss backdrop");
     }, true);
-    const toggle = $("#sfxToggle");
-    if (toggle) toggle.addEventListener("click", () => {
-      if (sfxState.enabled) {
+    const sfxCheckbox = $("#sfxEnabledInput");
+    if (sfxCheckbox) sfxCheckbox.addEventListener("change", () => {
+      if (!sfxCheckbox.checked) {
         // Audible confirmation while switching off; switching on previews the crisp tap afterwards.
         sfxEmit("tap", "sound off");
         sfxSetEnabled(false);
@@ -6599,6 +6754,114 @@
       const context = sfxContext();
       if (context) sfxEnsureBuffers(context).catch(() => {});
     }
+  }
+
+  function updateClockSettingsEntry() {
+    const label = $("#clockCurrentLabel");
+    if (!label) return;
+    const style = CLOCK_STYLES[clockStyleIndex(settings.clockStyle)];
+    label.textContent = `${style.name} · ${style.themes[settings.clockColor].name}`;
+  }
+
+  function clockSwatchBackground(style, theme) {
+    // Game swatches are diagonal two-tone discs. The vivid fill sits on the lit half;
+    // the pale (or deep, for the second row) partner color sits on the other half.
+    if (style.id === "banner") return `linear-gradient(315deg, ${theme.secondary} 0 49.6%, transparent 50%), ${theme.gradient}`;
+    if (style.id === "vertical") return `linear-gradient(135deg, ${theme.secondary} 0 49.6%, transparent 50%), ${theme.gradient}`;
+    return `linear-gradient(135deg, ${theme.secondary} 0 49.6%, ${theme.primary} 50% 100%)`;
+  }
+
+  function renderClockPicker() {
+    if (!clockDraft) return;
+    const style = CLOCK_STYLES[clockDraft.styleIndex];
+    const theme = style.themes[clockDraft.colorIndex];
+    renderClockInto($("#clockPreview"), clockDraft.styleIndex, clockDraft.colorIndex, clockNow);
+    const dots = $("#clockDots");
+    dots.innerHTML = CLOCK_STYLES.map((item, index) => `<span class="clock-dot${index === clockDraft.styleIndex ? " is-active" : ""}" title="${esc(item.name)}"></span>`).join("");
+    const swatches = $("#clockSwatches");
+    swatches.setAttribute("aria-label", `${style.name}的可选配色`);
+    swatches.innerHTML = style.themes.map((item, index) => {
+      const checked = index === clockDraft.colorIndex;
+      return `<button class="clock-swatch" type="button" role="radio" aria-checked="${checked}" aria-label="${esc(style.name)} · ${esc(item.name)}" title="${esc(item.name)}" data-clock-color="${index}"><span class="clock-swatch-dot" style="background:${clockSwatchBackground(style, item)}"></span></button>`;
+    }).join("");
+    $("#clockDialog").setAttribute("aria-label", `时钟自定义：${style.name}，${theme.name}`);
+  }
+
+  function openClockPicker(trigger) {
+    const layer = $("#clockLayer");
+    if (!layer) return;
+    clockReturnFocus = trigger instanceof HTMLElement ? trigger : document.activeElement;
+    clockDraft = { styleIndex: clockStyleIndex(settings.clockStyle), colorIndex: settings.clockColor };
+    renderClockPicker();
+    layer.classList.remove("hidden");
+    requestAnimationFrame(() => {
+      const next = $("#clockNextBtn");
+      if (next) next.focus({ preventScroll: true });
+    });
+  }
+
+  function closeClockPicker() {
+    const layer = $("#clockLayer");
+    if (!layer || layer.classList.contains("hidden")) return;
+    clockDraft = null;
+    layer.classList.add("hidden");
+    const target = clockReturnFocus;
+    clockReturnFocus = null;
+    if (target && target.isConnected && !target.closest(".hidden")) {
+      try { target.focus({ preventScroll: true }); } catch (e) {}
+    }
+  }
+
+  function moveClockStyle(delta) {
+    if (!clockDraft) return;
+    // Keep the chosen color row and index while flipping faces, as the game does while browsing.
+    clockDraft.styleIndex = (clockDraft.styleIndex + delta + CLOCK_STYLES.length) % CLOCK_STYLES.length;
+    renderClockPicker();
+  }
+
+  function applyClockDraft() {
+    if (!clockDraft) return;
+    const style = CLOCK_STYLES[clockDraft.styleIndex];
+    const theme = style.themes[clockDraft.colorIndex];
+    settings.clockStyle = style.id;
+    settings.clockColor = clockDraft.colorIndex;
+    persistSettings();
+    applySettings();
+    closeClockPicker();
+    toast(`时钟已更换为「${style.name} · ${theme.name}」。`);
+  }
+
+  function initClockPicker() {
+    const layer = $("#clockLayer");
+    if (!layer) return;
+    $("#heroClock").addEventListener("click", () => openClockPicker($("#heroClock")));
+    $("#clockStyleOpenBtn").addEventListener("click", () => openClockPicker($("#clockStyleOpenBtn")));
+    $("#clockPrevBtn").addEventListener("click", () => moveClockStyle(-1));
+    $("#clockNextBtn").addEventListener("click", () => moveClockStyle(1));
+    $("#clockCancelBtn").addEventListener("click", closeClockPicker);
+    $("#clockOkBtn").addEventListener("click", applyClockDraft);
+    layer.addEventListener("click", (event) => { if (event.target === event.currentTarget) closeClockPicker(); });
+    layer.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        event.stopPropagation();
+        moveClockStyle(event.key === "ArrowLeft" ? -1 : 1);
+      }
+    });
+    $("#clockSwatches").addEventListener("click", (event) => {
+      if (!clockDraft) return;
+      const button = event.target.closest("[data-clock-color]");
+      if (!button) return;
+      const index = Number(button.dataset.clockColor);
+      if (!Number.isInteger(index) || index < 0 || index >= CLOCK_STYLES[clockDraft.styleIndex].themes.length) return;
+      const keyboardPick = event.detail === 0;
+      clockDraft.colorIndex = index;
+      renderClockPicker();
+      if (keyboardPick) {
+        const next = $("#clockSwatches [data-clock-color='" + index + "']");
+        if (next) next.focus({ preventScroll: true });
+      }
+    });
   }
 
   function handleAction(el) {
@@ -7413,7 +7676,8 @@
     $("#navHome").addEventListener("click", goHome);
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
-        if (!$("#cropLayer").classList.contains("hidden")) closeCropLayer();
+        if (!$("#clockLayer").classList.contains("hidden")) closeClockPicker();
+        else if (!$("#cropLayer").classList.contains("hidden")) closeCropLayer();
         else if (ocArtPlacement) cancelOcArtPlacement();
         else if (!$("#quickPanelLayer").classList.contains("hidden")) closeLayers();
         else if (state.menuOpen) setMainMenuState(false);
@@ -7436,6 +7700,7 @@
   async function init() {
     renderStatic();
     bindEvents();
+    initClockPicker();
     initSfx();
     setMainMenuState(false);
     updateClock();

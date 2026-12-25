@@ -13,11 +13,14 @@ clean, non-overlapping instance of each class is used as the master.
 | `shift.wav` | shimmering modal / page or context transition | 7.2574–7.7326 s | 475.2 ms |
 
 Masters: mono 16-bit PCM, 48 kHz, tiny DC removed, 1 ms edge fade, normalized to peak 0.9.
-The playback gains in `app.js` keep the short and shimmer sounds at a similar RMS level
-(roughly −27 to −29 dBFS) rather than making the transient-heavy `shift.wav` overpower them.
 `manifest.json` records the measurements. `tools/extract_feedback_assets.py` rebuilds them.
+The playback gains in `app.js` were recalibrated against the actual bundled BGM levels:
+`tap` and `reveal` sit near −36 dBFS RMS, and the brighter, transient-heavy `shift` near
+−40 dBFS RMS. They are deliberately subtle so feedback stays well underneath music at
+normal volume. Those gains are the only place to tune perceived feedback level.
 
 Site mapping: `reveal` for opening the main menu/quick folder or returning Home; `shift`
 for entering a primary destination, opening settings/music or positive confirmation; `tap`
-for ordinary buttons, toggles, back/cancel/close and backdrop dismissal. The speaker disc
-at the top of the home switches feedback off/on and remembers the preference locally.
+for ordinary buttons, toggles, back/cancel/close and backdrop dismissal. The checkbox in
+the page appearance settings switches feedback off/on and remembers the preference locally.
+The home keeps only its original gear and music discs.
