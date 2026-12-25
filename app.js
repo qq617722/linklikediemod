@@ -299,7 +299,42 @@
   const GALLERY_TAGS_KEY = "personal-site-gallery-tags-v1";
   const GALLERY_VIEW_KEY = "personal-site-gallery-view-v1";
   const GALLERY_PAGE_SIZE_KEY = "personal-site-gallery-page-size-v1";
-  const GALLERY_CATEGORIES = ["儿童画", "推活"];
+  const GALLERY_CATEGORIES_KEY = "personal-site-gallery-categories-v1";
+  const DEFAULT_GALLERY_CATEGORIES = ["儿童画", "推活"];
+  const GALLERY_CATEGORY_MAX_NAME = 12;
+  const GALLERY_CATEGORY_LIMIT = 20;
+  function cleanGalleryCategoryName(value) {
+    return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim();
+  }
+  function readGalleryCategories() {
+    let stored = null;
+    try { stored = JSON.parse(localStorage.getItem(GALLERY_CATEGORIES_KEY) || "null"); } catch (e) {}
+    if (!Array.isArray(stored)) stored = DEFAULT_GALLERY_CATEGORIES;
+    const names = [];
+    for (const raw of stored) {
+      if (typeof raw !== "string") continue;
+      const name = cleanGalleryCategoryName(raw);
+      if (!name || name === "全部" || Array.from(name).length > GALLERY_CATEGORY_MAX_NAME) continue;
+      if (names.some((item) => item.toLocaleLowerCase() === name.toLocaleLowerCase())) continue;
+      names.push(name);
+      if (names.length >= GALLERY_CATEGORY_LIMIT) break;
+    }
+    return names.length ? names : [...DEFAULT_GALLERY_CATEGORIES];
+  }
+  let galleryCategories = readGalleryCategories();
+  let galleryCategoryEditing = "";
+  let galleryCategoryDeleteArmed = "";
+  let galleryCategoryError = "";
+  let galleryCategoryReturnFocus = null;
+  function persistGalleryCategories() {
+    try { localStorage.setItem(GALLERY_CATEGORIES_KEY, JSON.stringify(galleryCategories)); } catch (e) {}
+  }
+  function galleryDefaultCategory() { return galleryCategories[0] || DEFAULT_GALLERY_CATEGORIES[0]; }
+  function galleryCategoryCanonical(value) {
+    const name = cleanGalleryCategoryName(value);
+    const lower = name.toLocaleLowerCase();
+    return galleryCategories.find((item) => item.toLocaleLowerCase() === lower) || galleryDefaultCategory();
+  }
   let galleryItems = [];
   let galleryDraft = [];
   let galleryView = "masonry";
@@ -575,7 +610,7 @@
 
   function buildGuestLocalData() {
     const data = {};
-    for (const key of [OC_KEY, NOVELS_KEY, COMMISSIONS_KEY, COMMISSION_VIEW_KEY, COMMISSION_TAGS_KEY, GALLERY_KEY, GALLERY_TAGS_KEY, GALLERY_VIEW_KEY, MUSIC_KEY]) {
+    for (const key of [OC_KEY, NOVELS_KEY, COMMISSIONS_KEY, COMMISSION_VIEW_KEY, COMMISSION_TAGS_KEY, GALLERY_KEY, GALLERY_TAGS_KEY, GALLERY_VIEW_KEY, GALLERY_CATEGORIES_KEY, MUSIC_KEY]) {
       try {
         const value = localStorage.getItem(key);
         if (value !== null) data[key] = value;
@@ -586,6 +621,7 @@
     if (home.wallpaper === "wallpaper-engine" && !(wallpaperEngineInfo && wallpaperEngineInfo.captured)) home.wallpaper = C.wallpapers[0].id;
     data[STORAGE_KEY] = JSON.stringify(home);
     data[COMMISSION_VIEW_KEY] = commissionView;
+    data[GALLERY_CATEGORIES_KEY] = JSON.stringify([...galleryCategories]);
     data[MUSIC_STATE_KEY] = JSON.stringify({ ...musicState, wantsPlay: true, autoSeason: true });
     return data;
   }
@@ -748,6 +784,18 @@
     let metas = [];
     try { metas = JSON.parse(localStorage.getItem(GALLERY_KEY) || "[]"); } catch (e) {}
     if (!Array.isArray(metas)) metas = [];
+    // Forward migration: a category referenced by an existing picture is never dropped,
+    // even if the separate category list was missing (older local data / older guest snapshot).
+    let categoriesChanged = false;
+    for (const meta of metas) {
+      if (!meta) continue;
+      const name = cleanGalleryCategoryName(meta.category);
+      if (!name || name === "全部" || Array.from(name).length > GALLERY_CATEGORY_MAX_NAME) continue;
+      if (galleryCategories.some((item) => item.toLocaleLowerCase() === name.toLocaleLowerCase())) continue;
+      if (galleryCategories.length < GALLERY_CATEGORY_LIMIT) { galleryCategories.push(name); categoriesChanged = true; }
+    }
+    if (categoriesChanged) persistGalleryCategories();
+    renderGalleryCategoryOptions();
     for (const meta of metas) {
       if (!meta || !meta.id) continue;
       try {
@@ -756,7 +804,7 @@
         if (guest || (record && record.blob)) {
           galleryItems.push({
             id: String(meta.id),
-            category: GALLERY_CATEGORIES.includes(meta.category) ? meta.category : "儿童画",
+            category: galleryCategoryCanonical(meta.category),
             tags: Array.isArray(meta.tags) ? meta.tags.map(String) : [],
             fileName: String(meta.fileName || ""),
             createdAt: Number(meta.createdAt) || 0,
@@ -773,7 +821,7 @@
     try {
       const metas = galleryItems.map((item) => ({
         id: item.id,
-        category: item.category || "儿童画",
+        category: galleryCategoryCanonical(item.category),
         tags: item.tags || [],
         fileName: item.fileName || "",
         createdAt: item.createdAt || 0,
@@ -3453,7 +3501,7 @@
 
   function tabsForSection(id) {
     if (id === "commissions" || id === "novels") return ["全部"];
-    if (id === "gallery") return ["全部", ...GALLERY_CATEGORIES];
+    if (id === "gallery") return ["全部", ...galleryCategories];
     const section = C.sections[id];
     return section && section.tabs && section.tabs.length ? section.tabs : ["全部"];
   }
@@ -4567,12 +4615,13 @@
   }
 
   function layerIsOpen() {
-    return !$("#clockLayer").classList.contains("hidden") || !$("#quickPanelLayer").classList.contains("hidden") || !$("#settingsLayer").classList.contains("hidden") || !$("#commissionUploadLayer").classList.contains("hidden") || !$("#commissionDetailLayer").classList.contains("hidden") || !$("#galleryUploadLayer").classList.contains("hidden") || !$("#galleryDetailLayer").classList.contains("hidden") || !$("#commissionPickLayer").classList.contains("hidden") || !$("#musicLayer").classList.contains("hidden") || !$("#contentEditorLayer").classList.contains("hidden") || !$("#ocEditorLayer").classList.contains("hidden") || !$("#novelStudioLayer").classList.contains("hidden");
+    return !$("#clockLayer").classList.contains("hidden") || !$("#galleryCategoryLayer").classList.contains("hidden") || !$("#quickPanelLayer").classList.contains("hidden") || !$("#settingsLayer").classList.contains("hidden") || !$("#commissionUploadLayer").classList.contains("hidden") || !$("#commissionDetailLayer").classList.contains("hidden") || !$("#galleryUploadLayer").classList.contains("hidden") || !$("#galleryDetailLayer").classList.contains("hidden") || !$("#commissionPickLayer").classList.contains("hidden") || !$("#musicLayer").classList.contains("hidden") || !$("#contentEditorLayer").classList.contains("hidden") || !$("#ocEditorLayer").classList.contains("hidden") || !$("#novelStudioLayer").classList.contains("hidden");
   }
 
   function closeLayers() {
     const hadSettings = !$("#settingsLayer").classList.contains("hidden");
     if (!$("#clockLayer").classList.contains("hidden")) closeClockPicker();
+    if (!$("#galleryCategoryLayer").classList.contains("hidden")) closeGalleryCategoryManager();
     if (!$("#contentEditorLayer").classList.contains("hidden")) closeContentEditorImmediately();
     if (!$("#ocEditorLayer").classList.contains("hidden")) closeOcEditorImmediately();
     if (!$("#novelStudioLayer").classList.contains("hidden")) closeNovelStudio(true);
@@ -4634,6 +4683,7 @@
   function goBack() {
     if (ocArtPlacement) { cancelOcArtPlacement(); return; }
     if (!$("#clockLayer").classList.contains("hidden")) { closeClockPicker(); return; }
+    if (!$("#galleryCategoryLayer").classList.contains("hidden")) { closeGalleryCategoryManager(); return; }
     if (!$("#quickPanelLayer").classList.contains("hidden")) { closeLayers(); return; }
     if (state.menuOpen) { setMainMenuState(false); return; }
     if (!$("#commissionPickLayer").classList.contains("hidden")) { closeCommissionPicker(); return; }
@@ -6070,7 +6120,7 @@
     return `<div class="commission-item${selected ? " is-selected" : ""}${pinned ? " is-pinned" : ""}" data-gallery-item="${esc(item.id)}">
       <button class="commission-card" type="button" data-gallery-open="${esc(item.id)}" aria-label="${esc((item.tags || []).join("、") || "相册图片")}">
         <span class="commission-photo"><img src="${esc(item.url)}" alt="相册图片" loading="lazy"></span>
-        <span class="commission-body"><span class="gallery-card-category">${esc(item.category || "儿童画")}</span>${tags ? `<span class="tag-list">${tags}</span>` : ""}</span>
+        <span class="commission-body"><span class="gallery-card-category">${esc(item.category || galleryDefaultCategory())}</span>${tags ? `<span class="tag-list">${tags}</span>` : ""}</span>
       </button>
       ${checkbox}${pinControl}
     </div>`;
@@ -6159,6 +6209,8 @@
     if (!active) { $("#galleryTagFilterPanel").classList.add("hidden"); return; }
     $("#galleryViewToggle").classList.toggle("hidden", !galleryItems.length);
     $$("#galleryViewToggle [data-gallery-view]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.galleryView === galleryView)));
+    const categoryManageBtn = $("#galleryCategoryManageBtn");
+    if (categoryManageBtn) categoryManageBtn.classList.toggle("hidden", READ_ONLY_SHARE);
     renderGalleryTagFilter();
     updateGalleryPager();
     updateGalleryBatchState();
@@ -6169,6 +6221,204 @@
     renderTabs(C.sections.gallery);
     if (state.section === "gallery") renderCards();
     else updateGalleryControls();
+  }
+
+  // ---------- Customizable gallery categories (大分类) ----------
+  function renderGalleryCategoryOptions() {
+    const optionHtml = galleryCategories.map((name) => `<option value="${esc(name)}">${esc(name)}</option>`).join("");
+    const batch = $("#galleryBatchCategorySelect");
+    if (batch) {
+      const previous = batch.value;
+      batch.innerHTML = optionHtml;
+      batch.value = galleryCategories.includes(previous) ? previous : galleryDefaultCategory();
+    }
+    const upload = $("#galleryUploadCategorySelect");
+    if (upload) {
+      const previous = upload.value;
+      upload.innerHTML = `<option value="">不设置</option>${optionHtml}`;
+      upload.value = previous === "" || galleryCategories.includes(previous) ? previous : "";
+    }
+    const detail = $("#galleryDetailCategory");
+    if (detail) {
+      const previous = detail.value;
+      const currentItem = galleryDetailId ? galleryItems.find((item) => item.id === galleryDetailId) : null;
+      detail.innerHTML = optionHtml;
+      detail.value = currentItem ? galleryCategoryCanonical(currentItem.category) : (galleryCategories.includes(previous) ? previous : galleryDefaultCategory());
+    }
+  }
+
+  function renderGalleryCategoryManager() {
+    const list = $("#galleryCategoryList");
+    if (!list) return;
+    const summary = $("#galleryCategorySummary");
+    if (summary) summary.textContent = `共 ${galleryCategories.length} 个大分类 · ${galleryItems.length} 张图片`;
+    const error = $("#galleryCategoryError");
+    if (error) {
+      error.textContent = galleryCategoryError;
+      error.classList.toggle("is-visible", !!galleryCategoryError);
+    }
+    list.innerHTML = galleryCategories.map((name, index) => {
+      const count = galleryItems.filter((item) => item.category === name).length;
+      const editing = galleryCategoryEditing === name;
+      const armed = galleryCategoryDeleteArmed === name;
+      const canDelete = galleryCategories.length > 1;
+      const fallback = galleryCategories.find((item) => item !== name) || galleryDefaultCategory();
+      const orb = `<span class="gallery-cat-orb gallery-cat-tone-${index % 5}" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span>`;
+      if (editing) {
+        return `<div class="gallery-category-row is-editing" data-gallery-category-row="${esc(name)}" role="listitem">
+          ${orb}
+          <form class="gallery-category-rename-form" data-gallery-category-rename-form="${esc(name)}">
+            <input id="galleryCategoryRenameInput" type="text" maxlength="${GALLERY_CATEGORY_MAX_NAME}" value="${esc(name)}" placeholder="新的分类名称" autocomplete="off" aria-label="「${esc(name)}」的新名称">
+            <button type="submit">保存</button>
+            <button type="button" data-gallery-category-rename-cancel>取消</button>
+          </form>
+        </div>`;
+      }
+      const hint = armed
+        ? (count ? `确认后 ${count} 张图片会移到「${esc(fallback)}」` : "空分类，确认后删除")
+        : `${count} 张图片`;
+      return `<div class="gallery-category-row${armed ? " is-armed" : ""}" data-gallery-category-row="${esc(name)}" role="listitem">
+        ${orb}
+        <span class="gallery-cat-copy"><strong>${esc(name)}</strong><small>${hint}</small></span>
+        <span class="gallery-cat-actions">
+          <button type="button" data-gallery-category-rename="${esc(name)}" aria-label="重命名大分类「${esc(name)}」">改名</button>
+          <button type="button" class="gallery-cat-delete${armed ? " is-armed" : ""}" data-gallery-category-delete="${esc(name)}" aria-label="${armed ? "确认删除" : "删除"}大分类「${esc(name)}」"${canDelete ? "" : " disabled"} title="${canDelete ? (count ? `删除分类，图片将移到「${esc(fallback)}」` : "删除空分类") : "至少保留一个大分类"}">${armed ? "确认删除" : "删除"}</button>
+        </span>
+      </div>`;
+    }).join("");
+  }
+
+  function setGalleryCategoryError(message) {
+    galleryCategoryError = String(message || "");
+    const error = $("#galleryCategoryError");
+    if (error) {
+      error.textContent = galleryCategoryError;
+      error.classList.toggle("is-visible", !!galleryCategoryError);
+    }
+  }
+
+  function refreshGalleryCategoryUI() {
+    renderGalleryCategoryOptions();
+    if (state.section === "gallery") {
+      renderTabs(C.sections.gallery);
+      if (state.ready) renderCards();
+    }
+    if (!$("#galleryCategoryLayer").classList.contains("hidden")) renderGalleryCategoryManager();
+  }
+
+  function openGalleryCategoryManager(trigger) {
+    if (READ_ONLY_SHARE) return;
+    const layer = $("#galleryCategoryLayer");
+    if (!layer) return;
+    galleryCategoryEditing = "";
+    galleryCategoryDeleteArmed = "";
+    galleryCategoryReturnFocus = trigger instanceof HTMLElement ? trigger : document.activeElement;
+    galleryCategoryError = "";
+    renderGalleryCategoryManager();
+    layer.classList.remove("hidden");
+    requestAnimationFrame(() => {
+      const input = $("#galleryCategoryNewInput");
+      if (input) input.focus({ preventScroll: true });
+    });
+  }
+
+  function closeGalleryCategoryManager() {
+    const layer = $("#galleryCategoryLayer");
+    if (!layer || layer.classList.contains("hidden")) return;
+    galleryCategoryEditing = "";
+    galleryCategoryDeleteArmed = "";
+    galleryCategoryError = "";
+    layer.classList.add("hidden");
+    const target = galleryCategoryReturnFocus;
+    galleryCategoryReturnFocus = null;
+    if (target && target.isConnected && !target.closest(".hidden")) {
+      try { target.focus({ preventScroll: true }); } catch (e) {}
+    }
+  }
+
+  function validateGalleryCategoryName(raw, exceptName = "") {
+    const name = cleanGalleryCategoryName(raw);
+    if (!name) return { error: "请先输入大分类名称。" };
+    if (name === "全部") return { error: "「全部」是保留的筛选名，请换一个名字。" };
+    if (Array.from(name).length > GALLERY_CATEGORY_MAX_NAME) return { error: `大分类名称最多 ${GALLERY_CATEGORY_MAX_NAME} 个字。` };
+    if (galleryCategories.some((item) => item !== exceptName && item.toLocaleLowerCase() === name.toLocaleLowerCase())) return { error: `大分类「${name}」已经存在了。` };
+    return { name };
+  }
+
+  function addGalleryCategory(raw) {
+    if (READ_ONLY_SHARE) return false;
+    const checked = validateGalleryCategoryName(raw);
+    if (checked.error) { setGalleryCategoryError(checked.error); return false; }
+    if (galleryCategories.length >= GALLERY_CATEGORY_LIMIT) { setGalleryCategoryError(`最多可以建立 ${GALLERY_CATEGORY_LIMIT} 个大分类。`); return false; }
+    galleryCategories.push(checked.name);
+    persistGalleryCategories();
+    galleryCategoryEditing = "";
+    galleryCategoryDeleteArmed = "";
+    galleryCategoryError = "";
+    state.tab = checked.name;
+    galleryPage = 1;
+    gallerySelected.clear();
+    galleryBatchDeleteArmed = false;
+    const input = $("#galleryCategoryNewInput");
+    if (input) input.value = "";
+    refreshGalleryCategoryUI();
+    toast(`已新增大分类「${checked.name}」。关闭管理后可上传图片并归入这一类。`);
+    return true;
+  }
+
+  function renameGalleryCategory(oldName, raw) {
+    if (READ_ONLY_SHARE || !galleryCategories.includes(oldName)) return false;
+    const checked = validateGalleryCategoryName(raw, oldName);
+    if (checked.error) { setGalleryCategoryError(checked.error); return false; }
+    if (checked.name === oldName) {
+      galleryCategoryEditing = "";
+      galleryCategoryError = "";
+      renderGalleryCategoryManager();
+      return true;
+    }
+    const nextName = checked.name;
+    galleryCategories = galleryCategories.map((item) => item === oldName ? nextName : item);
+    let moved = 0;
+    galleryItems.forEach((item) => { if (item.category === oldName) { item.category = nextName; moved += 1; } });
+    galleryDraft.forEach((draft) => { if (draft.category === oldName) draft.category = nextName; });
+    if (state.tab === oldName) state.tab = nextName;
+    if (galleryDetailId) {
+      const activeItem = activeGalleryItem();
+      if (activeItem) renderGalleryCategoryOptions();
+    }
+    galleryCategoryEditing = "";
+    galleryCategoryDeleteArmed = "";
+    galleryCategoryError = "";
+    persistGalleryCategories();
+    persistGalleryMeta();
+    refreshGalleryCategoryUI();
+    toast(moved ? `已把大分类「${oldName}」改名为「${nextName}」，同步更新 ${moved} 张图片。` : `已把空分类「${oldName}」改名为「${nextName}」。`);
+    return true;
+  }
+
+  function requestDeleteGalleryCategory(name) {
+    if (READ_ONLY_SHARE || !galleryCategories.includes(name)) return;
+    if (galleryCategories.length <= 1) { setGalleryCategoryError("至少需要保留一个大分类。"); return; }
+    if (galleryCategoryDeleteArmed !== name) {
+      galleryCategoryDeleteArmed = name;
+      galleryCategoryEditing = "";
+      setGalleryCategoryError("");
+      renderGalleryCategoryManager();
+      return;
+    }
+    const fallback = galleryCategories.find((item) => item !== name) || galleryDefaultCategory();
+    let moved = 0;
+    galleryItems.forEach((item) => { if (item.category === name) { item.category = fallback; moved += 1; } });
+    galleryDraft.forEach((draft) => { if (draft.category === name) draft.category = fallback; });
+    galleryCategories = galleryCategories.filter((item) => item !== name);
+    if (state.tab === name) state.tab = "全部";
+    if (galleryCategoryEditing === name) galleryCategoryEditing = "";
+    galleryCategoryDeleteArmed = "";
+    galleryCategoryError = "";
+    persistGalleryCategories();
+    persistGalleryMeta();
+    refreshGalleryCategoryUI();
+    toast(moved ? `已删除大分类「${name}」，${moved} 张图片已移到「${fallback}」。` : `已删除空分类「${name}」。`);
   }
 
   function goGalleryPage(action) {
@@ -6199,7 +6449,7 @@
       const tagsInput = row.querySelector(".gallery-draft-tags");
       const categorySelect = row.querySelector(".gallery-draft-category");
       if (tagsInput) draft.tags = parseGalleryTags(tagsInput.value);
-      if (categorySelect) draft.category = GALLERY_CATEGORIES.includes(categorySelect.value) ? categorySelect.value : "儿童画";
+      if (categorySelect) draft.category = galleryCategoryCanonical(categorySelect.value);
     });
   }
 
@@ -6220,7 +6470,7 @@
       <div class="commission-draft gallery-draft" data-draft-index="${index}">
         <img src="${esc(draft.url)}" alt="">
         <div class="commission-draft-fields">
-          <label class="gallery-draft-category-wrap"><span>大分类</span><select class="gallery-draft-category" aria-label="第 ${index + 1} 张的大分类">${GALLERY_CATEGORIES.map((category) => `<option value="${esc(category)}"${(draft.category || "儿童画") === category ? " selected" : ""}>${esc(category)}</option>`).join("")}</select></label>
+          <label class="gallery-draft-category-wrap"><span>大分类</span><select class="gallery-draft-category" aria-label="第 ${index + 1} 张的大分类">${galleryCategories.map((category) => `<option value="${esc(category)}"${(draft.category || galleryDefaultCategory()) === category ? " selected" : ""}>${esc(category)}</option>`).join("")}</select></label>
           <input class="gallery-draft-tags" type="text" value="${esc((draft.tags || []).join(", "))}" placeholder="自定义标签，逗号分隔" aria-label="第 ${index + 1} 张的标签">
           ${suggestedTags.length ? `<div class="commission-tag-choices compact">${suggestedTags.map((tag) => `<button class="commission-tag-choice${(draft.tags || []).includes(tag) ? " is-active" : ""}" type="button" data-gallery-draft-tag="${esc(tag)}" data-draft-index="${index}" aria-pressed="${(draft.tags || []).includes(tag)}">${esc(tag)}</button>`).join("")}</div>` : ""}
           <span class="commission-draft-file">${esc(draft.file.name)} · ${(draft.file.size / 1048576).toFixed(1)} MB</span>
@@ -6253,7 +6503,7 @@
     let skipped = 0;
     Array.from(files || []).forEach((file) => {
       if (!galleryFileIsImage(file) || file.size > 80 * 1024 * 1024) { skipped += 1; return; }
-      galleryDraft.push({ id: newGalleryId(), file, url: URL.createObjectURL(file), tags: [], category: "儿童画" });
+      galleryDraft.push({ id: newGalleryId(), file, url: URL.createObjectURL(file), tags: [], category: galleryDefaultCategory() });
     });
     renderGalleryDrafts();
     if (skipped) toast(`已忽略 ${skipped} 个不支持或超过 80MB 的文件。`);
@@ -6273,7 +6523,7 @@
   function applyGalleryUploadCategory() {
     if (!galleryDraft.length) { toast("先选择要上传的图片。"); return; }
     const category = $("#galleryUploadCategorySelect").value;
-    if (!GALLERY_CATEGORIES.includes(category)) { toast("请先选择要统一设置的大分类。"); return; }
+    if (!galleryCategories.includes(category)) { toast("请先选择要统一设置的大分类。"); return; }
     syncGalleryDraftFields();
     galleryDraft.forEach((draft) => { draft.category = category; });
     renderGalleryDrafts();
@@ -6294,7 +6544,7 @@
         await mediaPut(`gallery:${draft.id}`, { blob: draft.file, name: draft.file.name, type: draft.file.type || "image/png" });
         saved.push({
           id: draft.id,
-          category: GALLERY_CATEGORIES.includes(draft.category) ? draft.category : "儿童画",
+          category: galleryCategoryCanonical(draft.category),
           tags: parseGalleryTags((draft.tags || []).join(",")),
           fileName: draft.file.name,
           createdAt: Date.now(),
@@ -6327,7 +6577,7 @@
     const image = $("#galleryDetailImage");
     image.src = item.url;
     image.alt = "相册图片";
-    $("#galleryDetailCategory").value = item.category || "儿童画";
+    $("#galleryDetailCategory").value = galleryCategoryCanonical(item.category);
     $("#galleryDetailCategory").disabled = READ_ONLY_SHARE;
     $("#galleryDetailTags").value = (item.tags || []).join(", ");
     $("#galleryDetailTags").readOnly = READ_ONLY_SHARE;
@@ -6355,7 +6605,7 @@
     const item = activeGalleryItem();
     if (!item || READ_ONLY_SHARE) return;
     const category = $("#galleryDetailCategory").value;
-    item.category = GALLERY_CATEGORIES.includes(category) ? category : "儿童画";
+    item.category = galleryCategoryCanonical(category);
     item.tags = parseGalleryTags($("#galleryDetailTags").value);
     persistGalleryMeta();
     closeGalleryDetail();
@@ -6481,7 +6731,7 @@
   function applyGalleryBatchCategory() {
     if (!gallerySelected.size) { toast("先勾选要设置大分类的相册图片。"); return; }
     const category = $("#galleryBatchCategorySelect").value;
-    if (!GALLERY_CATEGORIES.includes(category)) return;
+    if (!galleryCategories.includes(category)) return;
     galleryItems.forEach((item) => { if (gallerySelected.has(item.id)) item.category = category; });
     galleryBatchDeleteArmed = false;
     persistGalleryMeta();
@@ -6559,16 +6809,17 @@
     toast("已恢复默认外观。");
   }
 
-  // Button feedback: three distinct interface sounds extracted from the owner's game recording.
-  // Mapping follows the observed game logic:
-  //   reveal = bring up the main interface / navigation sheet (long, rounded, sustained)
-  //   tap    = light switch, back, cancel or ordinary small button (short, crisp)
-  //   shift  = enter a page or confirm, open a dialog / switch context (medium shimmer)
-  // They are presentation feedback only: playback never changes what the control does.
+  // Button feedback: distinct interface sounds extracted from the owner's game recording.
+  // The site deliberately uses just two roles:
+  //   tap    = every normal click/confirm/switch/page entry: the short crisp “ding”
+  //   reveal = only returning: Back, Home from elsewhere, closing/cancelling a sheet or backdrop dismiss
+  //            (the longer cascading “swish / 哗啦” sound)
+  // shift.wav stays extracted in the library but is intentionally not mapped to any control.
+  // Feedback is presentation-only and never changes what the control does.
   const SFX_STORAGE_KEY = "personal-site-sfx-v1";
   const SFX_ASSETS = {
-    // Rebalanced after measuring the bundled BGM library: roughly −36 dBFS RMS for tap/reveal
-    // and −40 dBFS RMS for the brighter transient-heavy shimmer, well below music at normal volume.
+    // Rebalanced after measuring the bundled BGM library: tap/reveal sit near −36 dBFS RMS,
+    // well below music at normal volume. shift (reserved, unused) stays even lighter.
     reveal: { src: "assets/sfx/reveal.wav", gain: 0.105 },
     tap: { src: "assets/sfx/tap.wav", gain: 0.105 },
     shift: { src: "assets/sfx/shift.wav", gain: 0.18 }
@@ -6712,10 +6963,13 @@
   }
 
   function sfxKindFor(control) {
-    if (control.id === "navMenu") return control.getAttribute("aria-expanded") === "true" ? "tap" : "reveal";
-    if (control.id === "navHome") return state.section || state.ocId ? "reveal" : "tap";
-    if (control.matches("[data-action='quick-panel'], [data-action='home']")) return "reveal";
-    if (control.matches("#settingsBtn, #musicBtn, #sectionHelp, #heroClock, #clockStyleOpenBtn, .btn-primary, [data-section], [data-action='settings'], [data-action='editor'], [data-action='share-export']")) return "shift";
+    // Closing an already-open main menu is a return gesture; opening it is a normal click.
+    if (control.id === "navMenu") return control.getAttribute("aria-expanded") === "true" ? "reveal" : "tap";
+    // Home is only a return sound when it actually brings us back from somewhere else.
+    if (control.id === "navHome") return state.section || state.ocId || state.menuOpen || layerIsOpen() ? "reveal" : "tap";
+    // Back arrow, return-Home shortcuts, close/cancel buttons and inline rename cancel controls.
+    if (control.id === "navBack" || control.matches("[data-action='home'], [data-gallery-tag-cancel], [data-gallery-category-rename-cancel], [data-commission-tag-cancel], [data-music-rename-cancel]")) return "reveal";
+    if (/(Close|Cancel)(Btn)?$/.test(control.id || "")) return "reveal";
     return "tap";
   }
 
@@ -6733,9 +6987,9 @@
         sfxEmit(sfxKindFor(control), control.getAttribute("aria-label") || control.id || control.dataset.action || control.dataset.section || control.textContent.trim().replace(/\s+/g, " "));
         return;
       }
-      // Clicking the scrim / dialog backdrop is the game-like “dismiss” gesture.
+      // Clicking the scrim / dialog backdrop returns/dismisses, so it uses the longer swish.
       const target = event.target instanceof Element ? event.target : null;
-      if (target && target.matches(".layer, .menu-scrim")) sfxEmit("tap", "dismiss backdrop");
+      if (target && target.matches(".layer, .menu-scrim")) sfxEmit("reveal", "dismiss backdrop");
     }, true);
     const sfxCheckbox = $("#sfxEnabledInput");
     if (sfxCheckbox) sfxCheckbox.addEventListener("change", () => {
@@ -7517,6 +7771,52 @@
       galleryTagCreatorOpen = false;
       renderGalleryTagFilter();
     });
+    $("#galleryCategoryManageBtn").addEventListener("click", () => openGalleryCategoryManager($("#galleryCategoryManageBtn")));
+    $("#galleryCategoryCloseBtn").addEventListener("click", closeGalleryCategoryManager);
+    $("#galleryCategoryDoneBtn").addEventListener("click", closeGalleryCategoryManager);
+    $("#galleryCategoryLayer").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeGalleryCategoryManager(); });
+    $("#galleryCategoryAddForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      addGalleryCategory($("#galleryCategoryNewInput").value);
+    });
+    $("#galleryCategoryNewInput").addEventListener("input", () => { if (galleryCategoryError) setGalleryCategoryError(""); });
+    $("#galleryCategoryList").addEventListener("click", (event) => {
+      const rename = event.target.closest("[data-gallery-category-rename]");
+      if (rename) {
+        galleryCategoryEditing = rename.dataset.galleryCategoryRename || "";
+        galleryCategoryDeleteArmed = "";
+        galleryCategoryError = "";
+        renderGalleryCategoryManager();
+        requestAnimationFrame(() => {
+          const input = $("#galleryCategoryRenameInput");
+          if (input) { input.focus({ preventScroll: true }); input.select(); }
+        });
+        return;
+      }
+      if (event.target.closest("[data-gallery-category-rename-cancel]")) {
+        galleryCategoryEditing = "";
+        galleryCategoryError = "";
+        renderGalleryCategoryManager();
+        return;
+      }
+      const remove = event.target.closest("[data-gallery-category-delete]");
+      if (remove) requestDeleteGalleryCategory(remove.dataset.galleryCategoryDelete || "");
+    });
+    $("#galleryCategoryList").addEventListener("submit", (event) => {
+      const form = event.target.closest("[data-gallery-category-rename-form]");
+      if (!form) return;
+      event.preventDefault();
+      const input = form.querySelector("#galleryCategoryRenameInput");
+      renameGalleryCategory(form.dataset.galleryCategoryRenameForm || "", input ? input.value : "");
+    });
+    $("#galleryCategoryList").addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || event.target.id !== "galleryCategoryRenameInput") return;
+      event.preventDefault();
+      event.stopPropagation();
+      galleryCategoryEditing = "";
+      galleryCategoryError = "";
+      renderGalleryCategoryManager();
+    });
     $("#galleryViewToggle").addEventListener("click", (event) => {
       const button = event.target.closest("[data-gallery-view]");
       if (!button) return;
@@ -7577,7 +7877,7 @@
           button.setAttribute("aria-pressed", String(active));
         });
       } else if (event.target.classList.contains("gallery-draft-category")) {
-        draft.category = GALLERY_CATEGORIES.includes(event.target.value) ? event.target.value : "儿童画";
+        draft.category = galleryCategoryCanonical(event.target.value);
       }
     };
     $("#galleryDraftList").addEventListener("input", onGalleryDraftInput);
@@ -7677,6 +7977,7 @@
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         if (!$("#clockLayer").classList.contains("hidden")) closeClockPicker();
+        else if (!$("#galleryCategoryLayer").classList.contains("hidden")) closeGalleryCategoryManager();
         else if (!$("#cropLayer").classList.contains("hidden")) closeCropLayer();
         else if (ocArtPlacement) cancelOcArtPlacement();
         else if (!$("#quickPanelLayer").classList.contains("hidden")) closeLayers();

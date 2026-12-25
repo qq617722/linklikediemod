@@ -19,8 +19,10 @@ The playback gains in `app.js` were recalibrated against the actual bundled BGM 
 −40 dBFS RMS. They are deliberately subtle so feedback stays well underneath music at
 normal volume. Those gains are the only place to tune perceived feedback level.
 
-Site mapping: `reveal` for opening the main menu/quick folder or returning Home; `shift`
-for entering a primary destination, opening settings/music or positive confirmation; `tap`
-for ordinary buttons, toggles, back/cancel/close and backdrop dismissal. The checkbox in
-the page appearance settings switches feedback off/on and remembers the preference locally.
-The home keeps only its original gear and music discs.
+Site mapping (owner-tuned): `tap.wav` is the crisp “叮” for every normal click — opening
+menus and pages, buttons, toggles, swatches, confirmations and checkboxes. `reveal.wav` is
+the longer cascading “哗啦” reserved only for return gestures: Back, Home when returning
+from elsewhere, closing an open menu/sheet, Cancel/Close and backdrop dismissal. `shift.wav`
+remains available in the library but is intentionally not mapped to any control.
+The checkbox in the page appearance settings switches feedback off/on and remembers the
+preference locally. The home keeps only its original gear and music discs.

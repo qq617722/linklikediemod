@@ -7,8 +7,8 @@
   <meta name="description" content="一个正在搭建中的个人主页。">
   <title>你的名字｜个人主页</title>
   <meta name="robots" content="noindex,nofollow,noarchive">
-  <link rel="stylesheet" href="style.css?v=20261226-clock-customizer">
-  <link rel="stylesheet" href="share-guest.css?v=20261226-clock-customizer">
+  <link rel="stylesheet" href="style.css?v=20261226-gallery-categories">
+  <link rel="stylesheet" href="share-guest.css?v=20261226-gallery-categories">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -199,6 +199,7 @@
           <div class="commission-controls gallery-controls hidden" id="galleryControls">
             <button class="commission-upload-btn" id="galleryUploadOpenBtn" type="button">＋ 上传图片</button>
             <button class="commission-batch-toggle" id="galleryBatchToggleBtn" type="button">批量管理</button>
+            <button class="commission-category-manage-btn" id="galleryCategoryManageBtn" type="button" aria-haspopup="dialog" title="自定义新增、改名或删除相册大分类">＋ 大分类</button>
             <div class="commission-view-toggle" id="galleryViewToggle" role="group" aria-label="相册图片视图">
               <button type="button" data-gallery-view="masonry" aria-pressed="true">瀑布流</button>
               <button type="button" data-gallery-view="pages" aria-pressed="false">切页</button>
@@ -603,6 +604,32 @@
       </div>
     </div>
 
+    <div class="layer gallery-category-layer hidden" id="galleryCategoryLayer" role="dialog" aria-modal="true" aria-labelledby="galleryCategoryTitle">
+      <div class="gallery-category-dialog modal-pop">
+        <header class="gallery-category-head">
+          <div>
+            <small>ALBUM CATEGORIES</small>
+            <h2 id="galleryCategoryTitle">大分类管理</h2>
+            <p>自定义相册的大分类，让每一张收藏都有归处。</p>
+          </div>
+          <button class="gallery-category-close" id="galleryCategoryCloseBtn" type="button" aria-label="关闭大分类管理" title="关闭">×</button>
+        </header>
+        <div class="gallery-category-body">
+          <form class="gallery-category-add" id="galleryCategoryAddForm" autocomplete="off">
+            <input id="galleryCategoryNewInput" type="text" maxlength="12" placeholder="新增大分类，如：摄影、手绘、收藏" aria-label="新增大分类名称">
+            <button id="galleryCategoryAddBtn" type="submit">＋ 添加</button>
+          </form>
+          <p class="gallery-category-error" id="galleryCategoryError" role="alert"></p>
+          <div class="gallery-category-summary"><span id="galleryCategorySummary">共 2 个大分类</span><small>最多 20 个 · 每个最多 12 字</small></div>
+          <div class="gallery-category-list" id="galleryCategoryList" role="list" aria-label="已有大分类"></div>
+        </div>
+        <footer class="gallery-category-foot">
+          <span>改名会同步已有图片 · 删除分类不会删除图片</span>
+          <button class="btn-primary gallery-category-done" id="galleryCategoryDoneBtn" type="button">完成</button>
+        </footer>
+      </div>
+    </div>
+
     <div class="music-layer hidden" id="musicLayer" role="dialog" aria-modal="true" aria-label="音乐播放器">
       <header class="music-head">
         <div class="music-head-row">
@@ -743,6 +770,6 @@
   <noscript>这个首页需要启用 JavaScript 才能显示 content.js 中的内容。</noscript>
   <script src="content.js"></script>
   <script src="share-seed.js"></script>
-  <script src="share-bootstrap.js?v=20261226-clock-customizer"></script>
+  <script src="share-bootstrap.js?v=20261226-gallery-categories"></script>
 </body>
 </html>
