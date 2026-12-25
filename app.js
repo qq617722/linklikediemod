@@ -228,15 +228,15 @@
     const visibleHeight = window.visualViewport && window.visualViewport.height > 0
       ? window.visualViewport.height
       : viewportHeight;
-    const scale = Math.min(1.25, Math.max(.35, viewportWidth / 424));
+    // Fit the complete original-proportion canvas above Safari/Chrome's bottom controls.
+    const scale = Math.min(1.25, Math.max(.35, Math.min(viewportWidth / 424, visibleHeight / 920)));
     const designHeight = 920;
     const canvasHeight = designHeight * scale;
-    const toolbarAllowance = Math.max(0, viewportHeight - visibleHeight);
     root.style.setProperty("--phone-width", "424px");
     root.style.setProperty("--phone-height", `${designHeight}px`);
     root.style.setProperty("--phone-scale", String(scale));
     root.style.setProperty("--phone-top", `${Math.max(0, (visibleHeight - canvasHeight) / 2)}px`);
-    document.body.style.height = `${canvasHeight + toolbarAllowance}px`;
+    document.body.style.height = `${visibleHeight}px`;
     if (phone) phone.classList.remove("compact-canvas", "compact-tight");
   }
 
@@ -2497,6 +2497,19 @@
   }
 
   async function getWallpaperSourceSize(id) {
+    if (id.startsWith("theme:wallpaper:")) {
+      const asset = themeAssetFor(id);
+      if (!asset) return null;
+      const key = `theme-asset:${asset.url}`;
+      if (sourceSizeCache.has(key)) return sourceSizeCache.get(key);
+      try {
+        const size = asset.kind === "video" ? await loadVideoSize(asset.url) : await loadImageSize(asset.url);
+        sourceSizeCache.set(key, size);
+        return size;
+      } catch (e) {
+        return null;
+      }
+    }
     if (id === "asset-crop") {
       if (!pendingAssetCrop || !pendingAssetCrop.url) return null;
       try { return await loadImageSize(pendingAssetCrop.url); } catch (e) { return null; }
@@ -2656,7 +2669,28 @@
         video.style.height = "100%";
         video.style.objectFit = "cover";
         video.style.transform = "none";
+        video.style.transformOrigin = "center center";
+        const themeKey = presetWallpaperThemeKey(wall.id);
+        const applyThemeVideoCrop = () => {
+          if (settings.wallpaper !== wall.id || themeAssetFor(themeKey)?.url !== override.url) return;
+          const crop = cropFor(themeKey);
+          const painted = video.videoWidth > 0
+            && paintVideoCrop(video, crop, { width: video.videoWidth, height: video.videoHeight });
+          if (!painted) {
+            video.style.inset = "0";
+            video.style.width = "100%";
+            video.style.height = "100%";
+            video.style.left = "";
+            video.style.top = "";
+            video.style.objectFit = "cover";
+            video.style.transform = "none";
+            layer.style.backgroundColor = "";
+          }
+          applyCropRotation(layer, crop);
+        };
+        video.onloadedmetadata = applyThemeVideoCrop;
         if (video.getAttribute("src") !== override.url) video.src = override.url;
+        else applyThemeVideoCrop();
         video.play().catch(() => {});
       }
     } else if (override) {
@@ -2856,7 +2890,7 @@
     if ([...select.options].some((o) => o.value === current)) select.value = current;
   }
 
-  function cropIsAdjustable(id) { return id === "custom" || id === "wallpaper-engine" || id === "commission-art" || id === "asset-crop" || isOcCropTarget(id); }
+  function cropIsAdjustable(id) { return id === "custom" || id === "wallpaper-engine" || id === "commission-art" || id === "asset-crop" || isOcCropTarget(id) || (typeof id === "string" && id.startsWith("theme:wallpaper:")); }
 
   function updateRecropButton() {
     const id = $("#wallpaperSelect").value;
@@ -2873,9 +2907,13 @@
     const crop = draftCrop;
     let imageUrl = "";
     let isVideo = false;
+    const themeAsset = draftWallpaperId.startsWith("theme:wallpaper:") ? themeAssetFor(draftWallpaperId) : null;
     if (draftWallpaperId === "custom" && customWallpaper) {
       if (customWallpaper.kind === "video") isVideo = true;
       else imageUrl = customWallpaperUrl;
+    } else if (themeAsset) {
+      if (themeAsset.kind === "video") isVideo = true;
+      else imageUrl = themeAsset.url;
     } else if (draftWallpaperId === "wallpaper-engine") {
       imageUrl = `${wallpaperEngineUrl}${wallpaperEngineVersion ? `?v=${wallpaperEngineVersion}` : ""}`;
     } else if (draftWallpaperId === "commission-art") {
@@ -2891,9 +2929,10 @@
     $("#cropRotationInput").value = rotation;
     $("#cropRotationValue").textContent = `${rotation}°`;
     if (isVideo) {
+      const videoUrl = draftWallpaperId === "custom" ? customWallpaperUrl : imageUrl;
       canvas.classList.add("hidden");
       previewVideo.classList.remove("hidden");
-      if (previewVideo.getAttribute("src") !== customWallpaperUrl) previewVideo.src = customWallpaperUrl;
+      if (previewVideo.getAttribute("src") !== videoUrl) previewVideo.src = videoUrl;
       if (!paintVideoCrop(previewVideo, crop, cropSourceSize)) {
         previewVideo.style.inset = "0";
         previewVideo.style.width = "100%";
@@ -2992,6 +3031,13 @@
       $("#cropRatioText").textContent = "取景框与自我介绍图片为同一比例（115 : 56）";
       $("#wallpaperCropFrame").style.aspectRatio = "115 / 56";
       $("#wallpaperCropFrame").setAttribute("aria-label", "自我介绍图片的固定比例裁剪区域");
+    } else if (id.startsWith("theme:wallpaper:")) {
+      const themeAsset = themeAssetFor(id);
+      const phoneWidth = Math.max(1, ($("#app") && $("#app").clientWidth) || 424);
+      $("#cropTitle").textContent = themeAsset && themeAsset.kind === "video" ? "裁剪默认视频壁纸" : "裁剪预设壁纸";
+      $("#cropRatioText").textContent = `取景框与状态栏下方到菜单之间的壁纸显示区域同比例（${phoneWidth} : 760）· 拖动、缩放、旋转后取景`;
+      $("#wallpaperCropFrame").style.aspectRatio = `${phoneWidth} / 760`;
+      $("#wallpaperCropFrame").setAttribute("aria-label", "默认视频壁纸的裁剪区域");
     } else if (isCommissionArt) {
       $("#cropTitle").textContent = "裁剪约稿按钮背景图";
       $("#cropRatioText").textContent = "取景框与约稿展示大横幅为同一比例";
@@ -3122,6 +3168,15 @@
         closeCropLayer();
         toast("裁剪图片失败：" + (e.message || e));
       }
+      return;
+    }
+    if (draftWallpaperId.startsWith("theme:wallpaper:")) {
+      const themeKey = draftWallpaperId;
+      settings.wallpaperCrops[themeKey] = { ...draftCrop };
+      persistSettings();
+      if (settings.wallpaper === themeKey.slice("theme:wallpaper:".length)) applySettings();
+      closeCropLayer();
+      toast("默认壁纸取景已保存。");
       return;
     }
     if (isOcCropTarget(draftWallpaperId)) {
@@ -4352,7 +4407,7 @@
       const detail = asset
         ? (isVideo ? "默认视频 · 已应用" : "默认图片 · 已应用")
         : (isGraduation ? "默认占位 · 可上传视频（MP4 / WebM）" : "默认占位 · 可上传图片");
-      return { key, title: wall.name, detail, background, custom: !!asset, reset: false, video: isGraduation, label: isGraduation ? (asset ? "更换视频/图片" : "上传视频/图片") : (asset ? "更换" : "上传") };
+      return { key, title: wall.name, detail, background, custom: !!asset, reset: false, video: isGraduation, canCrop: isVideo, label: isGraduation ? (asset ? "更换视频/图片" : "上传视频/图片") : (asset ? "更换" : "上传") };
     });
     const leftAsset = themeAssetFor(GACHA_LEFT_THEME_KEY);
     const rightAsset = themeAssetFor(GACHA_RIGHT_THEME_KEY);
@@ -4371,6 +4426,7 @@
       <span class="theme-asset-copy"><strong>${esc(row.title)}</strong><small>${esc(row.detail)}</small></span>
       <span class="theme-asset-actions">
         <button type="button" data-theme-asset-pick="${esc(row.key)}"${row.video ? ' data-theme-asset-video="1"' : ""}>${row.label}</button>
+        ${row.canCrop ? `<button type="button" data-theme-asset-crop="${esc(row.key)}">裁剪视频</button>` : ""}
         <button type="button" data-theme-asset-pick-commission="${esc(row.key)}">选取稿件</button>
         ${row.reset && row.custom ? `<button type="button" data-theme-asset-reset="${esc(row.key)}">恢复默认</button>` : ""}
       </span>
@@ -4378,7 +4434,15 @@
   }
 
   function themeCropSpec(key) {
-    if (key.startsWith("theme:wallpaper:")) return { title: "裁剪预设壁纸", aspect: 424 / 760, ratioText: "裁剪范围是状态栏下方到菜单圆角之间的壁纸显示区域 · 可拖动、缩放、旋转" };
+    if (key.startsWith("theme:wallpaper:")) {
+      const phoneWidth = ($("#app") && $("#app").clientWidth) || 424;
+      const aspect = phoneWidth / 760;
+      return {
+        title: "裁剪预设壁纸",
+        aspect,
+        ratioText: `裁剪范围是状态栏下方到菜单之间的壁纸显示区域（${phoneWidth} : 760）· 可拖动、缩放、旋转`,
+      };
+    }
     // The home menu is display:none while settings is open, so measure from the phone's fixed layout
     // (424px desktop frame / 100vw mobile) instead of querying hidden elements.
     const phoneWidth = ($("#app") && $("#app").clientWidth) || 424;
@@ -4411,9 +4475,12 @@
         const old = themeAssets.get(key);
         if (old && old.owned && old.url.startsWith("blob:")) { try { URL.revokeObjectURL(old.url); } catch (e) {} }
         themeAssets.set(key, { url: URL.createObjectURL(file), name: canonical, owned: true, kind: "video", type: file.type || "video/mp4" });
+        settings.wallpaperCrops[key] = { ...cropDefaultFor(key) };
+        persistSettings();
         renderThemeAssetControls();
         if (settings.wallpaper === "graduation") applySettings();
         toast("「103毕业」默认视频已更新。发布游客站后会一起导出。");
+        openCropLayer(key).catch(() => toast("视频已保存，但裁剪预览打开失败。"));
       } catch (e) { toast("保存视频失败：" + (e.message || e)); }
       return;
     }
@@ -4447,6 +4514,10 @@
       const old = themeAssets.get(key);
       if (old && old.owned && old.url.startsWith("blob:")) { try { URL.revokeObjectURL(old.url); } catch (e) {} }
       themeAssets.delete(key);
+      if (settings.wallpaperCrops && settings.wallpaperCrops[key]) {
+        delete settings.wallpaperCrops[key];
+        persistSettings();
+      }
       renderThemeAssetControls();
       applyGachaTheme();
       if (key.startsWith("theme:wallpaper:") && settings.wallpaper === key.slice("theme:wallpaper:".length)) applySettings();
@@ -6394,6 +6465,11 @@
     $("#settingsForm").addEventListener("submit", saveSettingsFromForm);
     $("#settingsReset").addEventListener("click", resetSettings);
     $("#themeAssetControls").addEventListener("click", (event) => {
+      const cropVideo = event.target.closest("[data-theme-asset-crop]");
+      if (cropVideo) {
+        openCropLayer(cropVideo.dataset.themeAssetCrop).catch(() => toast("读取视频失败，请重新选择视频。"));
+        return;
+      }
       const commissionPick = event.target.closest("[data-theme-asset-pick-commission]");
       if (commissionPick) {
         const key = commissionPick.dataset.themeAssetPickCommission;
