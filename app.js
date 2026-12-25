@@ -6809,25 +6809,24 @@
     toast("已恢复默认外观。");
   }
 
-  // Button feedback: distinct interface sounds extracted from the owner's game recording.
-  // The site deliberately uses just two roles:
-  //   tap    = every normal click/confirm/switch/page entry: the short crisp “ding”
-  //   reveal = only returning: Back, Home from elsewhere, closing/cancelling a sheet or backdrop dismiss
-  //            (the longer cascading “swish / 哗啦” sound)
-  // shift.wav stays extracted in the library but is intentionally not mapped to any control.
+  // Button feedback: three distinct interface sounds extracted from the owner's game recording.
+  // The extracted filenames are historical IDs, NOT their perceived roles. The owner-confirmed mapping is:
+  //   ding   (assets/sfx/reveal.wav) = the clear ringing “叮” for every ordinary click/confirm/switch/page entry
+  //   rustle (assets/sfx/tap.wav)    = the “哗啦” for returning: Back, Home from elsewhere, Cancel/Close, backdrop dismiss
+  //   menu   (assets/sfx/shift.wav)  = the longer, brighter special sound exclusively for opening the main menu
   // Feedback is presentation-only and never changes what the control does.
   const SFX_STORAGE_KEY = "personal-site-sfx-v1";
   const SFX_ASSETS = {
-    // Rebalanced after measuring the bundled BGM library: tap/reveal sit near −36 dBFS RMS,
-    // well below music at normal volume. shift (reserved, unused) stays even lighter.
-    reveal: { src: "assets/sfx/reveal.wav", gain: 0.105 },
-    tap: { src: "assets/sfx/tap.wav", gain: 0.105 },
-    shift: { src: "assets/sfx/shift.wav", gain: 0.18 }
+    // Gains were calibrated against the measured bundled BGM library: ding and rustle sit near
+    // −36 dBFS RMS, and the brighter menu sound is kept even lower so it never covers the music.
+    ding: { src: "assets/sfx/reveal.wav", gain: 0.105 },
+    rustle: { src: "assets/sfx/tap.wav", gain: 0.105 },
+    menu: { src: "assets/sfx/shift.wav", gain: 0.18 }
   };
   const sfxState = {
     enabled: true, context: null, output: null, raw: {}, buffers: {}, prefetch: null,
     decoding: null, played: [], error: "",
-    gains: { reveal: SFX_ASSETS.reveal.gain, tap: SFX_ASSETS.tap.gain, shift: SFX_ASSETS.shift.gain }
+    gains: { ding: SFX_ASSETS.ding.gain, rustle: SFX_ASSETS.rustle.gain, menu: SFX_ASSETS.menu.gain }
   };
   try {
     const savedSfx = JSON.parse(localStorage.getItem(SFX_STORAGE_KEY) || "null");
@@ -6963,14 +6962,15 @@
   }
 
   function sfxKindFor(control) {
-    // Closing an already-open main menu is a return gesture; opening it is a normal click.
-    if (control.id === "navMenu") return control.getAttribute("aria-expanded") === "true" ? "reveal" : "tap";
-    // Home is only a return sound when it actually brings us back from somewhere else.
-    if (control.id === "navHome") return state.section || state.ocId || state.menuOpen || layerIsOpen() ? "reveal" : "tap";
+    // The bottom-center main-menu button is the one and only control with the long, bright signature sound
+    // when opening. Closing that same menu is a return gesture and uses 哗啦.
+    if (control.id === "navMenu") return control.getAttribute("aria-expanded") === "true" ? "rustle" : "menu";
+    // The Home disc is a return-to-home control and always uses 哗啦, just like the Back arrow.
+    if (control.id === "navHome") return "rustle";
     // Back arrow, return-Home shortcuts, close/cancel buttons and inline rename cancel controls.
-    if (control.id === "navBack" || control.matches("[data-action='home'], [data-gallery-tag-cancel], [data-gallery-category-rename-cancel], [data-commission-tag-cancel], [data-music-rename-cancel]")) return "reveal";
-    if (/(Close|Cancel)(Btn)?$/.test(control.id || "")) return "reveal";
-    return "tap";
+    if (control.id === "navBack" || control.matches("[data-action='home'], [data-gallery-tag-cancel], [data-gallery-category-rename-cancel], [data-commission-tag-cancel], [data-music-rename-cancel]")) return "rustle";
+    if (/(Close|Cancel)(Btn)?$/.test(control.id || "")) return "rustle";
+    return "ding";
   }
 
   function initSfx() {
@@ -6987,20 +6987,20 @@
         sfxEmit(sfxKindFor(control), control.getAttribute("aria-label") || control.id || control.dataset.action || control.dataset.section || control.textContent.trim().replace(/\s+/g, " "));
         return;
       }
-      // Clicking the scrim / dialog backdrop returns/dismisses, so it uses the longer swish.
+      // Clicking the scrim / dialog backdrop returns/dismisses, so it uses the rustling 哗啦.
       const target = event.target instanceof Element ? event.target : null;
-      if (target && target.matches(".layer, .menu-scrim")) sfxEmit("reveal", "dismiss backdrop");
+      if (target && target.matches(".layer, .menu-scrim")) sfxEmit("rustle", "dismiss backdrop");
     }, true);
     const sfxCheckbox = $("#sfxEnabledInput");
     if (sfxCheckbox) sfxCheckbox.addEventListener("change", () => {
       if (!sfxCheckbox.checked) {
-        // Audible confirmation while switching off; switching on previews the crisp tap afterwards.
-        sfxEmit("tap", "sound off");
+        // Audible confirmation while switching off; switching on previews ding afterwards.
+        sfxEmit("ding", "sound off");
         sfxSetEnabled(false);
       } else {
         sfxSetEnabled(true);
         sfxUnlock();
-        sfxEmit("tap", "sound on");
+        sfxEmit("ding", "sound on");
       }
     });
     sfxPrefetch();
