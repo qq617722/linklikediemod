@@ -43,7 +43,8 @@
   }
 
   const script = document.createElement("script");
-  script.src = "app.js";
+  const loaderVersion = new URL(document.currentScript.src).searchParams.get("v") || (seed && seed.version) || "0";
+  script.src = "app.js?v=" + encodeURIComponent(loaderVersion);
   script.onload = () => { status.loaded = true; };
   script.onerror = () => { status.ok = false; status.error = "app.js failed to load"; };
   document.body.appendChild(script);
