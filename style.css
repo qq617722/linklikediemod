@@ -2276,3 +2276,145 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .novel-subsection-card > .novel-subsection-code,
 .novel-subsection-card > strong,
 .novel-subsection-card > small { display: none; }
+
+/* P1 · milky gradient discs and gradient line icons for the two home utility buttons. */
+.round-btn {
+  color: #4f91d4;
+  border-color: rgba(255, 255, 255, .96);
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, .98) 0 12%, transparent 42%),
+    linear-gradient(145deg, rgba(251, 253, 255, .94) 0%, rgba(235, 247, 255, .88) 52%, rgba(218, 235, 255, .82) 100%);
+  box-shadow: 0 3px 0 rgba(231, 219, 208, .58), 0 6px 14px rgba(82, 78, 121, .22), inset 0 1px 0 rgba(255, 255, 255, .98);
+}
+.round-btn:hover { background: linear-gradient(145deg, #fff 0%, #f0f8ff 55%, #dceeff 100%); }
+.round-btn svg { fill: none; stroke-width: 1.95; }
+#settingsBtn svg { stroke: url(#roundGearGrad); filter: drop-shadow(0 1px 1px rgba(74, 127, 208, .2)); }
+#musicBtn svg { stroke: url(#roundMusicGrad); filter: drop-shadow(0 1px 1px rgba(74, 145, 208, .2)); }
+
+/* P2/P3 · richer game-style shortcut illustrations, pastel gradients and a phone-folder More tile. */
+.quick-btn {
+  height: 66px;
+  gap: 1px;
+  overflow: hidden;
+  border-color: rgba(255, 255, 255, .96);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 18% 10%, rgba(255, 255, 255, .98) 0 16%, transparent 48%),
+    linear-gradient(150deg, #fbfdff 0%, #f0f8ff 56%, var(--quick-soft, #e1f1ff) 100%);
+  box-shadow: 0 3px 0 rgba(143, 125, 111, .2), 0 5px 10px rgba(86, 72, 62, .12), inset 0 1px 0 rgba(255, 255, 255, .98);
+}
+.quick-btn:hover { background: linear-gradient(150deg, #fff 0%, #f5fbff 56%, var(--quick-soft, #e1f1ff) 100%); }
+.quick-tone-oc { --quick-soft: #d9efff; }
+.quick-tone-novel { --quick-soft: #e2ebff; }
+.quick-tone-commission { --quick-soft: #fff0dd; }
+.quick-tone-gallery { --quick-soft: #d7f1ff; }
+.quick-tone-journal { --quick-soft: #ffead6; }
+.quick-tone-about { --quick-soft: #ffe2ed; }
+.quick-tone-links { --quick-soft: #d9f5f5; }
+.quick-btn svg.quick-art { width: 30px; height: 30px; overflow: visible; stroke-width: 1.85; filter: drop-shadow(0 1px 1px rgba(82, 112, 158, .13)); }
+.quick-label { margin-top: 0; color: #557696; font-size: 9.5px; font-weight: 800; letter-spacing: .015em; }
+.quick-btn.is-more {
+  color: #fff;
+  border-color: rgba(255, 255, 255, .52);
+  background:
+    radial-gradient(circle at 22% 14%, rgba(255, 255, 255, .3) 0 12%, transparent 40%),
+    linear-gradient(150deg, rgba(91, 111, 153, .78) 0%, rgba(105, 102, 148, .7) 56%, rgba(116, 91, 148, .72) 100%);
+  box-shadow: 0 3px 0 rgba(65, 57, 96, .28), 0 6px 12px rgba(69, 55, 91, .24), inset 0 1px 0 rgba(255, 255, 255, .3);
+  -webkit-backdrop-filter: blur(7px) saturate(1.1);
+  backdrop-filter: blur(7px) saturate(1.1);
+}
+.quick-btn.is-more:hover { background: linear-gradient(150deg, rgba(101, 124, 171, .84) 0%, rgba(118, 111, 164, .78) 56%, rgba(131, 103, 163, .78) 100%); }
+.quick-btn.is-more .quick-label { color: #fff; text-shadow: 0 1px 2px rgba(44, 48, 92, .25); }
+.quick-btn.is-more svg.quick-art { width: 32px; height: 32px; filter: drop-shadow(0 2px 2px rgba(45, 48, 89, .2)); }
+
+/* P3 · More opens as a translucent phone folder instead of a plain dialog grid. */
+.quick-sheet {
+  width: min(306px, 86%);
+  padding: 28px 17px 18px;
+  border: 1px solid rgba(255, 255, 255, .4);
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(170, 213, 255, .28), transparent 42%),
+    linear-gradient(145deg, rgba(74, 91, 131, .62), rgba(89, 81, 125, .55) 56%, rgba(105, 82, 122, .58));
+  box-shadow: 0 22px 55px rgba(37, 33, 65, .38), inset 0 1px 0 rgba(255, 255, 255, .32);
+  -webkit-backdrop-filter: blur(24px) saturate(1.25);
+  backdrop-filter: blur(24px) saturate(1.25);
+}
+.quick-sheet .sheet-caption { color: rgba(255, 255, 255, .74); font-size: 8px; letter-spacing: .18em; }
+.quick-sheet .sheet-caption span { color: rgba(255, 255, 255, .72); font-size: 8px; }
+.quick-sheet .layer-x { color: #fff; background: rgba(255, 255, 255, .14); }
+.quick-sheet .layer-x:hover { background: rgba(255, 255, 255, .26); }
+.quick-panel-grid { gap: 9px; }
+.quick-panel-btn {
+  min-height: 82px;
+  gap: 6px;
+  border-color: rgba(255, 255, 255, .94);
+  border-radius: 18px;
+  background: linear-gradient(150deg, rgba(255, 255, 255, .95) 0%, rgba(232, 243, 255, .82) 58%, rgba(220, 230, 250, .8) 100%);
+  color: #5c80a6;
+  font-size: 10px;
+  box-shadow: 0 3px 0 rgba(51, 53, 93, .14), 0 6px 12px rgba(48, 45, 78, .15), inset 0 1px 0 #fff;
+}
+.quick-panel-btn:hover { background: linear-gradient(150deg, #fff 0%, #eef8ff 58%, #e0eaff 100%); }
+.quick-panel-btn svg { width: 28px; height: 28px; filter: drop-shadow(0 1px 1px rgba(82, 116, 166, .13)); }
+
+/* P4/P5 · bring the OC and story archive banners closer to the game's saturated gradients,
+   glassy highlight bands, network ornament and film-strip block. */
+.hero-card {
+  min-height: 82px;
+  padding: 11px 18px;
+  border: 2px solid rgba(255, 255, 255, .72);
+  border-radius: 17px;
+  box-shadow: 0 4px 0 rgba(135, 111, 92, .16), 0 7px 13px rgba(73, 60, 44, .17), inset 0 1px 0 rgba(255, 255, 255, .42), inset 0 -8px 18px rgba(69, 94, 108, .08);
+}
+.hero-primary {
+  background:
+    linear-gradient(112deg, transparent 0 48%, rgba(255, 255, 255, .13) 48.4% 49.5%, transparent 49.8%),
+    radial-gradient(circle at 16% 18%, rgba(230, 255, 245, .56) 0 8%, transparent 32%),
+    linear-gradient(108deg, #93e4ca 0%, #65d0b0 44%, #45b699 100%);
+}
+.hero-story {
+  background:
+    linear-gradient(158deg, transparent 0 42%, rgba(255, 255, 255, .12) 42.3% 43.4%, transparent 43.7%),
+    radial-gradient(circle at 26% 0%, rgba(255, 241, 219, .65) 0 10%, transparent 38%),
+    linear-gradient(108deg, #f2c99c 0%, #e3aa75 47%, #ce925f 100%);
+}
+.hero-primary::after {
+  content: "";
+  position: absolute;
+  right: -44px;
+  bottom: -78px;
+  width: 174px;
+  height: 174px;
+  border: 1px solid rgba(255, 255, 255, .17);
+  border-radius: 50%;
+  box-shadow: 0 0 0 15px rgba(255, 255, 255, .08), 0 0 0 16px rgba(255, 255, 255, .13), 0 0 0 40px rgba(255, 255, 255, .05);
+  pointer-events: none;
+}
+.hero-net { width: 142px; height: 100px; top: -3px; left: 5px; opacity: 1; filter: drop-shadow(0 1px 2px rgba(37, 122, 113, .15)); }
+.hero-kicker { font-size: 8.5px; font-weight: 700; letter-spacing: .18em; opacity: .9; text-shadow: 0 1px 2px rgba(62, 93, 83, .22); }
+.hero-copy { gap: 2px; text-shadow: 0 1px 1px rgba(52, 100, 86, .2), 0 3px 7px rgba(50, 80, 79, .16); }
+.hero-copy strong { font-size: 26px; font-weight: 900; letter-spacing: .045em; line-height: 1.15; text-shadow: 0 1px 0 rgba(255, 255, 255, .38), 0 3px 8px rgba(44, 99, 89, .26); }
+.hero-copy small { font-size: 9px; opacity: .9; }
+.film-strip {
+  top: 9px;
+  bottom: 9px;
+  left: 18px;
+  width: 46px;
+  border: 1px solid rgba(255, 255, 255, .54);
+  border-left: 6px dotted rgba(255, 255, 255, .68);
+  border-right: 6px dotted rgba(255, 255, 255, .68);
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(255, 234, 199, .12), rgba(199, 123, 74, .13));
+  color: rgba(255, 255, 255, .8);
+  font-size: 20px;
+  line-height: 1;
+  text-shadow: 0 2px 3px rgba(148, 91, 54, .22);
+}
+.hero-story::before { left: 77px; right: 50%; opacity: .85; }
+
+/* P6 · soften the stair-stepped gacha silhouettes with glassy inner rims instead of hard cut edges. */
+.promo-card.promo-gacha .gacha-mode {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .46), inset 0 0 0 1px rgba(255, 255, 255, .22), inset 0 0 17px rgba(255, 255, 255, .16);
+}
+.promo-card.promo-gacha .gacha-right { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 1px rgba(255, 255, 255, .18), inset 0 0 16px rgba(186, 207, 255, .16); }

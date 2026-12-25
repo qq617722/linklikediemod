@@ -36,6 +36,62 @@
 
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   const icon = (name) => ICONS[name] || ICONS.star;
+  // Home tiles use a richer, pastel-gradient line-art set in the spirit of the game menu icons.
+  const QUICK_ART = {
+    user: `<svg class="quick-art quick-art-oc" viewBox="0 0 32 32" aria-hidden="true">
+      <circle cx="16" cy="10" r="4.2" fill="#fff" fill-opacity=".72" stroke="url(#quickOcGrad)" stroke-width="2"/>
+      <path d="M8.2 26c.5-4.8 3.3-7.7 7.8-7.7s7.3 2.9 7.8 7.7Z" fill="url(#quickOcGrad)" fill-opacity=".24" stroke="url(#quickOcGrad)" stroke-width="2"/>
+      <circle cx="6.4" cy="13.2" r="2.3" fill="#fff" stroke="url(#quickOcGrad)" stroke-width="1.7"/>
+      <circle cx="25.6" cy="13.2" r="2.3" fill="#fff" stroke="url(#quickOcGrad)" stroke-width="1.7"/>
+      <path d="M5 21.6c.2-1.8 1.1-3 2.5-3.5M27 21.6c-.2-1.8-1.1-3-2.5-3.5" fill="none" stroke="url(#quickOcGrad)" stroke-width="2"/>
+      <circle cx="16" cy="6.4" r="1" fill="#8ce4ff" stroke="none"/>
+    </svg>`,
+    note: `<svg class="quick-art quick-art-novel" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="6" y="3.2" width="21" height="25.6" rx="4.2" fill="#f2faff" stroke="url(#quickNovelGrad)" stroke-width="2"/>
+      <path d="M11.2 4v24" fill="none" stroke="url(#quickNovelGrad)" stroke-width="1.8"/>
+      <path d="M15.5 10h7.2M15.5 15h6M15.5 20h4.2" fill="none" stroke="url(#quickNovelGrad)" stroke-width="1.9"/>
+      <path d="M6 9.5H3.3v3.7H6M6 17H3.3v3.7H6" fill="#dceffd" stroke="url(#quickNovelGrad)" stroke-width="1.4"/>
+      <circle cx="13.2" cy="8" r="1" fill="#78cdf3" stroke="none"/><circle cx="13.2" cy="16" r="1" fill="#629be9" stroke="none"/><circle cx="13.2" cy="23" r="1" fill="#806fe2" stroke="none"/>
+    </svg>`,
+    star: `<svg class="quick-art quick-art-commission" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="m12.2 19.6-2.4 9 5.9-3 6.3 3-2.2-9.1" fill="#ffd7a4" stroke="url(#quickCommissionGrad)" stroke-width="1.9"/>
+      <circle cx="16" cy="12.5" r="8" fill="#fff8ee" stroke="url(#quickCommissionGrad)" stroke-width="2"/>
+      <path d="m16 7.2 1.45 3.3 3.55.43-2.63 2.45.72 3.5L16 15.15l-3.09 1.73.72-3.5L11 10.93l3.55-.43Z" fill="url(#quickCommissionGrad)" fill-opacity=".72" stroke="url(#quickCommissionGrad)" stroke-width="1.1"/>
+      <circle cx="11.2" cy="12.1" r=".9" fill="#fff" stroke="none"/>
+    </svg>`,
+    image: `<svg class="quick-art quick-art-gallery" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="3.6" y="5.8" width="22" height="20.6" rx="4.4" fill="#f1fbff" stroke="url(#quickGalleryGrad)" stroke-width="2"/>
+      <circle cx="10.4" cy="12" r="2.1" fill="#ffd17f" stroke="url(#quickGalleryGrad)" stroke-width="1.3"/>
+      <path d="m7 23 6.3-6.2 4.1 4 2.9-2.4 4.3 4.6" fill="none" stroke="url(#quickGalleryGrad)" stroke-width="2"/>
+      <path d="m25 2.8 1.05 2.7 2.7 1.05-2.7 1.05L25 10.3l-1.05-2.7-2.7-1.05 2.7-1.05Z" fill="#ffd374" stroke="none"/>
+    </svg>`,
+    book: `<svg class="quick-art quick-art-journal" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="5" y="3.6" width="22" height="24.8" rx="4" fill="#fffaf1" stroke="url(#quickJournalGrad)" stroke-width="2"/>
+      <path d="M10.4 4v24" fill="none" stroke="url(#quickJournalGrad)" stroke-width="1.8"/>
+      <path d="M14.5 11h7M14.5 16h5.8M14.5 21h4.5" fill="none" stroke="url(#quickJournalGrad)" stroke-width="1.9"/>
+      <path d="M19 4v7l3-1.8 3 1.8V4" fill="#ffd28e" stroke="url(#quickJournalGrad)" stroke-width="1.2"/>
+      <path d="M7.7 9.2h.1M7.7 15.6h.1M7.7 22h.1" fill="none" stroke="#ef9a80" stroke-width="2.2"/>
+    </svg>`,
+    heart: `<svg class="quick-art quick-art-about" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M16 27.2S3.9 20 3.9 11.2C3.9 7.3 6.8 4.3 10.4 4.3c2.4 0 4.5 1.2 5.6 3.2 1.2-2 3.3-3.2 5.6-3.2 3.6 0 6.5 3 6.5 6.9C28.1 20 16 27.2 16 27.2Z" fill="url(#quickAboutGrad)" fill-opacity=".24" stroke="url(#quickAboutGrad)" stroke-width="2"/>
+      <path d="M9.2 8.9c.9-1 2.1-1.5 3.6-1.3" fill="none" stroke="#fff" stroke-width="1.7"/>
+      <path d="m22.4 4.8.75 1.9 1.95.75-1.95.75-.75 1.9-.75-1.9-1.95-.75 1.95-.75Z" fill="#ffd17e" stroke="none"/>
+    </svg>`,
+    link: `<svg class="quick-art quick-art-links" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M13.6 18.5a5.8 5.8 0 0 0 8.2.1l3.1-3.1a5.85 5.85 0 0 0-8.3-8.3l-1.6 1.6" fill="none" stroke="url(#quickLinksGrad)" stroke-width="2.1"/>
+      <path d="M18.4 13.5a5.8 5.8 0 0 0-8.2-.1l-3.1 3.1a5.85 5.85 0 0 0 8.3 8.3l1.6-1.6" fill="none" stroke="url(#quickLinksGrad)" stroke-width="2.1"/>
+      <circle cx="25.8" cy="5.8" r="1.6" fill="#ffd06e" stroke="none"/>
+    </svg>`,
+    grid4: `<svg class="quick-art quick-art-folder" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M3.4 10.2c0-2 1.6-3.6 3.6-3.6h6.1l2.5 2.7h9.4c2 0 3.6 1.6 3.6 3.6v11.7c0 2-1.6 3.6-3.6 3.6H7c-2 0-3.6-1.6-3.6-3.6Z" fill="url(#quickFolderGrad)" fill-opacity=".58" stroke="#fff" stroke-opacity=".94" stroke-width="1.8"/>
+      <path d="M3.9 12.5c2.3-1.1 4.1-1.2 6.2-.6" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/>
+      <rect x="7.1" y="14" width="7.6" height="7.6" rx="2" fill="#f4faff" stroke="#fff" stroke-width="1.1"/>
+      <rect x="17.1" y="14" width="7.6" height="7.6" rx="2" fill="#c8ecff" stroke="#fff" stroke-width="1.1"/>
+      <circle cx="10.9" cy="17.8" r="1.5" fill="#77b9ed" stroke="none"/><path d="M18.9 19.8l2.1-2.4 2.3 2.4z" fill="#6e95e4" stroke="none"/>
+      <rect x="7.1" y="23" width="7.6" height="3.9" rx="1.8" fill="#ffd3ab" stroke="#fff" stroke-width="1.1"/><rect x="17.1" y="23" width="7.6" height="3.9" rx="1.8" fill="#ffc1d8" stroke="#fff" stroke-width="1.1"/>
+    </svg>`
+  };
+  const quickArt = (name) => QUICK_ART[name] || icon(name);
 
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {}; } catch (e) { saved = {}; }
@@ -60,6 +116,7 @@
   const novelStudioState = { open: false, reading: false, isNew: false, draft: null, original: "", pendingDelete: false, view: "chapters", chapterIndex: 0, sectionIndex: 0, pendingSectionDelete: false };
   let novelAssetUrls = new Map();
   let novelImageTarget = null;
+  let novelHeroCropContext = null;
   let novelCarouselDrag = null;
   let novelCarouselDraggedAt = 0;
   const OC_IMAGE_MAX_BYTES = 120 * 1024 * 1024;
@@ -2453,7 +2510,7 @@
   function cropDefaultFor(id) {
     return isOcCropTarget(id)
       ? defaultOcCrop()
-      : { zoom: CROP_DEFAULT_ZOOM, x: 50, y: 50, rotation: 0 };
+      : { zoom: String(id).startsWith("novel-hero:") ? 100 : CROP_DEFAULT_ZOOM, x: 50, y: 50, rotation: 0 };
   }
 
   function cropFor(id) {
@@ -2462,8 +2519,9 @@
     }
     const raw = (settings.wallpaperCrops && settings.wallpaperCrops[id]) || {};
     const number = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+    const defaultZoom = String(id).startsWith("novel-hero:") ? 100 : CROP_DEFAULT_ZOOM;
     return {
-      zoom: Math.max(CROP_MIN_ZOOM, Math.min(CROP_MAX_ZOOM, number(raw.zoom, CROP_DEFAULT_ZOOM))),
+      zoom: Math.max(CROP_MIN_ZOOM, Math.min(CROP_MAX_ZOOM, number(raw.zoom, defaultZoom))),
       x: Math.max(0, Math.min(100, number(raw.x, 50))),
       y: Math.max(0, Math.min(100, number(raw.y, 50))),
       rotation: normalizedCropRotation(raw.rotation),
@@ -2497,6 +2555,10 @@
   }
 
   async function getWallpaperSourceSize(id) {
+    if (id.startsWith("novel-hero:")) {
+      if (!novelHeroCropContext || novelHeroCropContext.id !== id) return null;
+      try { return await loadImageSize(novelHeroCropContext.url); } catch (e) { return null; }
+    }
     if (id.startsWith("theme:wallpaper:")) {
       const asset = themeAssetFor(id);
       if (!asset) return null;
@@ -2861,10 +2923,11 @@
     if (gachaArt && gachaArt.dataset.defaultArt) gachaArt.style.backgroundImage = `url("${gachaArt.dataset.defaultArt}")`;
     applyGachaTheme();
 
+    const quickTone = { user: "oc", note: "novel", star: "commission", image: "gallery", book: "journal", heart: "about", link: "links", grid4: "more" };
     $("#quickGrid").innerHTML = C.shortcuts.map((item) => {
       const attr = item.section ? `data-section="${esc(item.section)}"` : `data-action="${esc(item.action)}"`;
-      const glyph = icon(item.icon);
-      return `<button class="quick-btn${item.icon === "grid4" ? " is-more" : ""}" type="button" ${attr} aria-label="${esc(item.label)}">${glyph}<span class="quick-label">${esc(item.label)}</span>${item.dot ? '<span class="quick-dot" aria-hidden="true"></span>' : ""}</button>`;
+      const tone = quickTone[item.icon] || "other";
+      return `<button class="quick-btn quick-tone-${tone}${item.icon === "grid4" ? " is-more" : ""}" type="button" ${attr} aria-label="${esc(item.label)}">${quickArt(item.icon)}<span class="quick-label">${esc(item.label)}</span>${item.dot ? '<span class="quick-dot" aria-hidden="true"></span>' : ""}</button>`;
     }).join("");
 
     const quickItems = C.quickPanel.filter((item) => !READ_ONLY_SHARE || item.action !== "editor");
@@ -2890,7 +2953,7 @@
     if ([...select.options].some((o) => o.value === current)) select.value = current;
   }
 
-  function cropIsAdjustable(id) { return id === "custom" || id === "wallpaper-engine" || id === "commission-art" || id === "asset-crop" || isOcCropTarget(id) || (typeof id === "string" && id.startsWith("theme:wallpaper:")); }
+  function cropIsAdjustable(id) { return id === "custom" || id === "wallpaper-engine" || id === "commission-art" || id === "asset-crop" || isOcCropTarget(id) || (typeof id === "string" && (id.startsWith("theme:wallpaper:") || id.startsWith("novel-hero:"))); }
 
   function updateRecropButton() {
     const id = $("#wallpaperSelect").value;
@@ -2914,6 +2977,8 @@
     } else if (themeAsset) {
       imageUrl = themeAsset.url;
       if (themeAsset.kind === "video") isVideo = true;
+    } else if (draftWallpaperId.startsWith("novel-hero:") && novelHeroCropContext && novelHeroCropContext.id === draftWallpaperId) {
+      imageUrl = novelHeroCropContext.url;
     } else if (draftWallpaperId === "wallpaper-engine") {
       imageUrl = `${wallpaperEngineUrl}${wallpaperEngineVersion ? `?v=${wallpaperEngineVersion}` : ""}`;
     } else if (draftWallpaperId === "commission-art") {
@@ -3002,6 +3067,10 @@
     if (id === "wallpaper-engine" && !(wallpaperEngineInfo && wallpaperEngineInfo.captured)) { toast("请先抓取小红车当前壁纸。"); return; }
     if (id === "commission-art" && !commissionArtUrl) { toast("请先上传约稿按钮背景图。"); return; }
     if (id === "asset-crop" && !pendingAssetCrop) { toast("请先选择一张图片。"); return; }
+    if (id.startsWith("novel-hero:") && (!novelHeroCropContext || novelHeroCropContext.id !== id)) {
+      toast("请重新打开章节封面取景。");
+      return;
+    }
     if (isOcCropTarget(id)) {
       const entry = ocEditorState.images.get(ocCropSlot(id));
       if (!ocEditorState.open || !ocEditorState.draft || !entry || entry.removed || !entry.url) {
@@ -3010,9 +3079,10 @@
       }
     }
     const isCommissionArt = id === "commission-art";
+    const lockRotation = isCommissionArt || id.startsWith("novel-hero:");
     if (id !== "asset-crop") $("#wallpaperCropFrame").classList.remove("crop-shape-gacha-left", "crop-shape-gacha-right");
-    $("#cropRotateBar").classList.toggle("hidden", isCommissionArt);
-    $("#cropTransformHandle").classList.toggle("hidden", isCommissionArt);
+    $("#cropRotateBar").classList.toggle("hidden", lockRotation);
+    $("#cropTransformHandle").classList.toggle("hidden", lockRotation);
     if (id === "asset-crop") {
       const frame = $("#wallpaperCropFrame");
       frame.classList.toggle("crop-shape-gacha-left", pendingAssetCrop.shape === "gacha-left");
@@ -3038,6 +3108,14 @@
       $("#cropRatioText").textContent = `取景框与状态栏下方到菜单之间的壁纸显示区域同比例（${phoneWidth} : 760）· 拖动、缩放、旋转后取景`;
       $("#wallpaperCropFrame").style.aspectRatio = `${phoneWidth} / 760`;
       $("#wallpaperCropFrame").setAttribute("aria-label", "默认视频壁纸的裁剪区域");
+    } else if (id.startsWith("novel-hero:")) {
+      const hero = document.querySelector(".novel-section-hero");
+      const heroWidth = Math.max(1, (hero && hero.clientWidth) || 452);
+      const heroHeight = Math.max(1, (hero && hero.clientHeight) || 118);
+      $("#cropTitle").textContent = "移动章节封面取景";
+      $("#cropRatioText").textContent = `取景框与此页顶部章节封面的背景显示比例一致（${heroWidth} : ${heroHeight}）· 拖动、缩放后取景`;
+      $("#wallpaperCropFrame").style.aspectRatio = `${heroWidth} / ${heroHeight}`;
+      $("#wallpaperCropFrame").setAttribute("aria-label", "章节顶部封面的裁剪区域");
     } else if (isCommissionArt) {
       $("#cropTitle").textContent = "裁剪约稿按钮背景图";
       $("#cropRatioText").textContent = "取景框与约稿展示大横幅为同一比例";
@@ -3072,6 +3150,7 @@
       try { URL.revokeObjectURL(pendingAssetCrop.url); } catch (e) {}
       pendingAssetCrop = null;
     }
+    if (draftWallpaperId && draftWallpaperId.startsWith("novel-hero:")) novelHeroCropContext = null;
   }
 
   function startAssetCrop(file, options) {
@@ -3168,6 +3247,17 @@
         closeCropLayer();
         toast("裁剪图片失败：" + (e.message || e));
       }
+      return;
+    }
+    if (draftWallpaperId.startsWith("novel-hero:")) {
+      const heroContext = novelHeroCropContext;
+      settings.wallpaperCrops[draftWallpaperId] = { zoom: draftCrop.zoom, x: draftCrop.x, y: draftCrop.y, rotation: 0 };
+      persistSettings();
+      closeCropLayer();
+      if (heroContext && novelStudioState.draft && novelStudioState.draft.id === heroContext.novelId && novelStudioState.view === "sections") {
+        renderNovelStudio();
+      }
+      toast("章节封面取景已保存。");
       return;
     }
     if (draftWallpaperId.startsWith("theme:wallpaper:")) {
@@ -3454,9 +3544,9 @@
     $("#novelStudioScope").textContent = `第 ${ci + 1} 章 · ${chapter.title}`;
     $("#novelStudioFooter").classList.add("hidden");
     const body = $("#novelStudioBody");
-    body.innerHTML = `<section class="novel-section-hero${chapterImage ? " has-image" : ""}">${chapterImage ? `<img src="${esc(chapterImage)}" alt="">` : ""}
+    body.innerHTML = `<section class="novel-section-hero${chapterImage ? " has-image" : ""}">${chapterImage ? `<img class="novel-hero-image" src="${esc(chapterImage)}" alt="">` : ""}
         <div><button type="button" id="novelBackChaptersBtn">‹ 章节列表</button><small>CHAPTER ${String(ci + 1).padStart(2, "0")}</small><h3>${esc(chapter.title)}</h3>${chapter.summary ? `<p>${esc(chapter.summary)}</p>` : ""}</div>
-        ${READ_ONLY_SHARE ? "" : `<span class="novel-section-admin"><button type="button" id="novelEditFullBtn">编辑章节</button><button type="button" data-novel-section-add="${ci}">＋ 新建小分段</button></span>`}
+        ${READ_ONLY_SHARE ? "" : `<span class="novel-section-admin">${chapterImage ? `<button type="button" data-novel-hero-crop="${ci}">调整封面取景</button>` : ""}<button type="button" id="novelEditFullBtn">编辑章节</button><button type="button" data-novel-section-add="${ci}">＋ 新建小分段</button></span>`}
       </section>
       <div class="novel-subsection-grid">${(chapter.sections || []).map((section, si) => {
         const image = novelAssetUrl(novelMediaKey("section", draft.id, chapter.id, section.id));
@@ -3474,6 +3564,7 @@
           ${READ_ONLY_SHARE ? "" : `<button class="novel-section-image-btn novel-pick-commission-btn" type="button" data-novel-pick-commission="section" data-novel-chapter-index="${ci}" data-novel-section-index="${si}" title="直接选取已有稿件">稿件</button>`}
         </div>`;
       }).join("")}</div>`;
+    requestAnimationFrame(() => paintNovelHeroCrop());
     body.scrollTop = 0;
   }
 
@@ -3854,6 +3945,11 @@
       editor.focus();
       return;
     }
+    const heroCrop = event.target.closest("[data-novel-hero-crop]");
+    if (heroCrop) {
+      openNovelHeroCrop(Number(heroCrop.dataset.novelHeroCrop));
+      return;
+    }
     const commissionPick = event.target.closest("[data-novel-pick-commission]");
     if (commissionPick) {
       const kind = commissionPick.dataset.novelPickCommission || "cover";
@@ -3973,6 +4069,53 @@
     novelStudioState.view = "sections";
     renderNovelStudio();
     toast("已删除这个小分段。");
+  }
+
+  function novelHeroCropId(draft, chapter) {
+    return `novel-hero:${draft.id}:${chapter.id}`;
+  }
+
+  function paintNovelHeroCrop() {
+    const img = document.querySelector("#novelStudioBody .novel-hero-image");
+    const draft = novelStudioState.draft;
+    const chapter = draft && draft.chapters && draft.chapters[novelStudioState.chapterIndex];
+    if (!img || !chapter || !img.getAttribute("src")) return;
+    const url = img.getAttribute("src");
+    const chapterId = chapter.id;
+    loadImageSize(url).then((size) => {
+      const currentDraft = novelStudioState.draft;
+      const currentChapter = currentDraft && currentDraft.chapters && currentDraft.chapters[novelStudioState.chapterIndex];
+      if (!img.isConnected || img.getAttribute("src") !== url || !currentChapter || currentChapter.id !== chapterId) return;
+      const crop = cropFor(novelHeroCropId(currentDraft, currentChapter));
+      if (!paintVideoCrop(img, { ...crop, rotation: 0 }, size)) {
+        img.style.inset = "0";
+        img.style.width = "100%";
+        img.style.height = "100%";
+        img.style.left = "";
+        img.style.top = "";
+        img.style.objectFit = "cover";
+        img.style.transform = "none";
+      }
+    }).catch(() => {});
+  }
+
+  function openNovelHeroCrop(chapterIndex = novelStudioState.chapterIndex) {
+    if (READ_ONLY_SHARE) return;
+    const draft = novelStudioState.draft;
+    const chapter = draft && draft.chapters && draft.chapters[chapterIndex];
+    if (!draft || !chapter) return;
+    const url = novelAssetUrl(novelMediaKey("chapter", draft.id, chapter.id));
+    if (!url) {
+      toast("请先给这一章添加封面图片，再调整取景。");
+      return;
+    }
+    const id = novelHeroCropId(draft, chapter);
+    if (!settings.wallpaperCrops[id]) settings.wallpaperCrops[id] = { ...cropDefaultFor(id) };
+    novelHeroCropContext = { id, url, novelId: draft.id, chapterId: chapter.id };
+    openCropLayer(id).catch(() => {
+      novelHeroCropContext = null;
+      toast("读取章节封面失败，请重新选择图片。");
+    });
   }
 
   function novelImageCropSpec(target) {
