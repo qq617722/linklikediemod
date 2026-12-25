@@ -213,16 +213,19 @@
     const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
     if (viewportWidth <= 480) {
       const root = document.documentElement;
-      // Safari's bottom toolbar is outside innerHeight's layout viewport on some iOS versions.
-      // Fit against the visual viewport so the phone's own bottom navigation stays tappable.
       const visibleHeight = window.visualViewport && window.visualViewport.height > 0
         ? window.visualViewport.height
         : viewportHeight;
-      const scale = Math.min(1.25, Math.max(.35, Math.min(viewportWidth / 424, visibleHeight / 920)));
+      // Fill the available width on every narrow window; the same composition scales as one canvas.
+      const scale = Math.min(1.25, Math.max(.35, viewportWidth / 424));
       const canvasHeight = 920 * scale;
+      // On iOS Safari the visible viewport can be shorter than the layout viewport while its
+      // bottom toolbar is shown. Reserve that difference as scroll room so the bottom nav can
+      // still be brought above the toolbar instead of shrinking the whole page.
+      const toolbarAllowance = Math.max(0, viewportHeight - visibleHeight);
       root.style.setProperty("--phone-scale", String(scale));
       root.style.setProperty("--phone-top", `${Math.max(0, (visibleHeight - canvasHeight) / 2)}px`);
-      document.body.style.height = `${canvasHeight}px`;
+      document.body.style.height = `${canvasHeight + toolbarAllowance}px`;
       return;
     }
     document.documentElement.style.removeProperty("--phone-top");
