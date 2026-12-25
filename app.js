@@ -214,10 +214,10 @@
     const root = document.documentElement;
     const phone = document.querySelector(".phone");
     if (viewportWidth > 480) {
-      // Desktop keeps the same 920px height and widens the phone canvas itself to 520px.
-      const scale = Math.min(1, (viewportHeight - 24) / 920, (viewportWidth - 24) / 520);
+      // Desktop keeps the same 920px height and widens the phone canvas itself to 480px.
+      const scale = Math.min(1, (viewportHeight - 24) / 920, (viewportWidth - 24) / 480);
       const safeScale = Math.max(.5, scale);
-      root.style.setProperty("--phone-width", "520px");
+      root.style.setProperty("--phone-width", "480px");
       root.style.setProperty("--phone-height", "920px");
       root.style.setProperty("--phone-scale", String(safeScale));
       root.style.setProperty("--phone-top", `${Math.max(0, (viewportHeight - 920 * safeScale) / 2)}px`);
