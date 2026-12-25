@@ -212,21 +212,35 @@
     const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
     const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
     const root = document.documentElement;
+    const phone = document.querySelector(".phone");
+    if (viewportWidth > 480) {
+      // Desktop keeps the same 920px height and widens the phone canvas itself to 520px.
+      const scale = Math.min(1, (viewportHeight - 24) / 920, (viewportWidth - 24) / 520);
+      const safeScale = Math.max(.5, scale);
+      root.style.setProperty("--phone-width", "520px");
+      root.style.setProperty("--phone-height", "920px");
+      root.style.setProperty("--phone-scale", String(safeScale));
+      root.style.setProperty("--phone-top", `${Math.max(0, (viewportHeight - 920 * safeScale) / 2)}px`);
+      document.body.style.height = `${viewportHeight}px`;
+      if (phone) phone.classList.remove("compact-canvas", "compact-tight");
+      return;
+    }
     const visibleHeight = window.visualViewport && window.visualViewport.height > 0
       ? window.visualViewport.height
       : viewportHeight;
-    // One virtual canvas for every window: narrow windows fill their width, while wide
-    // desktop windows show it larger (up to a readable 560px) instead of leaving it tiny.
-    const targetWidth = Math.min(viewportWidth, 560);
-    const scale = Math.min(1.35, Math.max(.35, targetWidth / 424));
-    const canvasHeight = 920 * scale;
-    // On iOS Safari the visible viewport can be shorter than the layout viewport while its
-    // bottom toolbar is shown. Reserve that difference as scroll room so the bottom nav can
-    // still be brought above the toolbar instead of shrinking the whole page.
+    const scale = Math.min(1.25, Math.max(.35, viewportWidth / 424));
+    const designHeight = Math.max(676, Math.min(920, visibleHeight / scale));
+    const canvasHeight = designHeight * scale;
     const toolbarAllowance = Math.max(0, viewportHeight - visibleHeight);
+    root.style.setProperty("--phone-width", "424px");
+    root.style.setProperty("--phone-height", `${designHeight}px`);
     root.style.setProperty("--phone-scale", String(scale));
     root.style.setProperty("--phone-top", `${Math.max(0, (visibleHeight - canvasHeight) / 2)}px`);
-    document.body.style.height = `${canvasHeight + toolbarAllowance}px`;
+    document.body.style.height = `${canvasHeight > visibleHeight ? canvasHeight + toolbarAllowance : visibleHeight}px`;
+    if (phone) {
+      phone.classList.toggle("compact-canvas", designHeight < 918);
+      phone.classList.toggle("compact-tight", designHeight < 740);
+    }
   }
 
   function openMediaDB() {
@@ -2988,8 +3002,11 @@
       $("#wallpaperCropFrame").setAttribute("aria-label", "约稿按钮背景图的固定比例裁剪区域");
     } else {
       $("#cropTitle").textContent = "裁剪壁纸";
-    $("#cropRatioText").textContent = "取景框与状态栏到菜单之间的首页壁纸显示区域同比例（424 : 760）";
-    $("#wallpaperCropFrame").style.aspectRatio = "424 / 760";
+      const wallpaperArea = $("#wallpaper");
+      const wallpaperWidth = Math.max(1, (wallpaperArea && wallpaperArea.clientWidth) || 424);
+      const wallpaperHeight = Math.max(1, (wallpaperArea && wallpaperArea.clientHeight) || 760);
+      $("#cropRatioText").textContent = `取景框与状态栏到菜单之间的首页壁纸显示区域同比例（${wallpaperWidth} : ${wallpaperHeight}）`;
+      $("#wallpaperCropFrame").style.aspectRatio = `${wallpaperWidth} / ${wallpaperHeight}`;
       $("#wallpaperCropFrame").setAttribute("aria-label", "固定比例的壁纸裁剪区域");
     }
     draftWallpaperId = id;
