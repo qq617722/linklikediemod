@@ -295,6 +295,8 @@
   let commissionDeletePending = false;
   let commissionPickApply = null;
   let commissionPickPage = 1;
+  // Per-visit display order. A fresh Fisher–Yates shuffle is drawn only when the module is opened.
+  let commissionShuffleOrder = [];
   const GALLERY_KEY = "personal-site-gallery-v1";
   const GALLERY_TAGS_KEY = "personal-site-gallery-tags-v1";
   const GALLERY_VIEW_KEY = "personal-site-gallery-view-v1";
@@ -336,6 +338,7 @@
     return galleryCategories.find((item) => item.toLocaleLowerCase() === lower) || galleryDefaultCategory();
   }
   let galleryItems = [];
+  let galleryShuffleOrder = [];
   let galleryDraft = [];
   let galleryView = "masonry";
   let galleryPage = 1;
@@ -4381,14 +4384,33 @@
     renderNovelStudio();
   }
 
-  function sortPinnedItems(items) {
-    return items.slice().sort((a, b) => {
-      const ap = a.pinned === true ? 1 : 0;
-      const bp = b.pinned === true ? 1 : 0;
-      if (ap !== bp) return bp - ap;
-      if (ap) return (Number(a.pinnedAt) || 0) - (Number(b.pinnedAt) || 0);
-      return 0;
-    });
+  // Each visit to commissions or the gallery gets a new unbiased Fisher–Yates display order.
+  // Pinned meta remains as a visual ★ marker but is deliberately never consulted for ordering.
+  function shuffledIdOrder(items) {
+    const order = items.map((item) => item.id);
+    for (let i = order.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    return order;
+  }
+
+  function orderedByVisitShuffle(items, order) {
+    const positions = new Map();
+    order.forEach((id, index) => positions.set(String(id), index));
+    // Items added during the current visit (not present when shuffled) follow the shuffled set
+    // in their natural order; the next open shuffles them together with everything else.
+    return items.map((item, index) => ({
+      item, index, position: positions.has(String(item.id)) ? positions.get(String(item.id)) : Number.MAX_SAFE_INTEGER
+    })).sort((a, b) => a.position - b.position || a.index - b.index).map((entry) => entry.item);
+  }
+
+  function shuffleCommissionOrder() {
+    commissionShuffleOrder = shuffledIdOrder(commissionItems);
+  }
+
+  function shuffleGalleryOrder() {
+    galleryShuffleOrder = shuffledIdOrder(galleryItems);
   }
 
   function filteredCards(section) {
@@ -4405,7 +4427,7 @@
     if (q) {
       cards = cards.filter((c) => (dynamicCommission ? [...(c.tags || []), c.fileName || ""] : [c.title, c.desc, c.meta, c.status, ...(c.tags || [])]).join(" ").toLowerCase().includes(q));
     }
-    return dynamicCommission ? sortPinnedItems(cards) : cards;
+    return dynamicCommission ? orderedByVisitShuffle(cards, commissionShuffleOrder) : cards;
   }
 
   function commissionPageItems(allCards) {
@@ -4555,6 +4577,9 @@
     cancelOcArtPlacement();
     closeLayers();
     setMainMenuState(false);
+    // Re-draw the display order on every entry so reopening a module never reuses the last shuffle.
+    if (id === "commissions") shuffleCommissionOrder();
+    else if (id === "gallery") shuffleGalleryOrder();
     state.section = id;
     $("#app").classList.add("subpage-open");
     state.ocId = null;
@@ -5856,7 +5881,7 @@
     persistCommissionMeta();
     if (commissionDetailId === id) updateCommissionDetailPinButton(item);
     refreshCommissionView();
-    toast(item.pinned ? "已置顶，将优先显示在约稿列表最上面。" : "已取消置顶，恢复原来的顺序。");
+    toast(item.pinned ? "已标记置顶 ★（只作标记，不改变随机顺序）。" : "已取消置顶标记（不改变随机顺序）。");
   }
 
   function toggleCommissionSelection(id) {
@@ -6094,7 +6119,7 @@
     let items = galleryItems.slice();
     if (state.tab && state.tab !== "全部") items = items.filter((item) => item.category === state.tab);
     if (galleryTagFilter) items = items.filter((item) => (item.tags || []).includes(galleryTagFilter));
-    return sortPinnedItems(items);
+    return orderedByVisitShuffle(items, galleryShuffleOrder);
   }
 
   function galleryPageItems(allItems) {
@@ -6668,7 +6693,7 @@
     persistGalleryMeta();
     if (galleryDetailId === id) updateGalleryDetailPinButton(item);
     refreshGalleryView();
-    toast(item.pinned ? "已置顶，将优先显示在相册列表最上面。" : "已取消置顶，恢复原来的顺序。");
+    toast(item.pinned ? "已标记置顶 ★（只作标记，不改变随机顺序）。" : "已取消置顶标记（不改变随机顺序）。");
   }
 
   async function replaceGalleryDetailImage(file) {
