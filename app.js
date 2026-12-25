@@ -6811,17 +6811,17 @@
 
   // Button feedback: three distinct interface sounds extracted from the owner's game recording.
   // The extracted filenames are historical IDs, NOT their perceived roles. The owner-confirmed mapping is:
-  //   ding   (assets/sfx/reveal.wav) = the clear ringing “叮” for every ordinary click/confirm/switch/page entry
+  //   ding   (assets/sfx/shift.wav)  = the clear ringing “叮” for every ordinary click/confirm/switch/page entry
   //   rustle (assets/sfx/tap.wav)    = the “哗啦” for returning: Back, Home from elsewhere, Cancel/Close, backdrop dismiss
-  //   menu   (assets/sfx/shift.wav)  = the longer, brighter special sound exclusively for opening the main menu
+  //   menu   (assets/sfx/reveal.wav) = the longer, brighter special sound exclusively for opening the main menu
   // Feedback is presentation-only and never changes what the control does.
   const SFX_STORAGE_KEY = "personal-site-sfx-v1";
   const SFX_ASSETS = {
-    // Gains were calibrated against the measured bundled BGM library: ding and rustle sit near
-    // −36 dBFS RMS, and the brighter menu sound is kept even lower so it never covers the music.
-    ding: { src: "assets/sfx/reveal.wav", gain: 0.105 },
+    // Gains are calibrated per recording against the measured bundled BGM library, preserving
+    // restrained peaks even after swapping files to their correct perceived roles.
+    ding: { src: "assets/sfx/shift.wav", gain: 0.18 },
     rustle: { src: "assets/sfx/tap.wav", gain: 0.105 },
-    menu: { src: "assets/sfx/shift.wav", gain: 0.18 }
+    menu: { src: "assets/sfx/reveal.wav", gain: 0.105 }
   };
   const sfxState = {
     enabled: true, context: null, output: null, raw: {}, buffers: {}, prefetch: null,
