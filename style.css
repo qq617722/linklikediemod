@@ -3070,3 +3070,117 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 }
 .gallery-category-foot > span { flex: 1 1 auto; color: #8ea3b7; font-size: 8.5px; font-weight: 500; line-height: 1.5; }
 .gallery-category-done.btn-primary { flex: 0 0 auto; min-width: 91px; min-height: 38px; padding: 8px 17px; border-radius: 13px; font-size: 12px; letter-spacing: .07em; box-shadow: 0 3px 0 rgba(105, 135, 197, .32), 0 5px 10px rgba(86, 111, 188, .2); }
+
+/* ======================================================================
+   Pointer feedback · circular light waves from the owner's reference recording.
+   ripple = short press, expands silver → gold → rose and fades.
+   hold   = long press charge ring: grows, brightens gold-white, contracts, repeats.
+   trail  = sliding leaves individual shrinking rings (newest white → old gold/rose).
+   The layer never takes pointer events, so every button/drag/input behaves exactly as before.
+   ====================================================================== */
+.touch-fx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 260;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  contain: layout paint style;
+}
+.touch-fx-ring {
+  --fx-base-size: 58px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: var(--fx-base-size);
+  height: var(--fx-base-size);
+  border-radius: 50%;
+  color: #f5fbff;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(.7);
+  transform-origin: center center;
+  background: radial-gradient(closest-side, transparent 0 54%, currentColor 67%, #ffffff 75%, currentColor 82%, transparent 93%);
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, .58)) drop-shadow(0 0 4px currentColor);
+  will-change: transform, opacity, filter;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Short press: the luminous ring quickly blooms outward, turns warm then fades to dusky rose. */
+.touch-fx-ring.touch-fx-ripple {
+  --fx-base-size: 88px;
+  animation: touchFxRipple 340ms cubic-bezier(.18, .64, .3, 1) forwards;
+}
+@keyframes touchFxRipple {
+  0% { opacity: 0; color: #eefaff; transform: translate(-50%, -50%) scale(.58); }
+  10% { opacity: .98; color: #f5fcff; transform: translate(-50%, -50%) scale(.68); }
+  25% { opacity: 1; color: #fff6a8; transform: translate(-50%, -50%) scale(.82); }
+  42% { opacity: .95; color: #ffd070; transform: translate(-50%, -50%) scale(.92); }
+  58% { opacity: .76; color: #f0ad71; transform: translate(-50%, -50%) scale(.97); }
+  74% { opacity: .48; color: #d98799; transform: translate(-50%, -50%) scale(1); }
+  88% { opacity: .24; color: #a866a0; transform: translate(-50%, -50%) scale(1.025); }
+  100% { opacity: 0; color: #66418a; transform: translate(-50%, -50%) scale(1.045); }
+}
+
+/* Sliding: every stamp is its own ring shrinking inward while overheating through warm metal to rose. */
+.touch-fx-ring.touch-fx-trail {
+  --fx-base-size: 48px;
+  background: radial-gradient(closest-side, transparent 0 65%, currentColor 75%, #ffffff 81%, currentColor 87%, transparent 96%);
+  animation: touchFxTrail 720ms cubic-bezier(.2, .56, .34, 1) forwards;
+}
+@keyframes touchFxTrail {
+  0% { opacity: 0; color: #e8f3ff; transform: translate(-50%, -50%) scale(.62); }
+  6% { opacity: .96; color: #f8fbff; transform: translate(-50%, -50%) scale(.97); }
+  15% { opacity: 1; color: #fffdf0; transform: translate(-50%, -50%) scale(1); }
+  29% { opacity: .94; color: #fff1ba; transform: translate(-50%, -50%) scale(.91); }
+  45% { opacity: .82; color: #f2d889; transform: translate(-50%, -50%) scale(.76); }
+  60% { opacity: .67; color: #d8ae8f; transform: translate(-50%, -50%) scale(.60); }
+  74% { opacity: .5; color: #b787a3; transform: translate(-50%, -50%) scale(.46); }
+  88% { opacity: .3; color: #87658e; transform: translate(-50%, -50%) scale(.34); }
+  100% { opacity: 0; color: #5a416d; transform: translate(-50%, -50%) scale(.23); }
+}
+
+/* Long press: a multi-band charge ring breathes at the finger until release, like a small held star. */
+.touch-fx-ring.touch-fx-hold {
+  --fx-base-size: 46px;
+  color: #fff1ae;
+  background:
+    radial-gradient(closest-side, transparent 0 41%, rgba(255, 255, 255, .26) 45%, transparent 51%),
+    radial-gradient(closest-side, transparent 0 53%, currentColor 65%, #ffffff 73%, currentColor 81%, transparent 93%);
+  animation: touchFxHold 1120ms cubic-bezier(.38, 0, .3, 1) infinite;
+}
+.touch-fx-ring.touch-fx-hold::before {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  border: 1.2px solid rgba(255, 255, 255, .48);
+  border-radius: 50%;
+  box-shadow: 0 0 3px currentColor, inset 0 0 3px currentColor;
+  pointer-events: none;
+}
+@keyframes touchFxHold {
+  0% { opacity: 0; color: #9da7ba; transform: translate(-50%, -50%) scale(.34); filter: drop-shadow(0 0 1px rgba(220, 228, 244, .25)); }
+  9% { opacity: .72; color: #cdd3dd; transform: translate(-50%, -50%) scale(.64); }
+  20% { opacity: 1; color: #f4e4b3; transform: translate(-50%, -50%) scale(.91); filter: drop-shadow(0 0 1px currentColor) drop-shadow(0 0 4px currentColor); }
+  34% { opacity: 1; color: #fff0a4; transform: translate(-50%, -50%) scale(1.03); filter: drop-shadow(0 0 1px currentColor) drop-shadow(0 0 3px currentColor) drop-shadow(0 0 7px currentColor); }
+  47% { opacity: 1; color: #ffe789; transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 1px currentColor) drop-shadow(0 0 4px currentColor) drop-shadow(0 0 8px currentColor); }
+  61% { opacity: .96; color: #ffd36e; transform: translate(-50%, -50%) scale(.82); }
+  74% { opacity: .8; color: #f6ad69; transform: translate(-50%, -50%) scale(.64); }
+  87% { opacity: .52; color: #de8196; transform: translate(-50%, -50%) scale(.46); }
+  100% { opacity: 0; color: #885091; transform: translate(-50%, -50%) scale(.22); filter: drop-shadow(0 0 1px rgba(136, 80, 145, .25)); }
+}
+.touch-fx-ring.touch-fx-hold.is-releasing {
+  animation: touchFxHoldRelease 210ms ease-in forwards;
+}
+@keyframes touchFxHoldRelease {
+  0% { opacity: .9; transform: translate(-50%, -50%) scale(.9); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(.18); filter: blur(1px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .touch-fx-layer { display: none !important; }
+}

@@ -7005,6 +7005,197 @@
     return "ding";
   }
 
+  // ---------- Pointer light feedback: tap ripple, hold charge ring, sliding ring trail ----------
+  // A record of the reference: a short press emits a soft ring that expands and shifts silver → gold → rose.
+  // Holding still grows a luminous inner ring that breathes until release. Sliding leaves a trail of individual
+  // shrinking rings (newest white, older gold → dusky rose) along the pointer path; every ring lives independently.
+  const TOUCH_FX_HOLD_DELAY = 145;
+  const TOUCH_FX_DRAG_THRESHOLD = 6;
+  const TOUCH_FX_TRAIL_SPACING = 18;
+  const TOUCH_FX_MAX_TRAIL = 56;
+  const TOUCH_FX_RIPPLE_LIFE = 360;
+  const TOUCH_FX_TRAIL_LIFE = 760;
+  const touchFxState = {
+    layer: null, pointers: new Map(), reduced: false, motionQuery: null,
+    stats: { ripple: 0, trail: 0, hold: 0 }, maxActive: 0
+  };
+  window.__personalSiteTouchFx = touchFxState;
+
+  function touchFxPoint(event) {
+    const app = $("#app");
+    if (!app) return null;
+    const rect = app.getBoundingClientRect();
+    const scaleX = rect.width / app.offsetWidth || 1;
+    const scaleY = rect.height / app.offsetHeight || 1;
+    return { x: (event.clientX - rect.left) / scaleX, y: (event.clientY - rect.top) / scaleY };
+  }
+
+  function touchFxSpawn(kind, x, y) {
+    const layer = touchFxState.layer;
+    if (!layer || touchFxState.reduced) return null;
+    if (kind === "trail") {
+      while (layer.querySelectorAll(".touch-fx-trail").length >= TOUCH_FX_MAX_TRAIL) {
+        const oldest = layer.querySelector(".touch-fx-trail");
+        if (oldest) oldest.remove(); else break;
+      }
+    }
+    const ring = document.createElement("span");
+    ring.className = `touch-fx-ring touch-fx-${kind}`;
+    ring.dataset.fxKind = kind;
+    ring.style.left = `${x.toFixed(2)}px`;
+    ring.style.top = `${y.toFixed(2)}px`;
+    layer.appendChild(ring);
+    touchFxState.stats[kind] = (touchFxState.stats[kind] || 0) + 1;
+    const active = layer.childElementCount;
+    if (active > touchFxState.maxActive) touchFxState.maxActive = active;
+    if (kind !== "hold") {
+      // Animation lifetimes match the CSS durations; a JS cleanup also handles background tabs.
+      const life = kind === "ripple" ? TOUCH_FX_RIPPLE_LIFE : TOUCH_FX_TRAIL_LIFE;
+      setTimeout(() => ring.remove(), life);
+    }
+    return ring;
+  }
+
+  function touchFxReleaseHold(state, animate) {
+    if (!state) return;
+    if (state.holdTimer) { clearTimeout(state.holdTimer); state.holdTimer = null; }
+    const ring = state.holdEl;
+    if (!ring) return;
+    state.holdEl = null;
+    if (animate && ring.isConnected && !touchFxState.reduced) {
+      ring.classList.add("is-releasing");
+      setTimeout(() => ring.remove(), 260);
+    } else ring.remove();
+  }
+
+  function touchFxDown(event) {
+    if (!event.isTrusted || touchFxState.reduced || !touchFxState.layer) return;
+    // Touch drives the same engine through passive Touch Events below so a trail keeps flowing even
+    // after the browser starts native panning and cancels the Pointer Events stream.
+    if (event.pointerType === "touch" && !event.fromTouchEvent) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target || !target.closest("#app")) return;
+    const point = touchFxPoint(event);
+    if (!point) return;
+    // Defensive: a reused pointer id without a prior up must not leave an orphaned charge ring.
+    const previous = touchFxState.pointers.get(event.pointerId);
+    if (previous) touchFxReleaseHold(previous, false);
+    const state = {
+      pointerId: event.pointerId, pointerType: event.pointerType || "mouse",
+      startX: point.x, startY: point.y, lastX: point.x, lastY: point.y,
+      lastStampX: point.x, lastStampY: point.y,
+      dragging: false, holdEl: null, holdTimer: null, accum: 0
+    };
+    touchFxState.pointers.set(event.pointerId, state);
+    touchFxSpawn("ripple", point.x, point.y);
+    state.holdTimer = setTimeout(() => {
+      state.holdTimer = null;
+      if (touchFxState.reduced || touchFxState.pointers.get(event.pointerId) !== state || state.dragging) return;
+      state.holdEl = touchFxSpawn("hold", state.lastX, state.lastY);
+      state.lastStampX = state.lastX; state.lastStampY = state.lastY;
+    }, TOUCH_FX_HOLD_DELAY);
+  }
+
+  function touchFxMove(event) {
+    const state = touchFxState.pointers.get(event.pointerId);
+    if (!state || touchFxState.reduced) return;
+    const point = touchFxPoint(event);
+    if (!point) return;
+    const dx = point.x - state.lastX;
+    const dy = point.y - state.lastY;
+    const segment = Math.hypot(dx, dy);
+    if (!state.dragging && Math.hypot(point.x - state.startX, point.y - state.startY) >= TOUCH_FX_DRAG_THRESHOLD) {
+      state.dragging = true;
+      touchFxReleaseHold(state, true);
+      state.accum = 0;
+    }
+    if (state.dragging) {
+      let travelled = 0;
+      // Distance-based stamps produce an even, reference-like beaded trail even at high mouse speeds.
+      while (state.accum + (segment - travelled) >= TOUCH_FX_TRAIL_SPACING && segment > 0.001) {
+        const step = TOUCH_FX_TRAIL_SPACING - state.accum;
+        travelled += step;
+        const t = Math.min(1, travelled / segment);
+        const x = state.lastX + dx * t;
+        const y = state.lastY + dy * t;
+        touchFxSpawn("trail", x, y);
+        state.lastStampX = x; state.lastStampY = y;
+        state.accum = 0;
+      }
+      state.accum += Math.max(0, segment - travelled);
+    }
+    state.lastX = point.x;
+    state.lastY = point.y;
+  }
+
+  function touchFxEnd(event) {
+    const state = touchFxState.pointers.get(event.pointerId);
+    if (!state) return;
+    touchFxState.pointers.delete(event.pointerId);
+    touchFxReleaseHold(state, true);
+    if (state.dragging && !touchFxState.reduced) {
+      const gap = Math.hypot(state.lastX - state.lastStampX, state.lastY - state.lastStampY);
+      if (gap >= 2.2) touchFxSpawn("trail", state.lastX, state.lastY);
+    }
+  }
+
+  function touchFxClearAll() {
+    for (const state of touchFxState.pointers.values()) touchFxReleaseHold(state, false);
+    touchFxState.pointers.clear();
+  }
+
+  // Passive Touch Events mirror each changed finger into the generic pointer engine above.
+  // They never call preventDefault and never change touch-action, so page scrolling stays native.
+  function touchFxTouchStart(event) {
+    if (!event.isTrusted || touchFxState.reduced || !touchFxState.layer) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target || !target.closest("#app")) return;
+    for (const finger of event.changedTouches) {
+      touchFxDown({ isTrusted: event.isTrusted, pointerId: "touch:" + finger.identifier, pointerType: "touch",
+        button: 0, target, clientX: finger.clientX, clientY: finger.clientY, fromTouchEvent: true });
+    }
+  }
+
+  function touchFxTouchMove(event) {
+    if (!event.isTrusted || touchFxState.reduced) return;
+    for (const finger of event.changedTouches) {
+      touchFxMove({ pointerId: "touch:" + finger.identifier, pointerType: "touch", clientX: finger.clientX, clientY: finger.clientY });
+    }
+  }
+
+  function touchFxTouchEnd(event) {
+    if (!event.isTrusted) return;
+    for (const finger of event.changedTouches) {
+      touchFxEnd({ pointerId: "touch:" + finger.identifier, pointerType: "touch" });
+    }
+  }
+
+  function initTouchFeedback() {
+    const layer = $("#touchFxLayer");
+    if (!layer) return;
+    touchFxState.layer = layer;
+    if (window.matchMedia) {
+      touchFxState.motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+      touchFxState.reduced = touchFxState.motionQuery.matches;
+      const syncMotion = (event) => {
+        touchFxState.reduced = event.matches;
+        if (touchFxState.reduced) touchFxClearAll();
+      };
+      if (typeof touchFxState.motionQuery.addEventListener === "function") touchFxState.motionQuery.addEventListener("change", syncMotion);
+      else if (typeof touchFxState.motionQuery.addListener === "function") touchFxState.motionQuery.addListener(syncMotion);
+    }
+    document.addEventListener("pointerdown", touchFxDown, { capture: true, passive: true });
+    window.addEventListener("pointermove", touchFxMove, { capture: true, passive: true });
+    window.addEventListener("pointerup", touchFxEnd, { capture: true, passive: true });
+    window.addEventListener("pointercancel", touchFxEnd, { capture: true, passive: true });
+    document.addEventListener("touchstart", touchFxTouchStart, { capture: true, passive: true });
+    window.addEventListener("touchmove", touchFxTouchMove, { capture: true, passive: true });
+    window.addEventListener("touchend", touchFxTouchEnd, { capture: true, passive: true });
+    window.addEventListener("touchcancel", touchFxTouchEnd, { capture: true, passive: true });
+    window.addEventListener("blur", touchFxClearAll);
+  }
+
   function initSfx() {
     updateSfxToggle();
     document.addEventListener("pointerdown", (event) => { if (event.isTrusted) sfxUnlock(); }, true);
@@ -8035,6 +8226,7 @@
     bindEvents();
     initClockPicker();
     initSfx();
+    initTouchFeedback();
     setMainMenuState(false);
     updateClock();
     setInterval(updateClock, 1000);
