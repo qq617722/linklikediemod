@@ -54,33 +54,33 @@
       <circle cx="13.2" cy="8" r="1" fill="#78cdf3" stroke="none"/><circle cx="13.2" cy="16" r="1" fill="#629be9" stroke="none"/><circle cx="13.2" cy="23" r="1" fill="#806fe2" stroke="none"/>
     </svg>`,
     star: `<svg class="quick-art quick-art-commission" viewBox="0 0 32 32" aria-hidden="true">
-      <path d="m12.2 19.6-2.4 9 5.9-3 6.3 3-2.2-9.1" fill="#ffd7a4" stroke="url(#quickCommissionGrad)" stroke-width="1.9"/>
-      <circle cx="16" cy="12.5" r="8" fill="#fff8ee" stroke="url(#quickCommissionGrad)" stroke-width="2"/>
+      <path d="m12.2 19.6-2.4 9 5.9-3 6.3 3-2.2-9.1" fill="#d6e5ff" stroke="url(#quickCommissionGrad)" stroke-width="1.9"/>
+      <circle cx="16" cy="12.5" r="8" fill="#f2f7ff" stroke="url(#quickCommissionGrad)" stroke-width="2"/>
       <path d="m16 7.2 1.45 3.3 3.55.43-2.63 2.45.72 3.5L16 15.15l-3.09 1.73.72-3.5L11 10.93l3.55-.43Z" fill="url(#quickCommissionGrad)" fill-opacity=".72" stroke="url(#quickCommissionGrad)" stroke-width="1.1"/>
       <circle cx="11.2" cy="12.1" r=".9" fill="#fff" stroke="none"/>
     </svg>`,
     image: `<svg class="quick-art quick-art-gallery" viewBox="0 0 32 32" aria-hidden="true">
       <rect x="3.6" y="5.8" width="22" height="20.6" rx="4.4" fill="#f1fbff" stroke="url(#quickGalleryGrad)" stroke-width="2"/>
-      <circle cx="10.4" cy="12" r="2.1" fill="#ffd17f" stroke="url(#quickGalleryGrad)" stroke-width="1.3"/>
+      <circle cx="10.4" cy="12" r="2.1" fill="#b8e6ff" stroke="url(#quickGalleryGrad)" stroke-width="1.3"/>
       <path d="m7 23 6.3-6.2 4.1 4 2.9-2.4 4.3 4.6" fill="none" stroke="url(#quickGalleryGrad)" stroke-width="2"/>
-      <path d="m25 2.8 1.05 2.7 2.7 1.05-2.7 1.05L25 10.3l-1.05-2.7-2.7-1.05 2.7-1.05Z" fill="#ffd374" stroke="none"/>
+      <path d="m25 2.8 1.05 2.7 2.7 1.05-2.7 1.05L25 10.3l-1.05-2.7-2.7-1.05 2.7-1.05Z" fill="#d2d5ff" stroke="none"/>
     </svg>`,
     book: `<svg class="quick-art quick-art-journal" viewBox="0 0 32 32" aria-hidden="true">
-      <rect x="5" y="3.6" width="22" height="24.8" rx="4" fill="#fffaf1" stroke="url(#quickJournalGrad)" stroke-width="2"/>
+      <rect x="5" y="3.6" width="22" height="24.8" rx="4" fill="#f2f8ff" stroke="url(#quickJournalGrad)" stroke-width="2"/>
       <path d="M10.4 4v24" fill="none" stroke="url(#quickJournalGrad)" stroke-width="1.8"/>
       <path d="M14.5 11h7M14.5 16h5.8M14.5 21h4.5" fill="none" stroke="url(#quickJournalGrad)" stroke-width="1.9"/>
-      <path d="M19 4v7l3-1.8 3 1.8V4" fill="#ffd28e" stroke="url(#quickJournalGrad)" stroke-width="1.2"/>
-      <path d="M7.7 9.2h.1M7.7 15.6h.1M7.7 22h.1" fill="none" stroke="#ef9a80" stroke-width="2.2"/>
+      <path d="M19 4v7l3-1.8 3 1.8V4" fill="#c0dcff" stroke="url(#quickJournalGrad)" stroke-width="1.2"/>
+      <path d="M7.7 9.2h.1M7.7 15.6h.1M7.7 22h.1" fill="none" stroke="#829fe8" stroke-width="2.2"/>
     </svg>`,
     heart: `<svg class="quick-art quick-art-about" viewBox="0 0 32 32" aria-hidden="true">
       <path d="M16 27.2S3.9 20 3.9 11.2C3.9 7.3 6.8 4.3 10.4 4.3c2.4 0 4.5 1.2 5.6 3.2 1.2-2 3.3-3.2 5.6-3.2 3.6 0 6.5 3 6.5 6.9C28.1 20 16 27.2 16 27.2Z" fill="url(#quickAboutGrad)" fill-opacity=".24" stroke="url(#quickAboutGrad)" stroke-width="2"/>
       <path d="M9.2 8.9c.9-1 2.1-1.5 3.6-1.3" fill="none" stroke="#fff" stroke-width="1.7"/>
-      <path d="m22.4 4.8.75 1.9 1.95.75-1.95.75-.75 1.9-.75-1.9-1.95-.75 1.95-.75Z" fill="#ffd17e" stroke="none"/>
+      <path d="m22.4 4.8.75 1.9 1.95.75-1.95.75-.75 1.9-.75-1.9-1.95-.75 1.95-.75Z" fill="#d3d3ff" stroke="none"/>
     </svg>`,
     link: `<svg class="quick-art quick-art-links" viewBox="0 0 32 32" aria-hidden="true">
       <path d="M13.6 18.5a5.8 5.8 0 0 0 8.2.1l3.1-3.1a5.85 5.85 0 0 0-8.3-8.3l-1.6 1.6" fill="none" stroke="url(#quickLinksGrad)" stroke-width="2.1"/>
       <path d="M18.4 13.5a5.8 5.8 0 0 0-8.2-.1l-3.1 3.1a5.85 5.85 0 0 0 8.3 8.3l1.6-1.6" fill="none" stroke="url(#quickLinksGrad)" stroke-width="2.1"/>
-      <circle cx="25.8" cy="5.8" r="1.6" fill="#ffd06e" stroke="none"/>
+      <circle cx="25.8" cy="5.8" r="1.6" fill="#b9e4ff" stroke="none"/>
     </svg>`,
     grid4: `<svg class="quick-art quick-art-folder" viewBox="0 0 32 32" aria-hidden="true">
       <path d="M3.4 10.2c0-2 1.6-3.6 3.6-3.6h6.1l2.5 2.7h9.4c2 0 3.6 1.6 3.6 3.6v11.7c0 2-1.6 3.6-3.6 3.6H7c-2 0-3.6-1.6-3.6-3.6Z" fill="url(#quickFolderGrad)" fill-opacity=".58" stroke="#fff" stroke-opacity=".94" stroke-width="1.8"/>
@@ -88,7 +88,7 @@
       <rect x="7.1" y="14" width="7.6" height="7.6" rx="2" fill="#f4faff" stroke="#fff" stroke-width="1.1"/>
       <rect x="17.1" y="14" width="7.6" height="7.6" rx="2" fill="#c8ecff" stroke="#fff" stroke-width="1.1"/>
       <circle cx="10.9" cy="17.8" r="1.5" fill="#77b9ed" stroke="none"/><path d="M18.9 19.8l2.1-2.4 2.3 2.4z" fill="#6e95e4" stroke="none"/>
-      <rect x="7.1" y="23" width="7.6" height="3.9" rx="1.8" fill="#ffd3ab" stroke="#fff" stroke-width="1.1"/><rect x="17.1" y="23" width="7.6" height="3.9" rx="1.8" fill="#ffc1d8" stroke="#fff" stroke-width="1.1"/>
+      <rect x="7.1" y="23" width="7.6" height="3.9" rx="1.8" fill="#aedcff" stroke="#fff" stroke-width="1.1"/><rect x="17.1" y="23" width="7.6" height="3.9" rx="1.8" fill="#c9c7ff" stroke="#fff" stroke-width="1.1"/>
     </svg>`
   };
   const quickArt = (name) => QUICK_ART[name] || icon(name);

@@ -2306,11 +2306,11 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 .quick-btn:hover { background: linear-gradient(150deg, #fff 0%, #f5fbff 56%, var(--quick-soft, #e1f1ff) 100%); }
 .quick-tone-oc { --quick-soft: #d9efff; }
 .quick-tone-novel { --quick-soft: #e2ebff; }
-.quick-tone-commission { --quick-soft: #fff0dd; }
+.quick-tone-commission { --quick-soft: #dfe9ff; }
 .quick-tone-gallery { --quick-soft: #d7f1ff; }
-.quick-tone-journal { --quick-soft: #ffead6; }
-.quick-tone-about { --quick-soft: #ffe2ed; }
-.quick-tone-links { --quick-soft: #d9f5f5; }
+.quick-tone-journal { --quick-soft: #e0edff; }
+.quick-tone-about { --quick-soft: #e7e5ff; }
+.quick-tone-links { --quick-soft: #d9edff; }
 .quick-btn svg.quick-art { width: 30px; height: 30px; overflow: visible; stroke-width: 1.85; filter: drop-shadow(0 1px 1px rgba(82, 112, 158, .13)); }
 .quick-label { margin-top: 0; color: #557696; font-size: 9.5px; font-weight: 800; letter-spacing: .015em; }
 .quick-btn.is-more {
@@ -2318,12 +2318,12 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
   border-color: rgba(255, 255, 255, .52);
   background:
     radial-gradient(circle at 22% 14%, rgba(255, 255, 255, .3) 0 12%, transparent 40%),
-    linear-gradient(150deg, rgba(91, 111, 153, .78) 0%, rgba(105, 102, 148, .7) 56%, rgba(116, 91, 148, .72) 100%);
+    linear-gradient(150deg, rgba(77, 139, 211, .82) 0%, rgba(101, 125, 220, .78) 56%, rgba(139, 115, 224, .8) 100%);
   box-shadow: 0 3px 0 rgba(65, 57, 96, .28), 0 6px 12px rgba(69, 55, 91, .24), inset 0 1px 0 rgba(255, 255, 255, .3);
   -webkit-backdrop-filter: blur(7px) saturate(1.1);
   backdrop-filter: blur(7px) saturate(1.1);
 }
-.quick-btn.is-more:hover { background: linear-gradient(150deg, rgba(101, 124, 171, .84) 0%, rgba(118, 111, 164, .78) 56%, rgba(131, 103, 163, .78) 100%); }
+.quick-btn.is-more:hover { background: linear-gradient(150deg, rgba(88, 155, 229, .88) 0%, rgba(116, 139, 235, .84) 56%, rgba(154, 130, 236, .86) 100%); }
 .quick-btn.is-more .quick-label { color: #fff; text-shadow: 0 1px 2px rgba(44, 48, 92, .25); }
 .quick-btn.is-more svg.quick-art { width: 32px; height: 32px; filter: drop-shadow(0 2px 2px rgba(45, 48, 89, .2)); }
 
