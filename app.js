@@ -629,6 +629,24 @@
     return data;
   }
 
+  function referencedGuestMediaKeys() {
+    // Only files still connected to the visible profile need to enter the guest snapshot.
+    // Replaced/abandoned uploads can stay behind in IndexedDB; they used to inflate the upload list.
+    const keys = new Set(themeAssetKeys());
+    keys.add("commission-art");
+    keys.add(OC_SHARED_BG_KEY);
+    if (settings.wallpaper === "custom") keys.add("custom-wallpaper");
+    ocProfiles.forEach((profile) => {
+      ["card", "intro", ...profile.variants.map((variant) => ocVariantSlot(variant.id))]
+        .forEach((slot) => keys.add(ocImageKey(profile.id, slot)));
+    });
+    novelProfiles.forEach((profile) => novelMediaKeysFor(profile).forEach((key) => keys.add(key)));
+    commissionItems.forEach((item) => keys.add(`commission:${item.id}`));
+    galleryItems.forEach((item) => keys.add(`gallery:${item.id}`));
+    musicTracks.forEach((track) => { if (!track.builtin) keys.add(`music:${track.id}`); });
+    return keys;
+  }
+
   async function publishGuestSite() {
     if (READ_ONLY_SHARE) { toast("这是只读游客页面，不能再次发布。"); return; }
     if (publishGuestBusy) { toast("正在生成游客站，请稍候…"); return; }
@@ -639,8 +657,12 @@
     try {
       closeLayers();
       toast("正在整理游客站的资料与图片…");
-      const records = (await readAllMediaRecords()).filter((record) => record.value && record.value.blob instanceof Blob && canPublishMediaKey(record.key));
       const localData = buildGuestLocalData();
+      const eligibleRecords = (await readAllMediaRecords()).filter((record) => record.value && record.value.blob instanceof Blob && canPublishMediaKey(record.key));
+      const referencedKeys = referencedGuestMediaKeys();
+      const records = eligibleRecords.filter((record) => referencedKeys.has(record.key));
+      const omittedUnused = eligibleRecords.length - records.length;
+      if (omittedUnused > 0) toast(`正在整理游客站：已跳过 ${omittedUnused} 个未使用的旧文件…`);
       const assets = records.map((record) => {
         const blob = record.value.blob;
         const meta = {};
@@ -655,36 +677,48 @@
       let payload = await response.json().catch(() => ({}));
       if (!response.ok || !payload.ok) throw Error(payload.error || `HTTP ${response.status}`);
       const id = payload.id;
+      // A few local connections in parallel keep large libraries responsive; the server writes each
+      // index independently and still verifies that every manifest entry arrived before packaging.
+      let nextUpload = 0;
       let done = 0;
-      for (let index = 0; index < records.length; index++) {
-        const blob = records[index].value.blob;
-        let lastUploadError = null;
-        for (let attempt = 1; attempt <= 4; attempt++) {
-          try {
-            response = await fetch(`/api/publish/asset?id=${encodeURIComponent(id)}&index=${index}`, {
-              method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: blob,
-            });
-            payload = await response.json().catch(() => ({}));
-            if (!response.ok || !payload.ok) throw Error(payload.error || `上传文件失败：HTTP ${response.status}`);
-            lastUploadError = null;
-            break;
-          } catch (error) {
-            lastUploadError = error;
-            if (attempt < 4) await new Promise((resolve) => setTimeout(resolve, attempt * 450));
+      let lastProgress = -1;
+      const workers = Array.from({ length: Math.min(4, records.length) }, async () => {
+        while (nextUpload < records.length) {
+          const index = nextUpload++;
+          const record = records[index];
+          let lastUploadError = null;
+          for (let attempt = 1; attempt <= 4; attempt++) {
+            try {
+              const uploadResponse = await fetch(`/api/publish/asset?id=${encodeURIComponent(id)}&index=${index}`, {
+                method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: record.value.blob,
+              });
+              const uploadPayload = await uploadResponse.json().catch(() => ({}));
+              if (!uploadResponse.ok || !uploadPayload.ok) throw Error(uploadPayload.error || `上传文件失败：HTTP ${uploadResponse.status}`);
+              lastUploadError = null;
+              break;
+            } catch (error) {
+              lastUploadError = error;
+              if (attempt < 4) await new Promise((resolve) => setTimeout(resolve, attempt * 450));
+            }
+          }
+          if (lastUploadError) throw Error(`上传第 ${index + 1}/${records.length} 个文件失败（${record.key}）：${lastUploadError.message || lastUploadError}`);
+          done += 1;
+          if (records.length > 8 && (done === records.length || done % 5 === 0) && done !== lastProgress) {
+            lastProgress = done;
+            toast(`正在打包游客站 ${done}/${records.length}…`);
           }
         }
-        if (lastUploadError) throw Error(`上传第 ${index + 1}/${records.length} 个文件失败（${records[index].key}）：${lastUploadError.message || lastUploadError}`);
-        done += 1;
-        if (records.length > 8 && (done === records.length || done % 5 === 0)) toast(`正在打包游客站 ${done}/${records.length}…`);
-      }
+      });
+      await Promise.all(workers);
       response = await fetch("/api/publish/finish", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }),
       });
       payload = await response.json().catch(() => ({}));
       if (!response.ok || !payload.ok) throw Error(payload.error || `HTTP ${response.status}`);
+      payload.omittedUnused = omittedUnused;
       publishGuestState.result = payload;
       const summary = payload.summary || {};
-      toast(`游客站已生成：${summary.ocProfiles || 0} 位 OC、${summary.commissionItems || 0} 张稿件、${summary.mediaFiles || 0} 份本地文件；见 published/guest-site.zip`);
+      toast(`游客站已生成：${summary.ocProfiles || 0} 位 OC、${summary.commissionItems || 0} 张稿件、${summary.mediaFiles || 0} 份使用中的文件${omittedUnused ? `；已跳过 ${omittedUnused} 个未使用的旧文件` : ""}；见 published/guest-site.zip`);
     } catch (error) {
       publishGuestState.error = String(error && error.message ? error.message : error);
       toast("生成游客站失败：" + publishGuestState.error);
