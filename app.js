@@ -92,6 +92,16 @@
     </svg>`
   };
   const quickArt = (name) => QUICK_ART[name] || icon(name);
+  // Native original-game icon glyphs for the seven content shortcuts (the More tile keeps its
+  // own folder illustration). Japanese captions embedded in the source sprites are cropped away;
+  // the site's existing Chinese label below each icon remains the accessible/visible label.
+  const QUICK_GAME_ICONS = {
+    user: "quick-user.png", note: "quick-note.png", star: "quick-star.png", image: "quick-image.png",
+    book: "quick-book.png", heart: "quick-heart.png", link: "quick-link.png"
+  };
+  const quickIconMarkup = (name) => QUICK_GAME_ICONS[name]
+    ? `<img class="quick-art quick-game-art" src="assets/game-ui/menu/${QUICK_GAME_ICONS[name]}" alt="" aria-hidden="true" draggable="false">`
+    : quickArt(name);
 
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {}; } catch (e) { saved = {}; }
@@ -3163,7 +3173,7 @@
     $("#quickGrid").innerHTML = C.shortcuts.map((item) => {
       const attr = item.section ? `data-section="${esc(item.section)}"` : `data-action="${esc(item.action)}"`;
       const tone = quickTone[item.icon] || "other";
-      return `<button class="quick-btn quick-tone-${tone}${item.icon === "grid4" ? " is-more" : ""}" type="button" ${attr} aria-label="${esc(item.label)}">${quickArt(item.icon)}<span class="quick-label">${esc(item.label)}</span>${item.dot ? '<span class="quick-dot" aria-hidden="true"></span>' : ""}</button>`;
+      return `<button class="quick-btn quick-tone-${tone}${item.icon === "grid4" ? " is-more" : ""}" type="button" ${attr} aria-label="${esc(item.label)}">${quickIconMarkup(item.icon)}<span class="quick-label">${esc(item.label)}</span>${item.dot ? '<span class="quick-dot" aria-hidden="true"></span>' : ""}</button>`;
     }).join("");
 
     const quickItems = C.quickPanel.filter((item) => !READ_ONLY_SHARE || item.action !== "editor");

@@ -3295,3 +3295,47 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 }
 #navBack .nav-art { width: 38px; height: 28px; }
 #navHome .nav-art { width: 34px; height: 32px; }
+
+/* ======================================================================
+   Original-game home shortcuts + tactile press feedback.
+   Native gradient glyphs replace the generic line icons on the seven content tiles; the
+   images are decorative (the button's aria-label / visible Chinese label carries meaning).
+   ====================================================================== */
+.quick-btn img.quick-game-art {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 44px;
+  max-height: 32px;
+  flex: 0 0 auto;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transform-origin: center center;
+  filter: drop-shadow(0 1px 1.2px rgba(66, 91, 149, .2));
+  transition: transform .25s cubic-bezier(.2, .85, .3, 1.18), filter .18s ease;
+}
+.quick-btn:not(.is-more) { transition: transform .25s cubic-bezier(.2, .85, .3, 1.18), background .15s ease, box-shadow .2s ease; }
+.quick-btn:not(.is-more):hover img.quick-game-art { transform: translateY(-1.5px) scale(1.06); filter: drop-shadow(0 2px 1.5px rgba(66, 91, 149, .24)); }
+.quick-btn:not(.is-more):active {
+  transform: translateY(2px) scale(.955);
+  box-shadow: 0 1px 0 rgba(143, 125, 111, .22), inset 0 3px 7px rgba(75, 104, 153, .13);
+  transition: transform .07s ease-out, background .15s ease, box-shadow .07s ease-out;
+}
+.quick-btn:not(.is-more):active img.quick-game-art { transform: translateY(1px) scale(.86); filter: brightness(.96) drop-shadow(0 0 0 rgba(0, 0, 0, 0)); transition-duration: .07s; }
+.quick-btn:focus-visible img.quick-game-art { filter: drop-shadow(0 0 2px rgba(53, 124, 215, .45)); }
+
+/* The round utility discs physically press in and spring back on release. */
+#settingsBtn, #musicBtn { transition: transform .25s cubic-bezier(.2, .85, .3, 1.18), filter .16s ease; }
+#settingsBtn:active, #musicBtn:active { transform: translateY(2px) scale(.93); filter: brightness(.965) saturate(1.04); transition: transform .07s ease-out, filter .07s ease-out; }
+
+/* Footer glyphs dip slightly under the finger and bounce back; menu cross/menu SVG gets the same feel. */
+.bottom-nav button { transition: background .15s ease, transform .25s cubic-bezier(.2, .85, .3, 1.18); }
+.bottom-nav .nav-art, .bottom-nav svg { transition: transform .25s cubic-bezier(.2, .85, .3, 1.18), filter .16s ease; }
+.bottom-nav button:active .nav-art, .bottom-nav button:active svg { transform: translateY(1.5px) scale(.86); filter: brightness(.94); transition-duration: .07s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-btn img.quick-game-art, #settingsBtn, #musicBtn, .bottom-nav button, .bottom-nav .nav-art, .bottom-nav svg { transition: none !important; }
+  .quick-btn:active, .quick-btn:active img.quick-game-art, #settingsBtn:active, #musicBtn:active, .bottom-nav button:active .nav-art, .bottom-nav button:active svg { transform: none !important; }
+}
