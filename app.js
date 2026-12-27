@@ -3709,14 +3709,12 @@
     return (profile.chapters || []).reduce((total, chapter) => total + (chapter.sections || []).reduce((sum2, section) => sum2 + novelPlainText(section.bodyHtml).replace(/\s+/g, "").length, 0), 0);
   }
 
-  function novelCardMarkup(profile, index = 0) {
+  function novelCardMarkup(profile) {
     const chapters = profile.chapters || [];
     const firstText = chapters.flatMap((chapter) => chapter.sections || []).map((section) => novelPlainText(section.bodyHtml).replace(/\s+/g, " ").trim()).find(Boolean) || "";
     const excerpt = profile.summary || firstText.slice(0, 100) || "点开即可编辑章节标题与正文。";
     const cover = novelAssetUrl(novelMediaKey("cover", profile.id));
-    return `<div class="novel-record-entry${index === 0 ? " is-current" : ""}">
-      <span class="novel-record-step" data-step="${String(index + 1).padStart(2, "0")}" aria-hidden="true"></span>
-    <button class="content-card novel-card accent-${esc(profile.accent || "lavender")}" type="button" data-novel-open="${esc(profile.id)}" aria-label="打开小说：${esc(profile.title)}">
+    return `<button class="content-card novel-card accent-${esc(profile.accent || "lavender")}" type="button" data-novel-open="${esc(profile.id)}" aria-label="打开小说：${esc(profile.title)}">
       <span class="novel-banner-bg">${cover ? `<img class="novel-cover-img" src="${esc(cover)}" alt="">` : `<span class="novel-banner-art" aria-hidden="true"></span>`}</span>
       <span class="novel-banner-scrim" aria-hidden="true"></span>
       <span class="novel-banner-top"><span>${esc(profile.status || "NOVEL")}</span><small>${chapters.length} CHAPTERS</small></span>
@@ -3726,7 +3724,7 @@
         <p class="card-desc">${esc(excerpt)}</p>
       </span>
       <span class="novel-banner-cta">${READ_ONLY_SHARE ? "开始阅读" : "进入作品"}<b>›</b></span>
-    </button></div>`;
+    </button>`;
   }
 
   function renderNovelCards() {
@@ -3735,7 +3733,7 @@
     const container = $("#sectionCards");
     container.className = "section-cards novel-card-grid";
     container.innerHTML = list.length
-      ? list.map((profile, index) => novelCardMarkup(profile, index)).join("")
+      ? list.map(novelCardMarkup).join("")
       : `<div class="empty-state"><div class="loading-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span>${novelProfiles.length ? "没有找到匹配的小说" : "还没有小说，点「＋ 新建小说」开始写第一篇。"}</span></div>`;
     $("#sectionCount").textContent = `${list.length} 本`;
     state.ready = true;
@@ -3767,7 +3765,7 @@
         const chapterImage = novelAssetUrl(novelMediaKey("chapter", draft.id, chapter.id));
         return `<div class="novel-outline-item">
         <button class="novel-outline-row" type="button" data-novel-chapter-open="${index}">
-          <span class="novel-outline-label">${index === chapters.length - 1 && chapters.length > 1 ? "NOW · 终章" : `第${index + 1}章`}</span>
+          <span class="novel-outline-label">${index === chapters.length - 1 && chapters.length > 1 ? "终章" : `第${index + 1}章`}</span>
           <span class="novel-outline-node" aria-hidden="true"></span>
           <span class="novel-outline-card${chapterImage ? " has-image" : ""}">${chapterImage ? `<img class="novel-chapter-bg" src="${esc(chapterImage)}" alt="">` : ""}
             <span class="novel-outline-num">${String(index + 1).padStart(2, "0")}</span>
