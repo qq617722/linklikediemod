@@ -3339,3 +3339,71 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
   .quick-btn img.quick-game-art, #settingsBtn, #musicBtn, .bottom-nav button, .bottom-nav .nav-art, .bottom-nav svg { transition: none !important; }
   .quick-btn:active, .quick-btn:active img.quick-game-art, #settingsBtn:active, #musicBtn:active, .bottom-nav button:active .nav-art, .bottom-nav button:active svg { transform: none !important; }
 }
+
+/* ======================================================================
+   Large-card hierarchy pass, calibrated against the original home capture.
+   The APK ships the small controls and large mode-button chrome, but the live home campaign
+   cards are downloaded by the game; these rules rebuild their visual weight from the same
+   saturated/glassy language: wider panel, taller art banners, larger titles and ornaments.
+   ====================================================================== */
+.home-panel {
+  width: calc(100% - 30px);
+  border-radius: 27px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .50), rgba(252, 249, 255, .30));
+  box-shadow: 0 18px 42px rgba(27, 27, 48, .27), inset 0 1px 0 rgba(255, 255, 255, .70);
+}
+
+.hero-card {
+  min-height: 94px;
+  padding: 12px 20px;
+  border-radius: 19px;
+  border-width: 2.5px;
+  transition: transform .26s cubic-bezier(.2, .85, .3, 1.18), filter .18s ease, box-shadow .2s ease;
+}
+.hero-primary {
+  background:
+    linear-gradient(112deg, transparent 0 45%, rgba(255, 255, 255, .17) 45.5% 46.7%, transparent 47%),
+    radial-gradient(circle at 15% 12%, rgba(233, 255, 247, .62) 0 8%, transparent 34%),
+    linear-gradient(108deg, #86e4bf 0%, #50d0aa 44%, #22ae93 100%);
+  box-shadow: 0 5px 0 rgba(25, 113, 101, .20), 0 10px 18px rgba(49, 85, 81, .22), inset 0 1px 0 rgba(255, 255, 255, .52), inset 0 -11px 20px rgba(21, 109, 101, .13);
+}
+.hero-story {
+  background:
+    linear-gradient(158deg, transparent 0 40%, rgba(255, 255, 255, .15) 40.3% 41.5%, transparent 41.8%),
+    radial-gradient(circle at 25% 0%, rgba(255, 244, 224, .70) 0 10%, transparent 40%),
+    linear-gradient(108deg, #efc28c 0%, #de9e64 47%, #c17d4e 100%);
+  box-shadow: 0 5px 0 rgba(130, 80, 50, .21), 0 10px 18px rgba(86, 63, 48, .22), inset 0 1px 0 rgba(255, 255, 255, .50), inset 0 -11px 20px rgba(130, 77, 45, .14);
+}
+.hero-net { width: 176px; height: 124px; top: -12px; left: 1px; opacity: 1; }
+.hero-copy { gap: 2px; }
+.hero-kicker { font-size: 10px; letter-spacing: .115em; opacity: .94; }
+.hero-copy strong { font-size: 30px; line-height: 1.12; letter-spacing: .05em; text-shadow: 0 1px 0 rgba(255, 255, 255, .46), 0 3px 9px rgba(34, 91, 80, .30); }
+.hero-copy small { font-size: 10px; opacity: .94; letter-spacing: .04em; }
+.film-strip {
+  top: 10px;
+  bottom: 10px;
+  left: 18px;
+  width: 66px;
+  border-left-width: 7px;
+  border-right-width: 7px;
+  border-radius: 5px;
+  font-size: 25px;
+  background: linear-gradient(180deg, rgba(255, 241, 218, .17), rgba(188, 112, 62, .16));
+}
+.hero-story::before { left: 104px; right: 49%; top: 14px; bottom: 14px; opacity: .9; }
+
+.promo-card:not(.promo-gacha) { height: 104px; transition: transform .26s cubic-bezier(.2, .85, .3, 1.18), filter .18s ease; }
+.promo-card:not(.promo-gacha) .promo-bg { inset: 0 4px; border-radius: 20px; border-width: 2.5px; }
+.promo-badge { top: 12px; left: 26px; padding: 3px 9px; font-size: 9px; letter-spacing: .13em; background: rgba(42, 43, 81, .22); }
+.promo-copy { left: 26px; right: 28px; bottom: 12px; }
+.promo-title { font-size: 23px; line-height: 1.18; letter-spacing: .025em; text-shadow: 0 1px 0 rgba(255, 255, 255, .20), 0 2px 6px rgba(43, 40, 81, .33); }
+.promo-text { margin-top: 3px; font-size: 10.5px; opacity: .94; }
+.hero-card:hover { transform: translateY(-2px) scale(1.008); filter: brightness(1.035) saturate(1.04); }
+.hero-card:active { transform: translateY(2px) scale(.976); filter: brightness(.985) saturate(1.05); transition: transform .075s ease-out, filter .075s ease-out; }
+.promo-card:not(.promo-gacha):hover { transform: translateY(-2px) scale(1.008); filter: drop-shadow(0 6px 9px rgba(72, 62, 47, .23)) saturate(1.04); }
+.promo-card:not(.promo-gacha):active { transform: translateY(2px) scale(.982); filter: drop-shadow(0 2px 4px rgba(72, 62, 47, .20)) brightness(.985); transition: transform .075s ease-out, filter .075s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-card, .promo-card:not(.promo-gacha) { transition: none !important; }
+  .hero-card:active, .hero-card:hover, .promo-card:not(.promo-gacha):active, .promo-card:not(.promo-gacha):hover { transform: none !important; }
+}
