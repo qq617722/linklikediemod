@@ -3245,13 +3245,13 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
   border-radius: 50%;
   background:
     url("assets/game-ui/ui_homemenu_soundsettingicon_mini.png") center / 54% auto no-repeat,
-    url("assets/game-ui/ui_home_settingbtn_00.png") center / contain no-repeat;
+    url("assets/game-ui/ui_common_btn_100x100_white.png") center / contain no-repeat;
   box-shadow: none;
   transition: transform .15s ease, filter .15s ease;
 }
 #musicBtn:hover { background:
     url("assets/game-ui/ui_homemenu_soundsettingicon_mini.png") center / 54% auto no-repeat,
-    url("assets/game-ui/ui_home_settingbtn_00.png") center / contain no-repeat; filter: brightness(1.035); transform: translateY(-2px); }
+    url("assets/game-ui/ui_common_btn_100x100_white.png") center / contain no-repeat; filter: brightness(1.035); transform: translateY(-2px); }
 #musicBtn svg { display: none; }
 
 /* Header: native player-name pill, blue arrow tab, and jewel token icon. */
