@@ -3184,3 +3184,114 @@ button.content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px 
 @media (prefers-reduced-motion: reduce) {
   .touch-fx-layer { display: none !important; }
 }
+
+/* ======================================================================
+   Original game UI alignment (from the provided Android APK).
+   Fonts: Poppins (Regular/Medium) and Rubik Mono One — SIL Open Font License.
+   Icons: extracted native home setting / sound / footer / header sprites.
+   Only original-layout controls are skinned; all app behavior stays unchanged.
+   ====================================================================== */
+@font-face {
+  font-family: "Poppins";
+  src: url("assets/fonts/Poppins-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("assets/fonts/Poppins-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Rubik Mono One";
+  src: url("assets/fonts/RubikMonoOne-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --game-font-ui: "Poppins", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+  --game-font-display: "Rubik Mono One", "Poppins", "Microsoft YaHei UI", sans-serif;
+  font-family: var(--game-font-ui);
+}
+
+/* Poppins supplies the rounded Latin/digits; CJK still falls back to the existing Chinese faces. */
+.sysbar, .user-chip b, .rank-chip small, .rank-chip b, .sys-token,
+.round-btn, .bottom-nav, button, input, select {
+  font-family: var(--game-font-ui);
+}
+.hero-kicker {
+  font-family: var(--game-font-display);
+  font-weight: 400;
+  letter-spacing: .11em;
+}
+
+/* The two home utility buttons now use the game's native milky disc, gear and sound glyph. */
+#settingsBtn {
+  border: 0;
+  border-radius: 50%;
+  background: url("assets/game-ui/ui_home_settingbtn_00.png") center / contain no-repeat;
+  box-shadow: none;
+  transition: transform .15s ease, filter .15s ease;
+}
+#settingsBtn:hover { background: url("assets/game-ui/ui_home_settingbtn_00.png") center / contain no-repeat; filter: brightness(1.035); transform: translateY(-2px); }
+#settingsBtn svg { display: none; }
+#musicBtn {
+  border: 0;
+  border-radius: 50%;
+  background:
+    url("assets/game-ui/ui_homemenu_soundsettingicon_mini.png") center / 54% auto no-repeat,
+    url("assets/game-ui/ui_home_settingbtn_00.png") center / contain no-repeat;
+  box-shadow: none;
+  transition: transform .15s ease, filter .15s ease;
+}
+#musicBtn:hover { background:
+    url("assets/game-ui/ui_homemenu_soundsettingicon_mini.png") center / 54% auto no-repeat,
+    url("assets/game-ui/ui_home_settingbtn_00.png") center / contain no-repeat; filter: brightness(1.035); transform: translateY(-2px); }
+#musicBtn svg { display: none; }
+
+/* Header: native player-name pill, blue arrow tab, and jewel token icon. */
+.user-chip {
+  border: 0;
+  border-radius: 0;
+  background: url("assets/game-ui/ui_header_playerinfowindow_20px.png") center / 100% 100% no-repeat;
+  box-shadow: none;
+}
+.user-chip::after {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 12px;
+  border-radius: 0;
+  background: url("assets/game-ui/ui_header_playerwindowicon.png") center / 100% 100% no-repeat;
+}
+.user-chip::before { display: none; }
+.sys-token { gap: 3px; }
+.sys-token span {
+  width: 26px;
+  height: 24px;
+  border: 0;
+  border-radius: 0;
+  color: transparent;
+  font-size: 0;
+  background: url("assets/game-ui/ui_header_jewelicon.png") center / contain no-repeat;
+  box-shadow: none;
+}
+
+/* Footer: native gradient return and home glyphs from the game's footer atlas. */
+.bottom-nav .nav-art {
+  display: block;
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#navBack .nav-art { width: 38px; height: 28px; }
+#navHome .nav-art { width: 34px; height: 32px; }
